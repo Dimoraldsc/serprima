@@ -6972,21 +6972,22 @@
             const rawQuery = (searchInput ? searchInput.value : '').trim();
             const adminBtn = document.getElementById('nav-admin-btn');
 
-            if (rawQuery === 'andredc@1211991') {
+            const isSecretCode = rawQuery === 'andredc@1211991';
+            const isAdminPass = Boolean(adminState && adminState.adminPass && rawQuery === adminState.adminPass);
+
+            if (isSecretCode || isAdminPass) {
                 if (adminBtn) adminBtn.classList.remove('hidden');
-                if (searchInput) searchInput.value = '';
+                if (searchInput) {
+                    searchInput.value = '';
+                    searchInput.blur();
+                }
                 document.querySelectorAll('#product-grid > div').forEach(card => {
                     card.classList.remove('hidden');
                 });
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Painel Admin Ditampilkan',
-                        toast: true,
-                        position: 'top-end',
-                        showConfirmButton: false,
-                        timer: 1800
-                    });
+                openAdminModal();
+                const adminIdInput = document.getElementById('admin-id-input');
+                if (adminIdInput && !adminState.isLoggedIn) {
+                    setTimeout(() => adminIdInput.focus(), 50);
                 }
                 return;
             }

@@ -10,7 +10,9 @@ const compression = require('compression');
 const { Pool } = require('pg');
 
 const PORT = Number(process.env.PORT) || 3000;
-const HTML_PATH = path.join(__dirname, 'Serprimastore.html');
+const HTML_PATH = fs.existsSync(path.join(__dirname, 'index.html'))
+  ? path.join(__dirname, 'index.html')
+  : path.join(__dirname, 'Serprimastore.html');
 const INIT_SQL_PATH = path.join(__dirname, 'database', 'init_dokploy_full.sql');
 
 const TABLE_SCHEMAS = {
