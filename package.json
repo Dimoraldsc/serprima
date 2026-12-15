@@ -1,0 +1,21 @@
+{
+  "name": "serprima-online-shop",
+  "version": "1.0.0",
+  "description": "Serprima Online Shop web application & PostgreSQL REST bridge ready for Dokploy Nixpacks",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node -e \"require('./server').initDatabaseOnly().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); })\""
+  },
+  "dependencies": {
+    "compression": "^1.8.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
+  }
+}
