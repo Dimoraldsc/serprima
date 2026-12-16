@@ -202,7 +202,7 @@
                 <!-- Search Input -->
                 <div class="flex-1 max-w-md mx-2">
                     <div class="relative">
-                        <input type="text" id="search-input" oninput="handleSearch()" data-i18n-placeholder="search_placeholder" placeholder="Buka produtu iha ne'e..." 
+                        <input type="text" id="search-input" oninput="handleSearch()" onkeyup="handleSearch()" onchange="handleSearch()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleSearch(); }" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-i18n-placeholder="search_placeholder" placeholder="Buka produtu iha ne'e..." 
                             class="w-full pl-4 pr-10 py-1.5 text-sm rounded-full text-gray-800 focus:outline-none shadow-inner">
                         <button type="button" onclick="handleSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-serprima">
                             <i class="fa-solid fa-magnifying-glass"></i>
@@ -1300,8 +1300,14 @@
         let touchEndX = 0;
 
         // Persistent Admin Authentication Credentials
-        let savedAdminId = localStorage.getItem('serprima_admin_id') || 'andredc';
-        let savedAdminPass = localStorage.getItem('serprima_admin_pass') || 'andredc2026';
+        let savedAdminId = 'andredc';
+        let savedAdminPass = 'andredc2026';
+        try {
+            savedAdminId = localStorage.getItem('serprima_admin_id') || savedAdminId;
+            savedAdminPass = localStorage.getItem('serprima_admin_pass') || savedAdminPass;
+        } catch (e) {
+            console.warn("Local storage read error:", e);
+        }
         let adminState = {
             isLoggedIn: false,
             adminId: savedAdminId,
@@ -6972,7 +6978,8 @@
             const rawQuery = (searchInput ? searchInput.value : '').trim();
             const adminBtn = document.getElementById('nav-admin-btn');
 
-            const isSecretCode = rawQuery === 'andredc@1211991';
+            const normalizedQuery = rawQuery.toLowerCase();
+            const isSecretCode = normalizedQuery === 'andredc@1211991';
             const isAdminPass = Boolean(adminState && adminState.adminPass && rawQuery === adminState.adminPass);
 
             if (isSecretCode || isAdminPass) {
