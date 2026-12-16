@@ -376,25 +376,25 @@
     </div>
 
     <!-- AI AGENT SUPPORT FLOATING WIDGET (BOTTOM-RIGHT) -->
-    <div id="ai-support-widget" class="fixed bottom-24 right-3 sm:right-5 z-40 flex flex-col items-end gap-2">
-        <!-- Launcher Card (matches "Butuh bantuan? 24/7 Chat AI ↗") -->
-        <div id="ai-support-launcher" onclick="openAiSupportChat()" class="bg-white rounded-2xl shadow-xl border border-slate-200 p-3 w-52 sm:w-56 text-center relative cursor-pointer hover:shadow-2xl transition-all duration-200">
-            <button type="button" onclick="event.stopPropagation(); toggleAiLauncherMinimize(true);" class="absolute top-2 left-2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-[11px] cursor-pointer" title="Perkecil">
+    <div id="ai-support-widget" class="fixed bottom-20 sm:bottom-24 right-2 sm:right-2.5 z-40 flex flex-col items-end gap-2">
+        <!-- Launcher Card (compact, sized to stay inside right white gutter) -->
+        <div id="ai-support-launcher" onclick="openAiSupportChat()" class="bg-white rounded-xl shadow-lg border border-slate-200 p-2 w-32 sm:w-36 text-center relative cursor-pointer hover:shadow-xl transition-all duration-200">
+            <button type="button" onclick="event.stopPropagation(); toggleAiLauncherMinimize(true);" class="absolute top-1.5 left-1.5 w-4 h-4 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-[10px] cursor-pointer" title="Perkecil">
                 <i class="fa-solid fa-minus"></i>
             </button>
-            <span class="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">24/7</span>
-            <div class="w-9 h-9 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-1.5 text-base">
+            <span class="absolute top-1.5 right-1.5 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-sm leading-none">24/7</span>
+            <div class="w-7 h-7 mx-auto rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-1 text-xs">
                 <i class="fa-solid fa-life-ring"></i>
             </div>
-            <h4 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug" data-i18n="ai_launcher_title">Butuh bantuan?</h4>
-            <p class="text-[11px] text-slate-500 leading-tight mt-0.5" data-i18n="ai_launcher_sub">Chat dengan asisten AI kami, tersedia 24/7.</p>
-            <div class="flex items-center justify-center gap-2 mt-2 text-[11px] font-bold">
+            <h4 class="font-bold text-slate-800 text-[11px] leading-tight" data-i18n="ai_launcher_title">Butuh bantuan?</h4>
+            <p class="text-[9.5px] text-slate-500 leading-tight mt-0.5" data-i18n="ai_launcher_sub">Chat asisten AI, siap 24/7.</p>
+            <div class="flex items-center justify-center gap-1.5 mt-1.5 text-[10px] font-bold">
                 <span class="flex items-center gap-1 text-emerald-600">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                    Online 24/7
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                    Online
                 </span>
                 <span class="text-blue-600 hover:underline flex items-center gap-0.5">
-                    Chat AI <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                    Chat AI <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
                 </span>
             </div>
         </div>
@@ -3960,6 +3960,7 @@
                 adminExpeditions = [...shopSettings.expeditions];
                 adminCategories = [...shopSettings.categories];
                 applyBrandSettings();
+            fitAiLauncherToWhiteMargin();
             } catch(e) { console.warn("Local settings load:", e); }
 
             if (!isCanvasPreview && supabaseClient) {
@@ -3977,6 +3978,7 @@
                         adminCategories = [...shopSettings.categories];
                         localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
                         applyBrandSettings();
+            fitAiLauncherToWhiteMargin();
                     }
                 } catch(e) { console.warn("Shop settings DB fetch:", e); }
             }
@@ -7021,17 +7023,42 @@
             return String(reply).trim();
         }
 
-        function toggleAiLauncherMinimize(minimized) {
+        let aiUserManuallyMinimized = false;
+
+        function fitAiLauncherToWhiteMargin() {
             const launcher = document.getElementById('ai-support-launcher');
             const pill = document.getElementById('ai-support-pill');
+            const chatBox = document.getElementById('ai-support-chat-box');
             if (!launcher || !pill) return;
-            if (minimized) {
+
+            if (chatBox && !chatBox.classList.contains('hidden')) {
+                launcher.classList.add('hidden');
+                pill.classList.add('hidden');
+                return;
+            }
+            if (aiUserManuallyMinimized) {
                 launcher.classList.add('hidden');
                 pill.classList.remove('hidden');
-            } else {
-                pill.classList.add('hidden');
-                launcher.classList.remove('hidden');
+                return;
             }
+
+            const grid = document.getElementById('product-grid') || document.querySelector('main');
+            const gridRight = grid ? grid.getBoundingClientRect().right : 0;
+            const availableGutter = gridRight > 0 ? Math.floor(window.innerWidth - gridRight - 14) : 144;
+
+            if (availableGutter >= 104) {
+                launcher.style.width = `${Math.min(148, availableGutter)}px`;
+                launcher.classList.remove('hidden');
+                pill.classList.add('hidden');
+            } else {
+                launcher.classList.add('hidden');
+                pill.classList.remove('hidden');
+            }
+        }
+
+        function toggleAiLauncherMinimize(minimized) {
+            aiUserManuallyMinimized = Boolean(minimized);
+            fitAiLauncherToWhiteMargin();
         }
 
         function openAiSupportChat() {
@@ -7049,14 +7076,14 @@
         }
 
         function closeAiSupportChat() {
-            const launcher = document.getElementById('ai-support-launcher');
-            const pill = document.getElementById('ai-support-pill');
             const chatBox = document.getElementById('ai-support-chat-box');
             if (chatBox) chatBox.classList.add('hidden');
-            if (pill) pill.classList.add('hidden');
-            if (launcher) launcher.classList.remove('hidden');
+            aiUserManuallyMinimized = false;
+            fitAiLauncherToWhiteMargin();
             try { localStorage.setItem('serprima_ai_chat_open', 'false'); } catch (e) {}
         }
+
+        window.addEventListener('resize', fitAiLauncherToWhiteMargin);
 
         function appendAiChatBubble(role, text, isTyping = false) {
             const container = document.getElementById('ai-chat-messages');
@@ -8701,6 +8728,7 @@
             }
 
             applyBrandSettings();
+            fitAiLauncherToWhiteMargin();
             await preloadCategoryTranslations(currentLang);
 
             try {
@@ -8939,6 +8967,7 @@
             autoDetectClientLocation();
             await renderHeroBanner();
             applyBrandSettings();
+            fitAiLauncherToWhiteMargin();
             renderAdminMainImages();
             renderAdminVariantRows();
             renderAdminBannerImages();
