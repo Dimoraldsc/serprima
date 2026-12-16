@@ -7483,7 +7483,24 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             } catch (e) {}
         }
 
+        function ensureAdminAuthSyncedInShopSettings(forceUpdate = false) {
+            if (typeof adminState === 'undefined' || !adminState) return;
+            const curId = normalizeAdminCredValue(adminState.adminId || DEFAULT_ADMIN_ID, true);
+            const curPass = normalizeAdminCredValue(adminState.adminPass || DEFAULT_ADMIN_PASS, false);
+            if (!curId || !curPass) return;
+            if (forceUpdate || !shopSettings.adminAuth || !shopSettings.adminAuth.adminPass) {
+                shopSettings.adminAuth = {
+                    adminId: curId,
+                    adminPass: curPass,
+                    updatedAt: new Date().toISOString()
+                };
+            }
+        }
+
         function buildShopSettingsDbPayload(nowIso, includeExtendedCols = true) {
+            if (typeof adminState !== 'undefined' && adminState && adminState.isLoggedIn) {
+                ensureAdminAuthSyncedInShopSettings(false);
+            }
             const ai = (shopSettings && shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object') ? shopSettings.aiAgent : {};
             const base = {
                 settings_data: shopSettings,
@@ -11903,13 +11920,31 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             return false;
         }
 
-        function submitAdminLogin() {
+        async function submitAdminLogin() {
             const idEl = document.getElementById('admin-id-input');
             const passEl = document.getElementById('admin-pass-input');
+            const submitBtn = document.getElementById('submit-admin-login');
             const rawId = idEl ? idEl.value : '';
             const rawPass = passEl ? passEl.value : '';
 
-            if (verifyAdminLoginCredentials(rawId, rawPass)) {
+            let isAuthorized = verifyAdminLoginCredentials(rawId, rawPass);
+            if (!isAuthorized && typeof loadShopSettingsFromDB === 'function') {
+                const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> VERIFYING...';
+                }
+                try {
+                    await runWithStartupTimeout(loadShopSettingsFromDB(), 5000, false);
+                    isAuthorized = verifyAdminLoginCredentials(rawId, rawPass);
+                } catch (_) {}
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origBtnHtml;
+                }
+            }
+
+            if (isAuthorized) {
                 adminState.isLoggedIn = true;
                 try {
                     localStorage.setItem('serprima_admin_logged_in', 'true');
@@ -11937,6 +11972,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     persistShopSettingsToDb('Sync Admin settings', { silent: true }).then(r => {
                         if (r && r.ok) window.__dbHasShopSettingsRow = true;
                     }).catch(() => {});
+                } else if (!shopSettings.adminAuth || !shopSettings.adminAuth.adminPass) {
+                    ensureAdminAuthSyncedInShopSettings(true);
+                    persistShopSettingsToDb('Sync Admin Auth', { silent: true }).catch(() => {});
                 }
                 try {
                     const savedTab = localStorage.getItem('serprima_admin_active_tab');
@@ -16911,7 +16949,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 ]);
 
                 const hasDbSettings = settingsResult && settingsResult.status === 'fulfilled' ? Boolean(settingsResult.value) : false;
-                if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
+                if (adminState.isLoggedIn && ((!hasDbSettings && window.__earlyShopSettingsData) || !shopSettings.adminAuth || !shopSettings.adminAuth.adminPass)) {
+                    ensureAdminAuthSyncedInShopSettings(false);
                     persistShopSettingsToDb('Auto-sync Admin settings', { silent: true }).catch(() => {});
                 }
 
