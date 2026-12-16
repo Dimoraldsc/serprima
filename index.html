@@ -616,7 +616,7 @@
 
     <!-- ADMIN LOGIN & DASHBOARD MODAL -->
     <div id="admin-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        <div id="admin-modal-card" class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="p-4 border-b bg-gray-900 text-white flex justify-between items-center">
@@ -876,13 +876,13 @@
                         <table class="w-full text-xs text-left border rounded-xl overflow-hidden shadow-sm">
                             <thead class="bg-gray-100 uppercase text-gray-700">
                                 <tr>
-                                    <th class="p-2 border" data-i18n="admin_order_col_code">Kode Order</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_buyer">Pembeli & Waktu</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_method">Metode & Ekspedisi</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_total">Total</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_status">Status</th>
-                                    <th class="p-2 border min-w-[120px]" data-i18n="admin_order_col_update">Ubah Status</th>
-                                    <th class="p-2 border text-center" data-i18n="admin_order_col_action">Aksi / Cetak</th>
+                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_no">No</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_img">Gambar</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_name">Produk</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_price">Harga Jual</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_orig">Harga Coret</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_var">Varian</th>
+                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_act">Aksi & Urutan</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-product-list-body"></tbody>
@@ -953,13 +953,13 @@
                         <table class="w-full text-xs text-left border rounded-xl overflow-hidden shadow-sm">
                             <thead class="bg-gray-100 uppercase text-gray-700">
                                 <tr>
-                                    <th class="p-2 border" data-i18n="admin_order_col_code">Kode Order</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_buyer">Pembeli & Waktu</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_method">Metode & Ekspedisi</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_total">Total</th>
-                                    <th class="p-2 border" data-i18n="admin_order_col_status">Status</th>
-                                    <th class="p-2 border min-w-[120px]" data-i18n="admin_order_col_update">Ubah Status</th>
-                                    <th class="p-2 border text-center" data-i18n="admin_order_col_action">Aksi / Cetak</th>
+                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_no">No</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_img">Gambar</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_name">Produk</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_price">Harga Jual</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_orig">Harga Coret</th>
+                                    <th class="p-2 border" data-i18n="admin_prod_col_var">Varian</th>
+                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_act">Aksi & Urutan</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-orders-list-body"></tbody>
@@ -3281,6 +3281,42 @@
             if(rateInput) rateInput.value = exchangeRate;
         }
 
+        const DELETED_DUMMY_PRODUCTS_KEY = 'serprima_deleted_dummy_ids';
+
+        function isValidUuid(val) {
+            return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || '').trim());
+        }
+
+        function getDeletedDummyProductIds() {
+            try {
+                const raw = localStorage.getItem(DELETED_DUMMY_PRODUCTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.map(String) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function markDummyProductDeleted(id) {
+            try {
+                const deleted = getDeletedDummyProductIds();
+                const idStr = String(id);
+                if (!deleted.includes(idStr)) {
+                    deleted.push(idStr);
+                    localStorage.setItem(DELETED_DUMMY_PRODUCTS_KEY, JSON.stringify(deleted));
+                }
+            } catch (e) {
+                console.warn("Local storage save error:", e);
+            }
+        }
+
+        function getActiveDummyProducts() {
+            const deleted = getDeletedDummyProductIds();
+            return DUMMY_PRODUCTS
+                .filter(p => !deleted.includes(String(p.id)))
+                .map(p => ({ ...p }));
+        }
+
         async function loadProducts() {
             const grid = document.getElementById('product-grid');
             const loadingMsg = translations[currentLang]?.loading_products || 'Buka dadus produtu...';
@@ -3293,7 +3329,7 @@
             `;
 
             if (isCanvasPreview || !supabaseClient) {
-                globalProducts = DUMMY_PRODUCTS;
+                globalProducts = getActiveDummyProducts();
                 await preloadCategoryTranslations(currentLang);
                 await preloadBadgeTranslations(currentLang);
                 renderProducts();
@@ -3367,7 +3403,7 @@
                             };
                         });
                     } else {
-                        globalProducts = DUMMY_PRODUCTS;
+                        globalProducts = getActiveDummyProducts();
                     }
                     await preloadCategoryTranslations(currentLang);
                     await preloadBadgeTranslations(currentLang);
@@ -3375,7 +3411,7 @@
                     checkUrlForProduct();
                 } catch (err) {
                     console.error("Error fetching Supabase products:", err);
-                    globalProducts = DUMMY_PRODUCTS;
+                    globalProducts = getActiveDummyProducts();
                     await preloadCategoryTranslations(currentLang);
                     await preloadBadgeTranslations(currentLang);
                     renderProducts();
@@ -5175,6 +5211,24 @@
             executePrint(htmlContent);
         }
 
+        function setAdminModalFullscreen(isFull) {
+            const modal = document.getElementById('admin-modal');
+            const card = document.getElementById('admin-modal-card');
+            if (!modal || !card) return;
+
+            if (isFull) {
+                modal.classList.remove('p-4');
+                modal.classList.add('p-0');
+                card.classList.remove('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
+                card.classList.add('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
+            } else {
+                modal.classList.remove('p-0');
+                modal.classList.add('p-4');
+                card.classList.remove('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
+                card.classList.add('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
+            }
+        }
+
         function openAdminModal() {
             const modal = document.getElementById('admin-modal');
             modal.classList.remove('hidden');
@@ -5184,6 +5238,7 @@
             if (hintPass) hintPass.innerText = adminState.adminPass;
 
             if (adminState.isLoggedIn) {
+                setAdminModalFullscreen(true);
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
@@ -5203,6 +5258,7 @@
                 }
                 loadAdminOrders();
             } else {
+                setAdminModalFullscreen(false);
                 document.getElementById('admin-login-view').classList.remove('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.add('hidden');
@@ -5221,6 +5277,7 @@
 
             if ((idInput === validAdminId || idInput === 'admin') && passInput === adminState.adminPass) {
                 adminState.isLoggedIn = true;
+                setAdminModalFullscreen(true);
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
@@ -5255,6 +5312,7 @@
 
         function logoutAdmin() {
             adminState.isLoggedIn = false;
+            setAdminModalFullscreen(false);
             document.getElementById('admin-id-input').value = '';
             document.getElementById('admin-pass-input').value = '';
             document.getElementById('admin-dashboard-view').classList.add('hidden');
@@ -5276,6 +5334,7 @@
         }
 
         function toggleMasterResetView(showMaster) {
+            setAdminModalFullscreen(false);
             if (showMaster) {
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.remove('hidden');
@@ -5558,9 +5617,13 @@
 
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { error } = await supabaseClient.from('orders').delete().eq('id', orderId);
-                    if (error) {
-                        // Fallback delete by order_code if id wasn't matched (for dummy fallback safety)
+                    if (isValidUuid(orderId)) {
+                        const { error } = await supabaseClient.from('orders').delete().eq('id', orderId);
+                        if (error) {
+                            const { error: err2 } = await supabaseClient.from('orders').delete().eq('order_code', orderId);
+                            if (err2) throw err2;
+                        }
+                    } else if (String(orderId).startsWith('#')) {
                         const { error: err2 } = await supabaseClient.from('orders').delete().eq('order_code', orderId);
                         if (err2) throw err2;
                     }
@@ -6625,7 +6688,7 @@
                 });
 
                 try {
-                    if (editingProductId) {
+                    if (editingProductId && isValidUuid(editingProductId)) {
                         const { error } = await supabaseClient
                             .from('products')
                             .update(productPayload)
@@ -6636,6 +6699,9 @@
                             .from('products')
                             .insert([productPayload]);
                         if (error) throw error;
+                        if (editingProductId) {
+                            markDummyProductDeleted(editingProductId);
+                        }
                     }
                     Swal.fire({ icon: 'success', title: 'Berhasil Disimpan ke Supabase Database!', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
                     await loadProducts();
@@ -6688,24 +6754,29 @@
 
             if (!confirmDelete.isConfirmed) return;
 
-            if (!isCanvasPreview && supabaseClient) {
+            if (!isCanvasPreview && supabaseClient && isValidUuid(id)) {
                 try {
                     const { error } = await supabaseClient.from('products').delete().eq('id', id);
                     if (error) throw error;
+                    if (String(editingProductId) === String(id)) {
+                        cancelEditProduct();
+                    }
                     Swal.fire({ icon: 'success', title: 'Produk Terhapus dari Supabase DB!', toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
                     await loadProducts();
+                    renderAdminProductList();
                 } catch (err) {
                     console.error("Supabase Delete Error:", err);
                     Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: err.message });
                 }
             } else {
+                markDummyProductDeleted(id);
                 globalProducts = globalProducts.filter(p => String(p.id) !== String(id));
                 if (String(editingProductId) === String(id)) {
                     cancelEditProduct();
                 }
                 renderProducts();
                 renderAdminProductList();
-                Swal.fire({ icon: 'success', title: 'Produk Terhapus (Mode Preview)', toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
+                Swal.fire({ icon: 'success', title: 'Produk Terhapus!', toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
             }
         }
 
