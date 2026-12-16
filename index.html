@@ -4358,34 +4358,30 @@
         let dynamicCategoryTranslations = { tl: {}, id: {}, en: {}, pt: {} };
         let dynamicBadgeTranslations = { tl: {}, id: {}, en: {}, pt: {} };
 
-        // Mesin Pre-Load Translasi Dinamis Kategori
+        // Mesin Pre-Load Translasi Dinamis Kategori (Paralel + Non-Blocking)
         async function preloadCategoryTranslations(lang) {
             let allCategories = new Set();
-            
-            // Ambil semua kategori dari setting toko (untuk menu atas)
+
             if (shopSettings.categories) {
                 shopSettings.categories.forEach(c => allCategories.add(c));
             }
-            // Ambil kategori dari produk lama agar produk terdahulu tidak error
             if (globalProducts) {
-                globalProducts.forEach(p => { if (p.category) allCategories.add(p.category) });
+                globalProducts.forEach(p => { if (p.category) allCategories.add(p.category); });
             }
 
             if (!dynamicCategoryTranslations[lang]) dynamicCategoryTranslations[lang] = {};
             const staticMap = categoryTranslationMap[lang] || {};
+            const pending = [...allCategories].filter(cat => !staticMap[cat] && !dynamicCategoryTranslations[lang][cat]);
+            if (pending.length === 0) return;
 
-            for (const cat of allCategories) {
-                // Lewati jika sudah ada di kamus statis atau sudah pernah ditranslate sebelumnya
-                if (staticMap[cat]) continue;
-                if (dynamicCategoryTranslations[lang][cat]) continue;
-
+            await runWithStartupTimeout(Promise.allSettled(pending.map(async (cat) => {
                 try {
-                    const translated = await translateUnlimitedText(cat, lang);
+                    const translated = await runWithStartupTimeout(translateUnlimitedText(cat, lang), 1500, cat);
                     dynamicCategoryTranslations[lang][cat] = translated || cat;
                 } catch (e) {
-                    dynamicCategoryTranslations[lang][cat] = cat; // Fallback ke teks asli jika gagal
+                    dynamicCategoryTranslations[lang][cat] = cat;
                 }
-            }
+            })), 2000);
         }
 
         function getLocalizedCategoryName(categoryKey) {
@@ -4404,7 +4400,7 @@
             return categoryKey;
         }
 
-        // Mesin Pre-Load Translasi Dinamis Label Kustom (Badge)
+        // Mesin Pre-Load Translasi Dinamis Label Kustom (Badge - Paralel + Non-Blocking)
         async function preloadBadgeTranslations(lang) {
             let allBadges = new Set();
             if (globalProducts) {
@@ -4416,18 +4412,17 @@
             }
 
             if (!dynamicBadgeTranslations[lang]) dynamicBadgeTranslations[lang] = {};
+            const pending = [...allBadges].filter(badge => !dynamicBadgeTranslations[lang][badge]);
+            if (pending.length === 0) return;
 
-            for (const badge of allBadges) {
-                // Lewati jika sudah pernah ditranslate sebelumnya
-                if (dynamicBadgeTranslations[lang][badge]) continue;
-                
+            await runWithStartupTimeout(Promise.allSettled(pending.map(async (badge) => {
                 try {
-                    const translated = await translateUnlimitedText(badge, lang);
+                    const translated = await runWithStartupTimeout(translateUnlimitedText(badge, lang), 1500, badge);
                     dynamicBadgeTranslations[lang][badge] = translated || badge;
                 } catch (e) {
-                    dynamicBadgeTranslations[lang][badge] = badge; // Fallback ke asli
+                    dynamicBadgeTranslations[lang][badge] = badge;
                 }
-            }
+            })), 2000);
         }
 
         function getLocalizedBadgeName(badgeText) {
@@ -4683,13 +4678,20 @@
             const defaultSubs = ["Produtu sira ne'ebé auténtiku no ho kualidade aas", "Produk Asli & Berkualitas Tinggi", "Original & High Quality Products", "Produtos Originais e de Alta Qualidade"];
 
             if (defaultTags.includes(bannerData.tag)) displayTag = t.banner_tag || bannerData.tag;
-            else displayTag = await translateUnlimitedText(bannerData.tag, currentLang);
-
             if (defaultTitles.includes(bannerData.title)) displayTitle = t.banner_title || bannerData.title;
-            else displayTitle = await translateUnlimitedText(bannerData.title, currentLang);
-
             if (defaultSubs.includes(bannerData.subtitle)) displaySub = t.banner_sub || bannerData.subtitle;
-            else displaySub = await translateUnlimitedText(bannerData.subtitle, currentLang);
+
+            // Translate teks kustom banner dengan timeout cepat agar Hero Banner tampil instan tanpa menunggu lama
+            if (!defaultTags.includes(bannerData.tag) || !defaultTitles.includes(bannerData.title) || !defaultSubs.includes(bannerData.subtitle)) {
+                const [trTag, trTitle, trSub] = await Promise.all([
+                    defaultTags.includes(bannerData.tag) ? displayTag : runWithStartupTimeout(translateUnlimitedText(bannerData.tag, currentLang), 1200, displayTag),
+                    defaultTitles.includes(bannerData.title) ? displayTitle : runWithStartupTimeout(translateUnlimitedText(bannerData.title, currentLang), 1200, displayTitle),
+                    defaultSubs.includes(bannerData.subtitle) ? displaySub : runWithStartupTimeout(translateUnlimitedText(bannerData.subtitle, currentLang), 1200, displaySub)
+                ]);
+                displayTag = trTag || displayTag;
+                displayTitle = trTitle || displayTitle;
+                displaySub = trSub || displaySub;
+            }
 
             const btnShopText = t.banner_btn_shop || "Sosa Agora";
             const btnTrackText = t.banner_btn_track || "Status Pedidu";
@@ -5577,118 +5579,166 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             return urls;
         }
 
+        const CACHED_PRODUCTS_STORAGE_KEY = 'serprima_cached_products_v1';
+
+        function mapRawSupabaseProductItem(item) {
+            let parsedImages = parseProductImageList(item.images);
+            if (parsedImages.length === 0) {
+                parsedImages = parseProductImageList(item.image_url);
+            }
+
+            let rawDesc = item.description || item.desc || '';
+            let extractedBadge = item.promo_label || '';
+            let extractedStock = (item.stock !== null && item.stock !== undefined && item.stock !== '') ? parseInt(item.stock, 10) : null;
+
+            const badgeMatch = rawDesc.match(/\[BADGE:(.*?)\]/);
+            if (badgeMatch) {
+                extractedBadge = badgeMatch[1];
+                rawDesc = rawDesc.replace(/\[BADGE:.*?\]\n?/, '').trim();
+            }
+
+            const stockMatch = rawDesc.match(/\[STOCK:(.*?)\]/);
+            if (stockMatch) {
+                extractedStock = parseInt(stockMatch[1], 10);
+                rawDesc = rawDesc.replace(/\[STOCK:.*?\]\n?/, '').trim();
+            }
+
+            let parsedVariantsData = [];
+            if (Array.isArray(item.variants_data)) {
+                parsedVariantsData = item.variants_data;
+            } else if (Array.isArray(item.variantsData)) {
+                parsedVariantsData = item.variantsData;
+            } else if (typeof item.variants_data === 'string') {
+                try { parsedVariantsData = JSON.parse(item.variants_data); } catch(e) { parsedVariantsData = []; }
+            } else if (typeof item.variantsData === 'string') {
+                try { parsedVariantsData = JSON.parse(item.variantsData); } catch(e) { parsedVariantsData = []; }
+            } else if (typeof item.variants === 'string' && item.variants.trim().startsWith('[')) {
+                try {
+                    const vJson = JSON.parse(item.variants);
+                    if (Array.isArray(vJson)) {
+                        parsedVariantsData = vJson.map(v => ({
+                            name: v.name || '',
+                            price: v.price !== undefined && v.price !== null ? parseFloat(v.price) : null,
+                            original_price: v.original_price !== undefined && v.original_price !== null ? parseFloat(v.original_price) : null,
+                            image: v.image || null,
+                            images: Array.isArray(v.images) ? v.images : (v.image ? [v.image] : [])
+                        }));
+                    }
+                } catch(e) { parsedVariantsData = []; }
+            }
+
+            const variantsDisplay = (typeof item.variants === 'string' && !item.variants.trim().startsWith('['))
+                ? item.variants
+                : parsedVariantsData.map(v => v.name).join(', ');
+
+            return {
+                id: item.id,
+                title: item.title || item.name || 'Produk',
+                price: parseFloat(item.price) || 0,
+                original_price: parseFloat(item.original_price) || 0,
+                category: item.category || 'Elektrónika',
+                image: (parsedImages && parsedImages.length > 0) ? parsedImages[0] : (item.image || "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80"),
+                images: parsedImages,
+                description: rawDesc,
+                custom_badge: extractedBadge,
+                stock: extractedStock,
+                variantsData: parsedVariantsData,
+                variants: variantsDisplay,
+                rating: parseFloat(item.rating) || 5.0,
+                sold: parseInt(item.sold) || 0,
+                created_at: item.created_at
+            };
+        }
+
+        function refreshTranslationsAndRerenderInBackground() {
+            Promise.allSettled([
+                preloadCategoryTranslations(currentLang),
+                preloadBadgeTranslations(currentLang)
+            ]).then(() => {
+                if (typeof renderCategories === 'function') renderCategories();
+                if (typeof renderProducts === 'function') renderProducts();
+            }).catch(() => {});
+        }
+
         async function loadProducts() {
             const grid = document.getElementById('product-grid');
-            const loadingMsg = translations[currentLang]?.loading_products || 'Buka dadus produtu...';
 
-            grid.innerHTML = `
-                <div class="col-span-full py-12 text-center text-gray-400 space-y-2">
-                    <i class="fa-solid fa-spinner fa-spin text-3xl text-serprima"></i>
-                    <p class="text-sm">${loadingMsg}</p>
-                </div>
-            `;
+            // 1. Tampilkan segera dari cache lokal atau katalog awal agar dashboard tidak pernah macet di spinner
+            let hadImmediateProducts = false;
+            try {
+                const cachedRaw = localStorage.getItem(CACHED_PRODUCTS_STORAGE_KEY);
+                if (cachedRaw) {
+                    const cachedList = JSON.parse(cachedRaw);
+                    if (Array.isArray(cachedList) && cachedList.length > 0) {
+                        globalProducts = cachedList;
+                        hadImmediateProducts = true;
+                    }
+                }
+            } catch (e) {}
+
+            if (!hadImmediateProducts && (!Array.isArray(globalProducts) || globalProducts.length === 0)) {
+                globalProducts = getActiveDummyProducts();
+                hadImmediateProducts = true;
+            }
+
+            if (hadImmediateProducts && grid) {
+                renderProducts();
+                checkUrlForProduct();
+            }
 
             if (isCanvasPreview || !supabaseClient) {
                 productsLoadedFromSupabase = false;
                 globalProducts = getActiveDummyProducts();
-                await preloadCategoryTranslations(currentLang);
-                await preloadBadgeTranslations(currentLang);
                 renderProducts();
                 checkUrlForProduct();
-            } else {
-                try {
-                    const { data, error } = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
-                    if (error) throw error;
-                    const validRows = (data || []).filter(item => item && item.title !== '___SYSTEM_SETTINGS___');
-                    if (validRows.length > 0) {
-                        productsLoadedFromSupabase = true;
-                        globalProducts = validRows.map(item => {
-                            let parsedImages = parseProductImageList(item.images);
-                            if (parsedImages.length === 0) {
-                                parsedImages = parseProductImageList(item.image_url);
-                            }
+                refreshTranslationsAndRerenderInBackground();
+                return;
+            }
 
-                            // Ekstrak Custom Badge & Stok dari Deskripsi
-                            let rawDesc = item.description || item.desc || '';
-                            let extractedBadge = item.promo_label || '';
-                            let extractedStock = (item.stock !== null && item.stock !== undefined && item.stock !== '') ? parseInt(item.stock, 10) : null;
-
-                            const badgeMatch = rawDesc.match(/\[BADGE:(.*?)\]/);
-                            if (badgeMatch) {
-                                extractedBadge = badgeMatch[1];
-                                rawDesc = rawDesc.replace(/\[BADGE:.*?\]\n?/, '').trim();
-                            }
-
-                            const stockMatch = rawDesc.match(/\[STOCK:(.*?)\]/);
-                            if (stockMatch) {
-                                extractedStock = parseInt(stockMatch[1], 10);
-                                rawDesc = rawDesc.replace(/\[STOCK:.*?\]\n?/, '').trim();
-                            }
-
-                            let parsedVariantsData = [];
-                            if (Array.isArray(item.variants_data)) {
-                                parsedVariantsData = item.variants_data;
-                            } else if (Array.isArray(item.variantsData)) {
-                                parsedVariantsData = item.variantsData;
-                            } else if (typeof item.variants_data === 'string') {
-                                try { parsedVariantsData = JSON.parse(item.variants_data); } catch(e) { parsedVariantsData = []; }
-                            } else if (typeof item.variantsData === 'string') {
-                                try { parsedVariantsData = JSON.parse(item.variantsData); } catch(e) { parsedVariantsData = []; }
-                            } else if (typeof item.variants === 'string' && item.variants.trim().startsWith('[')) {
-                                try {
-                                    const vJson = JSON.parse(item.variants);
-                                    if (Array.isArray(vJson)) {
-                                        parsedVariantsData = vJson.map(v => ({
-                                            name: v.name || '',
-                                            price: v.price !== undefined && v.price !== null ? parseFloat(v.price) : null,
-                                            original_price: v.original_price !== undefined && v.original_price !== null ? parseFloat(v.original_price) : null,
-                                            image: v.image || null,
-                                            images: Array.isArray(v.images) ? v.images : (v.image ? [v.image] : [])
-                                        }));
-                                    }
-                                } catch(e) { parsedVariantsData = []; }
-                            }
-
-                            const variantsDisplay = (typeof item.variants === 'string' && !item.variants.trim().startsWith('['))
-                                ? item.variants
-                                : parsedVariantsData.map(v => v.name).join(', ');
-
-                            return {
-                                id: item.id,
-                                title: item.title || item.name || 'Produk',
-                                price: parseFloat(item.price) || 0,
-                                original_price: parseFloat(item.original_price) || 0,
-                                category: item.category || 'Elektrónika',
-                                image: (parsedImages && parsedImages.length > 0) ? parsedImages[0] : (item.image || "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80"),
-                                images: parsedImages,
-                                description: rawDesc,
-                                custom_badge: extractedBadge,
-                                stock: extractedStock,
-                                variantsData: parsedVariantsData,
-                                variants: variantsDisplay,
-                                rating: parseFloat(item.rating) || 5.0,
-                                sold: parseInt(item.sold) || 0,
-                                created_at: item.created_at
-                            };
+            // 2. Tarik data terbaru dari Database dengan batas waktu 3.5 detik
+            try {
+                const dbQueryPromise = (async () => {
+                    const res = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
+                    if (res && res.error && String(res.error.code || '') === 'PGRST300' && typeof fetch === 'function') {
+                        const anonResp = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/products?select=*&order=created_at.desc`, {
+                            headers: { 'apikey': supabaseKey, 'Accept': 'application/json' },
+                            cache: 'no-store'
                         });
-                    } else {
-                        productsLoadedFromSupabase = false;
+                        if (anonResp && anonResp.ok) {
+                            return { data: await anonResp.json(), error: null };
+                        }
+                    }
+                    return res;
+                })();
+
+                const res = await runWithStartupTimeout(dbQueryPromise, 3500, { data: null, error: new Error('Products DB timeout') });
+                if (res && res.error) throw res.error;
+
+                const validRows = ((res && res.data) || []).filter(item => item && item.title !== '___SYSTEM_SETTINGS___');
+                if (validRows.length > 0) {
+                    productsLoadedFromSupabase = true;
+                    globalProducts = validRows.map(mapRawSupabaseProductItem);
+                    try {
+                        localStorage.setItem(CACHED_PRODUCTS_STORAGE_KEY, JSON.stringify(globalProducts));
+                    } catch (e) {}
+                } else {
+                    productsLoadedFromSupabase = false;
+                    if (!globalProducts || globalProducts.length === 0) {
                         globalProducts = getActiveDummyProducts();
                     }
-                    await preloadCategoryTranslations(currentLang);
-                    await preloadBadgeTranslations(currentLang);
-                    renderProducts();
-                    checkUrlForProduct();
-                } catch (err) {
-                    console.error("Error fetching Supabase products:", err);
-                    productsLoadedFromSupabase = false;
+                }
+            } catch (err) {
+                console.warn("Products DB fetch fallback:", err?.message || err);
+                productsLoadedFromSupabase = false;
+                if (!globalProducts || globalProducts.length === 0) {
                     globalProducts = getActiveDummyProducts();
-                    await preloadCategoryTranslations(currentLang);
-                    await preloadBadgeTranslations(currentLang);
-                    renderProducts();
-                    checkUrlForProduct();
                 }
             }
+
+            // 3. Render langsung tanpa menunggu translasi eksternal selesai
+            renderProducts();
+            checkUrlForProduct();
+            refreshTranslationsAndRerenderInBackground();
         }
 
         function checkUrlForProduct() {
@@ -11654,17 +11704,26 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 applyThemeColor(shopSettings.themeColor);
                 updateFaviconLogo(shopSettings.brandLogoUrl);
 
-                // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat (dengan batas waktu aman agar splash tidak pernah macet)
-                const hasDbSettings = await runWithStartupTimeout(loadShopSettingsFromDB(), 4000, false);
+                // Render awal Banner, Kategori, dan Produk secara instan sebelum request DB paralel
+                runWithStartupTimeout(renderHeroBanner(), 1500);
+                updateCartBadge();
+                applyBrandSettings();
+                applyAiAgentUiSettings();
+                fitAiLauncherToWhiteMargin();
+                autoDetectClientLocation();
+
+                // Jalankan sinkronisasi Settings DB dan Products DB secara PARALEL (lebih cepat!)
+                const [settingsResult] = await Promise.allSettled([
+                    runWithStartupTimeout(loadShopSettingsFromDB(), 3000, false),
+                    runWithStartupTimeout(loadProducts(), 4000)
+                ]);
+
+                const hasDbSettings = settingsResult && settingsResult.status === 'fulfilled' ? Boolean(settingsResult.value) : false;
                 if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
                     persistShopSettingsToDb('Auto-sync Admin settings', { silent: true }).catch(() => {});
                 }
 
-                await runWithStartupTimeout(preloadCategoryTranslations(currentLang), 3000);
-                await runWithStartupTimeout(loadProducts(), 5000);
-                updateCartBadge();
-                autoDetectClientLocation();
-                await runWithStartupTimeout(renderHeroBanner(), 3000);
+                await runWithStartupTimeout(renderHeroBanner(), 1500);
                 applyBrandSettings();
                 applyAiAgentUiSettings();
                 fitAiLauncherToWhiteMargin();
