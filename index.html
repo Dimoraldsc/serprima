@@ -2169,16 +2169,10 @@
                     </div>
 
                     <div id="admin-otp-delivery-status" class="mb-4 rounded-2xl bg-emerald-950/45 border border-emerald-400/30 p-3 text-[11px] text-emerald-100 leading-relaxed text-center">
-                        Mengirim kode OTP ke WhatsApp +67075536720...
+                        Mengirim kode OTP secara aman ke inbox WhatsApp +67075536720...
                     </div>
 
                     <div class="space-y-3.5">
-                        <a id="admin-otp-wa-send-btn" href="https://api.whatsapp.com/send?phone=67075536720" target="_blank" rel="noopener noreferrer"
-                            class="hidden w-full rounded-full bg-[#25D366] hover:bg-[#1EB956] text-white font-bold py-2.5 px-4 shadow-lg transition text-xs flex items-center justify-center gap-2 cursor-pointer">
-                            <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span data-i18n="admin_otp_open_wa">Kirim OTP ke WA +67075536720</span>
-                        </a>
-
                         <div>
                             <label class="block text-[11px] font-semibold text-white/85 mb-1 text-center" data-i18n="admin_otp_input_lbl">Kode OTP (6 Digit)</label>
                             <input type="text" id="admin-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"
@@ -12023,15 +12017,14 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             return digits.length >= 8 ? digits : '67075536720';
         }
 
-        function generate6DigitOtpCode() {
+        function getAuthOtpGatewayBase() {
             try {
-                if (typeof window !== 'undefined' && window.crypto && typeof window.crypto.getRandomValues === 'function') {
-                    const arr = new Uint32Array(1);
-                    window.crypto.getRandomValues(arr);
-                    return String(100000 + (arr[0] % 900000));
+                if (typeof getShareGatewayOrigin === 'function') {
+                    const org = getShareGatewayOrigin();
+                    if (org) return org;
                 }
             } catch (_) {}
-            return String(Math.floor(100000 + Math.random() * 900000));
+            return 'https://api.serprima.store';
         }
 
         function clearAdminOtpCountdown() {
@@ -12070,63 +12063,38 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
-        async function dispatchAdminOtpToWhatsApp(otpCode, targetDigits) {
-            const displayPhone = `+${targetDigits}`;
-            const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima Store';
-            const otpMsg =
-                `🔐 *KODE OTP LOGIN ADMIN - ${brand}*\n` +
-                `------------------------------------\n` +
-                `📲 *Kode OTP Anda:* *${otpCode}*\n` +
-                `⏳ Berlaku selama *5 menit* (1x pakai).\n` +
-                `⚠️ Jangan bagikan kode OTP ini kepada siapapun.`;
-            const waUrl = `https://api.whatsapp.com/send?phone=${targetDigits}&text=${encodeURIComponent(otpMsg)}`;
-
-            const rawWebhook = (typeof shopSettings !== 'undefined' && shopSettings.waWebhookUrl)
-                ? String(shopSettings.waWebhookUrl).trim()
-                : '';
-
-            let webhookDelivered = false;
-            if (rawWebhook && /^https?:\/\//i.test(rawWebhook) && typeof fetch === 'function') {
-                const [webhookEndpoint, webhookToken] = rawWebhook.split('|').map(s => String(s || '').trim());
-                const reqHeaders = { 'Content-Type': 'application/json' };
-                if (webhookToken) reqHeaders['Authorization'] = webhookToken;
-                try {
-                    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-                    const tmr = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
-                    const resp = await fetch(webhookEndpoint, {
-                        method: 'POST',
-                        headers: reqHeaders,
-                        body: JSON.stringify({
-                            phone: displayPhone,
-                            target: targetDigits,
-                            otp_code: otpCode,
-                            type: 'admin_login_otp',
-                            message: otpMsg
-                        }),
-                        ...(ctrl ? { signal: ctrl.signal } : {})
-                    });
-                    if (tmr) clearTimeout(tmr);
-                    if (resp && resp.ok) webhookDelivered = true;
-                } catch (_) {}
+        async function requestServerAdminOtp() {
+            const base = getAuthOtpGatewayBase();
+            const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+            const tmr = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+            try {
+                const resp = await fetch(`${base}/auth/request-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ role: 'admin' }),
+                    ...(ctrl ? { signal: ctrl.signal } : {})
+                });
+                const data = await resp.json().catch(() => ({}));
+                return { status: resp.status, ok: resp.ok && Boolean(data.ok), data };
+            } catch (err) {
+                return { status: 0, ok: false, data: { error: 'NETWORK_ERROR', message: err && err.message ? err.message : 'Gagal menghubungi server OTP.' } };
+            } finally {
+                if (tmr) clearTimeout(tmr);
             }
-
-            return { webhookDelivered, waUrl, displayPhone };
         }
 
         async function startAdminOtpChallenge(rawId) {
             const targetDigits = getAdminOtpWaPhoneDigits();
             const displayPhone = `+${targetDigits}`;
-            const otpCode = generate6DigitOtpCode();
             const now = Date.now();
 
             pendingAdminOtpState = {
                 rawId: rawId || '',
-                code: otpCode,
+                challengeId: null,
                 targetDigits,
                 expiresAt: now + (5 * 60 * 1000),
                 cooldownUntil: now + (30 * 1000),
-                attemptsLeft: 5,
-                via: 'pending'
+                attemptsLeft: 5
             };
 
             const loginView = document.getElementById('admin-login-view');
@@ -12134,18 +12102,19 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const otpView = document.getElementById('admin-otp-view');
             const phoneDisplay = document.getElementById('admin-otp-phone-display');
             const statusBox = document.getElementById('admin-otp-delivery-status');
-            const waSendBtn = document.getElementById('admin-otp-wa-send-btn');
             const otpInput = document.getElementById('admin-otp-input');
+            const verifyBtn = document.getElementById('submit-admin-otp');
 
             if (loginView) loginView.classList.add('hidden');
             if (masterView) masterView.classList.add('hidden');
             if (otpView) otpView.classList.remove('hidden');
             if (phoneDisplay) phoneDisplay.innerText = displayPhone;
             if (otpInput) otpInput.value = '';
+            if (verifyBtn) verifyBtn.disabled = true;
             if (statusBox) {
-                statusBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim kode OTP ke WhatsApp <b>${displayPhone}</b>...`;
+                statusBox.className = 'mb-4 rounded-2xl bg-emerald-950/45 border border-emerald-400/30 p-3 text-[11px] text-emerald-100 leading-relaxed text-center';
+                statusBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim OTP langsung ke inbox WhatsApp <b>${displayPhone}</b>...`;
             }
-            if (waSendBtn) waSendBtn.classList.add('hidden');
 
             try { localStorage.setItem('serprima_admin_view_mode', 'otp'); } catch (_) {}
 
@@ -12153,31 +12122,32 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             updateAdminOtpUiState();
             adminOtpCountdownTimer = setInterval(updateAdminOtpUiState, 1000);
 
-            const delivery = await dispatchAdminOtpToWhatsApp(otpCode, targetDigits);
+            const serverRes = await requestServerAdminOtp();
             if (!pendingAdminOtpState) return;
-            pendingAdminOtpState.via = delivery.webhookDelivered ? 'webhook' : 'wa_link';
 
-            if (delivery.webhookDelivered) {
+            if (serverRes.ok && serverRes.data && serverRes.data.challenge_id) {
+                const ttlSec = Number(serverRes.data.expires_in) || 300;
+                pendingAdminOtpState.challengeId = String(serverRes.data.challenge_id);
+                pendingAdminOtpState.expiresAt = Date.now() + (ttlSec * 1000);
+                if (verifyBtn) verifyBtn.disabled = false;
                 if (statusBox) {
-                    statusBox.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-300 mr-1"></i> Kode OTP 6 digit telah dikirim otomatis ke WhatsApp <b>${displayPhone}</b>. Silakan cek WhatsApp Anda.`;
+                    statusBox.className = 'mb-4 rounded-2xl bg-emerald-950/55 border border-emerald-400/45 p-3 text-[11px] text-emerald-100 leading-relaxed text-center';
+                    statusBox.innerHTML = `<i class="fa-solid fa-lock text-emerald-300 mr-1"></i> Kode OTP rahasia 6 digit telah dikirim langsung ke inbox WhatsApp <b>${displayPhone}</b>. Tidak ada tautan publik — cek pesan WhatsApp masuk Anda.`;
                 }
-                if (waSendBtn) waSendBtn.classList.add('hidden');
+                updateAdminOtpUiState();
+                if (otpInput) setTimeout(() => otpInput.focus(), 60);
             } else {
-                if (waSendBtn) {
-                    waSendBtn.href = delivery.waUrl;
-                    waSendBtn.classList.remove('hidden');
-                    const span = waSendBtn.querySelector('span');
-                    if (span) span.innerText = `Kirim Kode OTP ke WA ${displayPhone}`;
-                }
+                clearAdminOtpCountdown();
+                pendingAdminOtpState.challengeId = null;
+                if (verifyBtn) verifyBtn.disabled = true;
+                const errMsg = (serverRes.data && serverRes.data.message)
+                    ? serverRes.data.message
+                    : `Server gagal mengirim OTP otomatis ke WhatsApp ${displayPhone}. Pastikan WA Gateway Server aktif.`;
                 if (statusBox) {
-                    statusBox.innerHTML = `<i class="fa-brands fa-whatsapp text-emerald-300 mr-1"></i> Klik tombol hijau di bawah untuk mengirim kode OTP ke WhatsApp <b>${displayPhone}</b>, lalu masukkan 6 digit kodenya di kolom ini.`;
-                }
-                if (typeof window !== 'undefined' && typeof window.open === 'function') {
-                    try { window.open(delivery.waUrl, '_blank'); } catch (_) {}
+                    statusBox.className = 'mb-4 rounded-2xl bg-red-950/60 border border-red-400/50 p-3 text-[11px] text-red-100 leading-relaxed text-center';
+                    statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-300 mr-1"></i> ${errMsg}`;
                 }
             }
-
-            if (otpInput) setTimeout(() => otpInput.focus(), 60);
         }
 
         function completeAdminLoginSuccess() {
@@ -12235,40 +12205,61 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
-        function verifyAdminOtp() {
+        async function verifyAdminOtp() {
             const otpInput = document.getElementById('admin-otp-input');
+            const verifyBtn = document.getElementById('submit-admin-otp');
             const entered = String(otpInput ? otpInput.value : '').replace(/\D/g, '').trim();
-            if (!pendingAdminOtpState) {
-                Swal.fire({ icon: 'warning', title: 'Sesi OTP Tidak Ditemukan', text: 'Silakan login ulang terlebih dahulu.' });
-                cancelAdminOtpStep();
+            if (!pendingAdminOtpState || !pendingAdminOtpState.challengeId) {
+                Swal.fire({ icon: 'warning', title: 'Sesi OTP Belum Siap', text: 'Klik "Kirim Ulang OTP" atau login ulang setelah WA Gateway aktif.' });
                 return;
             }
             if (Date.now() > pendingAdminOtpState.expiresAt) {
                 Swal.fire({ icon: 'warning', title: 'Kode OTP Kadaluarsa', text: 'Waktu OTP (5 menit) habis. Klik "Kirim Ulang OTP" untuk kode baru.' });
                 return;
             }
-            if (pendingAdminOtpState.attemptsLeft <= 0) {
-                Swal.fire({ icon: 'error', title: 'Percobaan Habis', text: 'Terlalu banyak percobaan salah. Silakan klik "Kirim Ulang OTP" atau login ulang.' });
-                return;
-            }
             if (!entered || entered.length !== 6) {
                 Swal.fire({ icon: 'warning', title: 'OTP Tidak Lengkap', text: 'Masukkan 6 digit angka kode OTP.' });
                 return;
             }
-            if (entered === pendingAdminOtpState.code) {
-                completeAdminLoginSuccess();
-                return;
+
+            const origHtml = verifyBtn ? verifyBtn.innerHTML : '';
+            if (verifyBtn) {
+                verifyBtn.disabled = true;
+                verifyBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> VERIFYING...';
             }
-            pendingAdminOtpState.attemptsLeft -= 1;
-            updateAdminOtpUiState();
-            if (otpInput) otpInput.value = '';
-            Swal.fire({
-                icon: 'error',
-                title: 'Kode OTP Salah',
-                text: pendingAdminOtpState.attemptsLeft > 0
-                    ? `Kode OTP tidak cocok! Sisa percobaan: ${pendingAdminOtpState.attemptsLeft}`
-                    : 'Percobaan OTP habis. Klik "Kirim Ulang OTP" untuk membuat kode baru.'
-            });
+            try {
+                const base = getAuthOtpGatewayBase();
+                const resp = await fetch(`${base}/auth/verify-otp`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        challenge_id: pendingAdminOtpState.challengeId,
+                        otp_code: entered
+                    })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (resp.ok && data && data.ok && data.verified) {
+                    completeAdminLoginSuccess();
+                    return;
+                }
+                if (typeof data.attempts_left === 'number') {
+                    pendingAdminOtpState.attemptsLeft = data.attempts_left;
+                    updateAdminOtpUiState();
+                }
+                if (otpInput) otpInput.value = '';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Verifikasi OTP Gagal',
+                    text: (data && data.message) ? data.message : 'Kode OTP salah atau kadaluarsa.'
+                });
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'Koneksi Server OTP Gagal', text: 'Tidak dapat memverifikasi OTP ke server.' });
+            } finally {
+                if (verifyBtn && pendingAdminOtpState) {
+                    verifyBtn.disabled = false;
+                    verifyBtn.innerHTML = origHtml;
+                }
+            }
         }
 
         async function resendAdminOtp() {

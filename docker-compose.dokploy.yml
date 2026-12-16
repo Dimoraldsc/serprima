@@ -40,6 +40,12 @@ services:
       - postgrest
     networks:
       - default
+    environment:
+      ADMIN_OTP_WA_PHONE: ${ADMIN_OTP_WA_PHONE:-+67075536720}
+      WA_GATEWAY_URL: ${WA_GATEWAY_URL:-}
+      WA_GATEWAY_TOKEN: ${WA_GATEWAY_TOKEN:-}
+      WA_GATEWAY_PROVIDER: ${WA_GATEWAY_PROVIDER:-auto}
+      WAHA_SESSION: ${WAHA_SESSION:-default}
     command:
       - /bin/sh
       - -c
@@ -47,8 +53,153 @@ services:
         cat << 'EOF' > /tmp/share-preview.js
         const http = require('http');
         const https = require('https');
+        const crypto = require('crypto');
         const PGRST_BASE = 'http://serprimastore-serprimadbapi-wkw04c-postgrest-1:3000';
         const DEFAULT_FRONT = 'https://www.serprima.store';
+        const DEFAULT_OTP_PHONE = process.env.ADMIN_OTP_WA_PHONE || '+67075536720';
+        const otpChallengeStore = new Map();
+
+        function sendJson(res, status, obj) {
+          res.writeHead(status, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+          });
+          res.end(JSON.stringify(obj));
+        }
+
+        function readJsonBody(req) {
+          return new Promise(function(resolve) {
+            const chunks = [];
+            let size = 0;
+            req.on('data', function(c) {
+              size += c.length;
+              if (size <= 65536) chunks.push(c);
+            });
+            req.on('end', function() {
+              try {
+                const txt = Buffer.concat(chunks).toString('utf8');
+                resolve(txt ? JSON.parse(txt) : {});
+              } catch (_) {
+                resolve({});
+              }
+            });
+            req.on('error', function() { resolve({}); });
+          });
+        }
+
+        function postJsonRequest(urlStr, headersMap, bodyObj) {
+          return new Promise(function(resolve) {
+            try {
+              const target = new URL(urlStr);
+              const mod = target.protocol === 'https:' ? https : http;
+              const payloadStr = JSON.stringify(bodyObj);
+              const reqHeaders = Object.assign({
+                'Content-Type': 'application/json',
+                'Content-Length': Buffer.byteLength(payloadStr)
+              }, headersMap || {});
+              const req = mod.request({
+                hostname: target.hostname,
+                port: target.port || (target.protocol === 'https:' ? 443 : 80),
+                path: target.pathname + target.search,
+                method: 'POST',
+                headers: reqHeaders,
+                timeout: 8000
+              }, function(upRes) {
+                const chunks = [];
+                upRes.on('data', function(c) { chunks.push(c); });
+                upRes.on('end', function() {
+                  const text = Buffer.concat(chunks).toString('utf8');
+                  resolve({ ok: upRes.statusCode >= 200 && upRes.statusCode < 300, status: upRes.statusCode, body: text });
+                });
+              });
+              req.on('error', function(err) { resolve({ ok: false, status: 0, body: err.message }); });
+              req.on('timeout', function() { req.destroy(); resolve({ ok: false, status: 504, body: 'Gateway timeout' }); });
+              req.write(payloadStr);
+              req.end();
+            } catch (err) {
+              resolve({ ok: false, status: 0, body: err.message });
+            }
+          });
+        }
+
+        async function loadShopSettingsRow() {
+          const rows = await fetchJson(PGRST_BASE + '/shop_settings?id=eq.1&select=settings_data&limit=1');
+          return (Array.isArray(rows) && rows[0] && rows[0].settings_data) ? rows[0].settings_data : {};
+        }
+
+        function purgeExpiredOtps() {
+          const now = Date.now();
+          for (const entry of otpChallengeStore.entries()) {
+            if (!entry[1] || now > entry[1].expiresAt) {
+              otpChallengeStore.delete(entry[0]);
+            }
+          }
+        }
+
+        function maskPhone(digits) {
+          if (!digits || digits.length < 6) return '+670****6720';
+          return '+' + digits.slice(0, 3) + '****' + digits.slice(-4);
+        }
+
+        async function sendOtpViaServerGateway(otpCode, phoneDigits, brandName) {
+          const settings = await loadShopSettingsRow();
+          const rawEnvUrl = String(process.env.WA_GATEWAY_URL || '').trim();
+          const rawEnvToken = String(process.env.WA_GATEWAY_TOKEN || '').trim();
+          const rawDbWebhook = String(settings.waWebhookUrl || '').trim();
+
+          let gwUrl = rawEnvUrl;
+          let gwToken = rawEnvToken;
+          if (!gwUrl && rawDbWebhook) {
+            const parts = rawDbWebhook.split('|');
+            gwUrl = String(parts[0] || '').trim();
+            if (!gwToken && parts[1]) gwToken = String(parts[1]).trim();
+          }
+
+          if (!gwUrl || gwUrl.indexOf('http') !== 0) {
+            return { configured: false, ok: false, error: 'GATEWAY_NOT_CONFIGURED' };
+          }
+
+          const provider = String(process.env.WA_GATEWAY_PROVIDER || 'auto').trim().toLowerCase();
+          const lowerUrl = gwUrl.toLowerCase();
+          const msg =
+            '🔐 *KODE OTP LOGIN ADMIN - ' + (brandName || 'Serprima Store') + '*\n' +
+            '------------------------------------\n' +
+            '📲 *Kode OTP Anda:* *' + otpCode + '*\n' +
+            '⏳ Berlaku selama *5 menit* (1x pakai).\n' +
+            '⚠️ Jangan bagikan kode ini kepada siapapun.';
+
+          let headers = {};
+          let body = null;
+
+          if (provider === 'fonnte' || (provider === 'auto' && lowerUrl.indexOf('fonnte.com') !== -1)) {
+            if (gwToken) headers.Authorization = gwToken;
+            body = { target: phoneDigits, message: msg, countryCode: '0' };
+          } else if (provider === 'meta' || (provider === 'auto' && lowerUrl.indexOf('graph.facebook.com') !== -1)) {
+            if (gwToken) headers.Authorization = 'Bearer ' + gwToken;
+            body = { messaging_product: 'whatsapp', to: phoneDigits, type: 'text', text: { body: msg } };
+          } else if (provider === 'waha' || (provider === 'auto' && lowerUrl.indexOf('/api/sendtext') !== -1)) {
+            if (gwToken) headers['X-Api-Key'] = gwToken;
+            body = { session: process.env.WAHA_SESSION || 'default', chatId: phoneDigits + '@c.us', text: msg };
+          } else if (provider === 'evolution' || (provider === 'auto' && lowerUrl.indexOf('/message/sendtext') !== -1)) {
+            if (gwToken) headers.apikey = gwToken;
+            body = { number: phoneDigits, text: msg };
+          } else if (provider === 'wablas' || (provider === 'auto' && lowerUrl.indexOf('wablas') !== -1)) {
+            if (gwToken) headers.Authorization = gwToken;
+            body = { phone: phoneDigits, message: msg };
+          } else {
+            if (gwToken) headers.Authorization = gwToken;
+            body = {
+              phone: '+' + phoneDigits,
+              target: phoneDigits,
+              otp_code: otpCode,
+              type: 'admin_login_otp',
+              message: msg
+            };
+          }
+
+          const res = await postJsonRequest(gwUrl, headers, body);
+          return Object.assign({ configured: true }, res);
+        }
 
         function escHtml(s) {
           return String(s || '')
@@ -154,6 +305,103 @@ services:
             const parsedUrl = new URL(req.url || '/', 'http://localhost');
             const pathname = parsedUrl.pathname || '/';
             const origin = getOrigin(req);
+
+            if (pathname === '/auth/request-otp' && req.method === 'POST') {
+              purgeExpiredOtps();
+              await readJsonBody(req);
+              const settings = await loadShopSettingsRow();
+              const rawPhone = String(settings.adminOtpWaPhone || DEFAULT_OTP_PHONE);
+              const digitsOnly = rawPhone.replace(/\D/g, '');
+              const targetDigits = digitsOnly.length >= 8 ? digitsOnly : '67075536720';
+              const brandName = String(settings.brandName || 'Serprima Store');
+              const otpCode = String(crypto.randomInt(100000, 1000000));
+              const challengeId = crypto.randomBytes(16).toString('hex');
+
+              const sendRes = await sendOtpViaServerGateway(otpCode, targetDigits, brandName);
+              if (!sendRes.configured) {
+                sendJson(res, 422, {
+                  ok: false,
+                  error: 'GATEWAY_NOT_CONFIGURED',
+                  masked_phone: maskPhone(targetDigits),
+                  message: 'Gateway WA Server belum dikonfigurasi. Atur WA_GATEWAY_URL & WA_GATEWAY_TOKEN di environment Dokploy (serprimadbapi) atau Webhook WA Gateway agar OTP langsung masuk ke inbox WA +' + targetDigits + '.'
+                });
+                return;
+              }
+              if (!sendRes.ok) {
+                sendJson(res, 502, {
+                  ok: false,
+                  error: 'GATEWAY_SEND_FAILED',
+                  gateway_status: sendRes.status || 0,
+                  message: 'Server gagal mengirim OTP ke WhatsApp Gateway (HTTP ' + (sendRes.status || 0) + '). Periksa WA_GATEWAY_URL / WA_GATEWAY_TOKEN.'
+                });
+                return;
+              }
+
+              otpChallengeStore.set(challengeId, {
+                code: otpCode,
+                phoneDigits: targetDigits,
+                expiresAt: Date.now() + 300000,
+                attemptsLeft: 5
+              });
+
+              sendJson(res, 200, {
+                ok: true,
+                challenge_id: challengeId,
+                expires_in: 300,
+                masked_phone: maskPhone(targetDigits)
+              });
+              return;
+            }
+
+            if (pathname === '/auth/verify-otp' && req.method === 'POST') {
+              purgeExpiredOtps();
+              const body = await readJsonBody(req);
+              const challengeId = String(body.challenge_id || '').trim();
+              const enteredCode = String(body.otp_code || '').replace(/\D/g, '').trim();
+              const rec = otpChallengeStore.get(challengeId);
+
+              if (!rec) {
+                sendJson(res, 400, { ok: false, error: 'OTP_NOT_FOUND', message: 'Sesi OTP tidak ditemukan atau sudah kadaluarsa. Kirim ulang OTP.' });
+                return;
+              }
+              if (Date.now() > rec.expiresAt) {
+                otpChallengeStore.delete(challengeId);
+                sendJson(res, 400, { ok: false, error: 'OTP_EXPIRED', message: 'Kode OTP kadaluarsa (melebihi 5 menit). Kirim ulang OTP.' });
+                return;
+              }
+              if (rec.attemptsLeft <= 0) {
+                otpChallengeStore.delete(challengeId);
+                sendJson(res, 429, { ok: false, error: 'OTP_LOCKED', message: 'Percobaan OTP habis. Silakan kirim ulang kode OTP baru.' });
+                return;
+              }
+              if (enteredCode.length !== 6) {
+                sendJson(res, 400, { ok: false, error: 'OTP_INVALID_FORMAT', attempts_left: rec.attemptsLeft, message: 'Masukkan 6 digit kode OTP.' });
+                return;
+              }
+
+              const a = Buffer.from(enteredCode, 'utf8');
+              const b = Buffer.from(rec.code, 'utf8');
+              const matched = (a.length === b.length) && crypto.timingSafeEqual(a, b);
+              if (matched) {
+                otpChallengeStore.delete(challengeId);
+                sendJson(res, 200, { ok: true, verified: true });
+                return;
+              }
+
+              rec.attemptsLeft -= 1;
+              if (rec.attemptsLeft <= 0) {
+                otpChallengeStore.delete(challengeId);
+              }
+              sendJson(res, 401, {
+                ok: false,
+                error: 'OTP_MISMATCH',
+                attempts_left: rec.attemptsLeft,
+                message: rec.attemptsLeft > 0
+                  ? ('Kode OTP salah! Sisa percobaan: ' + rec.attemptsLeft)
+                  : 'Percobaan OTP habis. Silakan kirim ulang OTP baru.'
+              });
+              return;
+            }
 
             if (pathname.indexOf('/og-image/product/') === 0) {
               const rawId = decodeURIComponent(pathname.slice('/og-image/product/'.length)).replace(/\.(jpg|jpeg|png|webp|gif)/i, '').trim();
@@ -318,6 +566,33 @@ services:
         server {
             listen 80;
             client_max_body_size 20m;
+
+            location /auth/ {
+                if ($$request_method = 'OPTIONS') {
+                    add_header 'Access-Control-Allow-Origin' '*' always;
+                    add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS' always;
+                    add_header 'Access-Control-Allow-Headers' 'Content-Type, Authorization, apikey' always;
+                    add_header 'Access-Control-Max-Age' 86400 always;
+                    add_header 'Content-Type' 'text/plain; charset=utf-8' always;
+                    add_header 'Content-Length' 0 always;
+                    return 204;
+                }
+
+                add_header 'Access-Control-Allow-Origin' '*' always;
+                add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS' always;
+                add_header 'Access-Control-Allow-Headers' 'Content-Type, Authorization, apikey' always;
+
+                proxy_pass http://share_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $$host;
+                proxy_set_header X-Forwarded-Host $$host;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_set_header X-Real-IP $$remote_addr;
+                proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+                proxy_connect_timeout 5s;
+                proxy_read_timeout 15s;
+            }
 
             location /p/ {
                 proxy_pass http://share_backend;
