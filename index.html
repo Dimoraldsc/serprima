@@ -375,6 +375,35 @@
         [data-custom-scale] #footer-brand-title {
             font-size: calc(0.84rem * var(--custom-font-scale, 1)) !important;
         }
+        /* Scroll-Triggered Animations (AOS) & Parallax Depth Scroll Engine */
+        html[data-scroll-aos="1"] .sp-aos-ready:not(.sp-aos-in) {
+            opacity: 0;
+            transform: translate3d(0, 26px, 0) scale(0.975);
+        }
+        html[data-scroll-aos="1"] [data-sp-aos="zoom-in"].sp-aos-ready:not(.sp-aos-in) {
+            opacity: 0;
+            transform: translate3d(0, 14px, 0) scale(0.95);
+        }
+        html[data-scroll-aos="1"] .sp-aos-ready.sp-aos-in {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--sp-aos-delay, 0ms), transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--sp-aos-delay, 0ms);
+            will-change: opacity, transform;
+        }
+        html[data-scroll-parallax="1"] [data-sp-parallax-layer] {
+            transform: translate3d(0, var(--sp-px-y, 0px), 0) scale(var(--sp-px-scale, 1));
+            will-change: transform;
+            transition: transform 0.08s linear;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html[data-scroll-aos="1"] .sp-aos-ready:not(.sp-aos-in) {
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            html[data-scroll-parallax="1"] [data-sp-parallax-layer] {
+                transform: none !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-50 flex flex-col min-h-screen">
@@ -648,7 +677,169 @@
                     if (typeof window.__applyCustomBackgroundZones === 'function') {
                         window.__applyCustomBackgroundZones(parsed.customBackgrounds || {});
                     }
+                    if (typeof window.__applySystemScrollStyle === 'function') {
+                        window.__applySystemScrollStyle(parsed.scrollStyle || 'default');
+                    }
                 }
+
+                // Scroll Effects Engine: Animate On Scroll (AOS) + Parallax Depth Scroll
+                const VALID_SCROLL_STYLES = ['default', 'aos', 'parallax', 'both'];
+                let spAosObserver = null;
+                let spParallaxBound = false;
+                let spParallaxTicking = false;
+
+                function getNormalizedScrollStyle(styleVal) {
+                    const s = String(styleVal || 'default').trim().toLowerCase();
+                    return VALID_SCROLL_STYLES.includes(s) ? s : 'default';
+                }
+
+                function updateParallaxTransforms() {
+                    spParallaxTicking = false;
+                    if (document.documentElement.dataset.scrollParallax !== '1') return;
+                    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+                    const vh = window.innerHeight || 800;
+                    const nodes = document.querySelectorAll('[data-sp-parallax-layer]');
+                    const measurements = [];
+                    nodes.forEach((el) => {
+                        const rect = el.getBoundingClientRect();
+                        if (rect.bottom < -120 || rect.top > vh + 120) return;
+                        const factor = parseFloat(el.getAttribute('data-sp-parallax-factor') || '0.1');
+                        const scale = el.getAttribute('data-sp-parallax-scale') || '1';
+                        const centerOffset = (rect.top + rect.height * 0.5) - (vh * 0.5);
+                        const yPx = Math.max(-44, Math.min(44, Math.round(centerOffset * factor * 10) / 10));
+                        measurements.push({ el, yPx, scale });
+                    });
+                    measurements.forEach(({ el, yPx, scale }) => {
+                        el.style.setProperty('--sp-px-y', `${yPx}px`);
+                        el.style.setProperty('--sp-px-scale', scale);
+                    });
+                }
+
+                function scheduleParallaxFrame() {
+                    if (document.documentElement.dataset.scrollParallax !== '1') return;
+                    if (!spParallaxTicking) {
+                        spParallaxTicking = true;
+                        (window.requestAnimationFrame || setTimeout)(updateParallaxTransforms, 16);
+                    }
+                }
+
+                function resetScrollParallaxStyles() {
+                    document.querySelectorAll('[data-sp-parallax-layer]').forEach((el) => {
+                        el.style.removeProperty('--sp-px-y');
+                        el.style.removeProperty('--sp-px-scale');
+                    });
+                }
+
+                function markAosElement(el, mode = 'fade-up', delayMs = 0) {
+                    if (!el) return;
+                    el.setAttribute('data-sp-aos', mode);
+                    el.style.setProperty('--sp-aos-delay', `${delayMs}ms`);
+                    el.classList.add('sp-aos-ready');
+                    const rect = el.getBoundingClientRect();
+                    const vh = window.innerHeight || 800;
+                    if (rect.top <= vh * 0.96) {
+                        el.classList.add('sp-aos-in');
+                    } else {
+                        el.classList.remove('sp-aos-in');
+                        if (spAosObserver) spAosObserver.observe(el);
+                    }
+                }
+
+                function tagParallaxLayer(el, factor, scale = '1') {
+                    if (!el) return;
+                    el.setAttribute('data-sp-parallax-layer', '1');
+                    el.setAttribute('data-sp-parallax-factor', String(factor));
+                    el.setAttribute('data-sp-parallax-scale', String(scale));
+                }
+
+                function refreshScrollEffectsTargets() {
+                    const useAos = document.documentElement.dataset.scrollAos === '1';
+                    const useParallax = document.documentElement.dataset.scrollParallax === '1';
+
+                    if (useAos) {
+                        if (!spAosObserver && typeof IntersectionObserver !== 'undefined') {
+                            spAosObserver = new IntersectionObserver((entries) => {
+                                entries.forEach((entry) => {
+                                    if (entry.isIntersecting) {
+                                        entry.target.classList.add('sp-aos-in');
+                                        spAosObserver.unobserve(entry.target);
+                                    }
+                                });
+                            }, { threshold: 0.06, rootMargin: '0px 0px -24px 0px' });
+                        }
+                        markAosElement(document.getElementById('hero-banner-container'), 'zoom-in', 0);
+                        document.querySelectorAll('#client-category-container .cat-btn').forEach((btn, i) => {
+                            markAosElement(btn, 'fade-up', Math.min(i * 40, 240));
+                        });
+                        markAosElement(document.getElementById('catalog-section-header'), 'fade-up', 40);
+                        document.querySelectorAll('#product-grid .serprima-product-card').forEach((card, i) => {
+                            markAosElement(card, 'fade-up', (i % 4) * 65);
+                        });
+                        document.querySelectorAll('#editorial-promo-trio > div').forEach((card, i) => {
+                            markAosElement(card, 'fade-up', i * 80);
+                        });
+                        markAosElement(document.getElementById('store-trust-bar'), 'fade-up', 60);
+                        // Jaminan fallback agar tidak ada elemen tertahan tersembunyi
+                        setTimeout(() => {
+                            if (document.documentElement.dataset.scrollAos !== '1') return;
+                            const vh = window.innerHeight || 800;
+                            document.querySelectorAll('.sp-aos-ready:not(.sp-aos-in)').forEach((el) => {
+                                const r = el.getBoundingClientRect();
+                                if (r.top < vh * 1.05) el.classList.add('sp-aos-in');
+                            });
+                        }, 850);
+                    } else {
+                        if (spAosObserver) spAosObserver.disconnect();
+                        document.querySelectorAll('.sp-aos-ready').forEach((el) => {
+                            el.classList.remove('sp-aos-ready', 'sp-aos-in');
+                            el.style.removeProperty('--sp-aos-delay');
+                        });
+                    }
+
+                    if (useParallax) {
+                        document.querySelectorAll('#hero-banner-container .hero-banner-slide-inner img').forEach((img) => {
+                            tagParallaxLayer(img, 0.14, '1.07');
+                        });
+                        document.querySelectorAll('#hero-banner-container .hero-banner-slide-inner > div:nth-child(2)').forEach((txtCol) => {
+                            tagParallaxLayer(txtCol, -0.05, '1');
+                        });
+                        document.querySelectorAll('#product-grid .serprima-product-card img').forEach((img) => {
+                            tagParallaxLayer(img, 0.05, '1.03');
+                        });
+                        document.querySelectorAll('#editorial-promo-trio > div').forEach((card, idx) => {
+                            tagParallaxLayer(card, idx === 1 ? -0.04 : 0.06, '1');
+                        });
+                        document.querySelectorAll('.serprima-custom-bg-slide').forEach((bgSlide) => {
+                            tagParallaxLayer(bgSlide, 0.1, '1.06');
+                        });
+
+                        if (!spParallaxBound) {
+                            spParallaxBound = true;
+                            window.addEventListener('scroll', scheduleParallaxFrame, { passive: true });
+                            window.addEventListener('resize', scheduleParallaxFrame, { passive: true });
+                        }
+                        scheduleParallaxFrame();
+                    } else {
+                        resetScrollParallaxStyles();
+                    }
+                }
+
+                function applySystemScrollStyle(mode) {
+                    const normalized = getNormalizedScrollStyle(mode);
+                    const hasAos = normalized === 'aos' || normalized === 'both';
+                    const hasParallax = normalized === 'parallax' || normalized === 'both';
+                    document.documentElement.dataset.scrollStyle = normalized;
+                    document.documentElement.dataset.scrollAos = hasAos ? '1' : '0';
+                    document.documentElement.dataset.scrollParallax = hasParallax ? '1' : '0';
+                    refreshScrollEffectsTargets();
+                    return normalized;
+                }
+
+                window.__applySystemScrollStyle = applySystemScrollStyle;
+                window.__refreshScrollEffectsTargets = refreshScrollEffectsTargets;
+                window.__getNormalizedScrollStyle = getNormalizedScrollStyle;
+                applySystemScrollStyle('default');
 
                 // Shared Engine: Custom Solid / Gradient / Animated Color / Single Photo / Slideshow + Typography across 14 UI Zones
                 const CUSTOM_BG_ZONES = [
@@ -1056,7 +1247,7 @@
             </div>
 
             <!-- SECTION TITLE (Editorial Header matching Top Picks For You) -->
-            <div class="flex items-center justify-between pt-1 border-b border-[#E8E5DC] pb-2.5">
+            <div id="catalog-section-header" class="flex items-center justify-between pt-1 border-b border-[#E8E5DC] pb-2.5">
                 <h2 class="font-editorial text-xl sm:text-2xl font-bold text-[#12372A] flex items-center gap-2">
                     <span data-i18n="catalog_title">Top Picks &amp; Katálogu</span>
                     <i class="fa-solid fa-sparkles text-amber-400 text-base"></i>
@@ -1078,7 +1269,7 @@
             </div>
 
             <!-- STORE TRUST GUARANTEES BAR (ViVA Service Highlights) -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-white rounded-2xl border border-[#E7E5DC] p-4 shadow-sm">
+            <div id="store-trust-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-white rounded-2xl border border-[#E7E5DC] p-4 shadow-sm">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-[#F3F1E8] text-[#12372A] flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-truck-fast"></i>
@@ -2718,6 +2909,20 @@
                         <div id="admin-ecommerce-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
                     </div>
 
+                    <!-- System Scroll Style Selector (Default / AOS / Parallax / Both) -->
+                    <div id="admin-scroll-style-box" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                                    <span data-i18n="admin_scroll_style_title">Gaya Efek Skrol Sistem (Scroll-Triggered AOS &amp; Parallax)</span>
+                                </label>
+                                <p class="text-[10px] text-slate-500" data-i18n="admin_scroll_style_sub">Pilih animasi saat halaman digulir sesuai keinginan admin: Default, Animate On Scroll (AOS), Parallax Depth, atau Keduanya.</p>
+                            </div>
+                        </div>
+                        <div id="admin-scroll-style-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+                    </div>
+
                     <!-- Zone Selector Grid (14 Zones) -->
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-2" data-i18n="admin_app_select_zone">1. Pilih Bagian Sistem yang Ingin Dikustomisasi:</label>
@@ -3627,6 +3832,7 @@
             brandLogoUrl: 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png',
             themeColor: '#e53e3e',
             activeThemePreset: 'serprima_default',
+            scrollStyle: 'default',
             customBackgrounds: {},
             imageCompression: 'medium',
             copyrightText: '@Serprima Online Shop',
@@ -4128,6 +4334,9 @@
                     appendCategoryCircle(cat, getLocalizedCategoryName(cat) || cat, idx + 1);
                 });
             }
+            if (typeof window.__refreshScrollEffectsTargets === 'function') {
+                window.__refreshScrollEffectsTargets();
+            }
         }
 
         function renderAdminCategoryDropdown() {
@@ -4516,6 +4725,16 @@
                 admin_app_save_btn: "Rai Tampilan & Background ba Database",
                 admin_app_presets_title: "Tema E-Commerce Populár (Klik 1x Muda Sistema Hotu)",
                 admin_app_presets_sub: "Hili tema hanesan Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, ka Luxury atu kór hotu sai furak kedas.",
+                admin_scroll_style_title: "Estilu Efeitu Skrol Sistema (AOS & Parallax)",
+                admin_scroll_style_sub: "Hili animasaun bainhira kliente skrol loja: Padraun (Default), Animate On Scroll (AOS), Parallax, ka Rua Hotu (AOS + Parallax).",
+                scroll_opt_default_title: "Default (Padraun)",
+                scroll_opt_default_desc: "Skrol baibain la ho animasaun estra",
+                scroll_opt_aos_title: "Animate On Scroll (AOS)",
+                scroll_opt_aos_desc: "Produtu no kategoria mosu ho efek lisu bainhira skrol",
+                scroll_opt_parallax_title: "Skrol Parallax",
+                scroll_opt_parallax_desc: "Foto banner no kapa book ho kedalaman sinemátiku",
+                scroll_opt_both_title: "AOS + Parallax (Rua Hotu)",
+                scroll_opt_both_desc: "Kombinasaun animasaun mosu (AOS) + kedalaman Parallax",
                 admin_orders_title: "Lista Pedidu & Relatóriu Vendas",
                 admin_btn_print_report: "Imprime Relatóriu",
                 admin_filter_label: "Filtru:",
@@ -4941,6 +5160,16 @@
                 admin_app_save_btn: "Simpan Tampilan & Background ke Database",
                 admin_app_presets_title: "Tema Instan E-Commerce Populer (1-Klik Terapkan Semua Bagian)",
                 admin_app_presets_sub: "Pilih salah satu tema seperti Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, atau Luxury agar semua warna serasi otomatis tanpa atur satu-satu.",
+                admin_scroll_style_title: "Gaya Efek Skrol Sistem (Scroll-Triggered AOS & Parallax)",
+                admin_scroll_style_sub: "Pilih animasi saat halaman digulir sesuai pengaturan admin: Default, Animate On Scroll (AOS), Parallax Depth, atau Keduanya.",
+                scroll_opt_default_title: "Default (Standar)",
+                scroll_opt_default_desc: "Skrol halaman normal tanpa efek tambahan",
+                scroll_opt_aos_title: "Animate On Scroll (AOS)",
+                scroll_opt_aos_desc: "Produk, kategori & promo muncul halus saat discroll",
+                scroll_opt_parallax_title: "Skrol Gaya Parallax",
+                scroll_opt_parallax_desc: "Foto banner & layer latar bergerak memberi efek kedalaman",
+                scroll_opt_both_title: "AOS + Parallax (Keduanya)",
+                scroll_opt_both_desc: "Gabungan animasi muncul saat skrol & kedalaman Parallax",
                 admin_orders_title: "Daftar Pesanan Masuk & Laporan Jualan",
                 admin_btn_print_report: "Cetak Laporan",
                 admin_filter_label: "Filter:",
@@ -5366,6 +5595,16 @@
                 admin_app_save_btn: "Save Appearance & Background to Database",
                 admin_app_presets_title: "Popular E-Commerce Themes (1-Click Full System Styling)",
                 admin_app_presets_sub: "Pick a complete marketplace theme like Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, or Luxury to style every section instantly.",
+                admin_scroll_style_title: "System Scroll Effect Style (AOS & Parallax)",
+                admin_scroll_style_sub: "Choose how the storefront animates on scroll: Default, Animate On Scroll (AOS), Parallax Depth, or Both combined.",
+                scroll_opt_default_title: "Default (Standard)",
+                scroll_opt_default_desc: "Standard page scrolling without extra animations",
+                scroll_opt_aos_title: "Animate On Scroll (AOS)",
+                scroll_opt_aos_desc: "Products, categories & sections fade/reveal smoothly on scroll",
+                scroll_opt_parallax_title: "Parallax Scroll Style",
+                scroll_opt_parallax_desc: "Banner imagery and layers glide with cinematic depth",
+                scroll_opt_both_title: "AOS + Parallax (Both)",
+                scroll_opt_both_desc: "Combined scroll-triggered reveals & multi-layer parallax depth",
                 admin_orders_title: "Incoming Orders & Sales Report",
                 admin_btn_print_report: "Print Report",
                 admin_filter_label: "Filter:",
@@ -5791,6 +6030,16 @@
                 admin_app_save_btn: "Guardar Aspeto & Fundo na Base de Dados",
                 admin_app_presets_title: "Temas Populares de E-Commerce (1 Clique em Todo o Sistema)",
                 admin_app_presets_sub: "Escolha um tema completo como Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon ou Luxury para combinar todas as cores automaticamente.",
+                admin_scroll_style_title: "Estilo de Efeito de Scroll do Sistema (AOS & Parallax)",
+                admin_scroll_style_sub: "Escolha a animação ao rolar a loja: Padrão, Animate On Scroll (AOS), Parallax ou Ambos.",
+                scroll_opt_default_title: "Padrão (Normal)",
+                scroll_opt_default_desc: "Rolagem normal da página sem animações extras",
+                scroll_opt_aos_title: "Animate On Scroll (AOS)",
+                scroll_opt_aos_desc: "Produtos e secções surgem suavemente ao rolar a página",
+                scroll_opt_parallax_title: "Scroll Estilo Parallax",
+                scroll_opt_parallax_desc: "Imagens do banner e fundo movem-se com profundidade",
+                scroll_opt_both_title: "AOS + Parallax (Ambos)",
+                scroll_opt_both_desc: "Combinação de animação ao rolar (AOS) e profundidade Parallax",
                 admin_orders_title: "Pedidos Recebidos e Relatório de Vendas",
                 admin_btn_print_report: "Imprimir Relatório",
                 admin_filter_label: "Filtro:",
@@ -6550,6 +6799,9 @@
             });
 
             startBannerAutoSlide();
+            if (typeof window.__refreshScrollEffectsTargets === 'function') {
+                window.__refreshScrollEffectsTargets();
+            }
         }
 
         function setBannerSlide(index) {
@@ -6996,6 +7248,12 @@
             if (raw.customBackgrounds && typeof raw.customBackgrounds === 'object') {
                 normalized.customBackgrounds = { ...raw.customBackgrounds };
             }
+            const rawScrollStyle = raw.scrollStyle ?? raw.scroll_style;
+            if (rawScrollStyle !== undefined) {
+                normalized.scrollStyle = (typeof window.__getNormalizedScrollStyle === 'function')
+                    ? window.__getNormalizedScrollStyle(rawScrollStyle)
+                    : String(rawScrollStyle || 'default').toLowerCase();
+            }
             if (raw.ai_agent && !raw.aiAgent) {
                 normalized.aiAgent = raw.ai_agent;
             }
@@ -7064,6 +7322,9 @@
             if (currSelect) currSelect.value = currentCurrency;
             if (rateInput) rateInput.value = exchangeRate;
 
+            if (typeof window.__applySystemScrollStyle === 'function') {
+                shopSettings.scrollStyle = window.__applySystemScrollStyle(shopSettings.scrollStyle || 'default');
+            }
             if (typeof applyThemeColor === 'function' && shopSettings.themeColor) {
                 applyThemeColor(shopSettings.themeColor);
             }
@@ -7975,6 +8236,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 window.__applyCustomBackgroundZones(shopSettings.customBackgrounds || {});
             }
             if (typeof renderEditorialPromoTrio === 'function') renderEditorialPromoTrio();
+            if (typeof window.__refreshScrollEffectsTargets === 'function') {
+                window.__refreshScrollEffectsTargets();
+            }
         }
 
         function renderEditorialPromoTrio() {
@@ -15080,8 +15344,79 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
+        const SYSTEM_SCROLL_STYLE_OPTIONS = [
+            { id: 'default', icon: 'fa-solid fa-bars', badge: 'STANDAR', titleKey: 'scroll_opt_default_title', fallbackTitle: 'Default (Standar)', descKey: 'scroll_opt_default_desc', fallbackDesc: 'Skrol halaman normal tanpa efek tambahan', accent: 'slate' },
+            { id: 'aos', icon: 'fa-solid fa-sparkles', badge: 'AOS', titleKey: 'scroll_opt_aos_title', fallbackTitle: 'Animate On Scroll (AOS)', descKey: 'scroll_opt_aos_desc', fallbackDesc: 'Produk, kategori & promo muncul halus saat discroll', accent: 'indigo' },
+            { id: 'parallax', icon: 'fa-solid fa-layer-group', badge: 'PARALLAX', titleKey: 'scroll_opt_parallax_title', fallbackTitle: 'Skrol Gaya Parallax', descKey: 'scroll_opt_parallax_desc', fallbackDesc: 'Foto banner & layer latar bergerak memberi efek kedalaman', accent: 'emerald' },
+            { id: 'both', icon: 'fa-solid fa-wand-magic-sparkles', badge: 'AOS + PARALLAX', titleKey: 'scroll_opt_both_title', fallbackTitle: 'AOS + Parallax (Keduanya)', descKey: 'scroll_opt_both_desc', fallbackDesc: 'Gabungan animasi muncul saat skrol & kedalaman Parallax', accent: 'rose' }
+        ];
+
+        function renderAdminScrollStyleSelector() {
+            const grid = document.getElementById('admin-scroll-style-grid');
+            if (!grid) return;
+            const t = (typeof translations !== 'undefined' && translations[currentLang]) || (typeof translations !== 'undefined' && translations['tl']) || {};
+            const currentMode = (typeof window.__getNormalizedScrollStyle === 'function')
+                ? window.__getNormalizedScrollStyle(shopSettings.scrollStyle || 'default')
+                : (shopSettings.scrollStyle || 'default');
+
+            grid.innerHTML = '';
+            SYSTEM_SCROLL_STYLE_OPTIONS.forEach((opt) => {
+                const isSelected = currentMode === opt.id;
+                const title = t[opt.titleKey] || opt.fallbackTitle;
+                const desc = t[opt.descKey] || opt.fallbackDesc;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('data-scroll-opt', opt.id);
+                btn.onclick = () => selectSystemScrollStyle(opt.id);
+                btn.className = isSelected
+                    ? 'text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/90 shadow-sm transition cursor-pointer flex flex-col justify-between gap-1.5'
+                    : 'text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition cursor-pointer flex flex-col justify-between gap-1.5';
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                            <i class="${opt.icon}"></i>
+                        </span>
+                        <span class="text-[9px] font-black px-2 py-0.5 rounded-full ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${opt.badge}</span>
+                    </div>
+                    <div>
+                        <div class="font-extrabold text-[11px] text-slate-900 leading-snug">${title}</div>
+                        <div class="text-[10px] text-slate-500 leading-tight mt-0.5">${desc}</div>
+                    </div>
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        async function selectSystemScrollStyle(mode) {
+            const normalized = (typeof window.__applySystemScrollStyle === 'function')
+                ? window.__applySystemScrollStyle(mode)
+                : (mode || 'default');
+            shopSettings.scrollStyle = normalized;
+            renderAdminScrollStyleSelector();
+
+            const opt = SYSTEM_SCROLL_STYLE_OPTIONS.find(o => o.id === normalized);
+            const t = (typeof translations !== 'undefined' && translations[currentLang]) || (typeof translations !== 'undefined' && translations['tl']) || {};
+            const label = opt ? (t[opt.titleKey] || opt.fallbackTitle) : normalized;
+            const syncRes = await persistShopSettingsToDb(`Gaya Skrol (${label})`, { silent: true });
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: syncRes && syncRes.ok ? 'success' : 'info',
+                    title: `${label} Aktif!`,
+                    text: syncRes && syncRes.ok
+                        ? 'Pengaturan gaya skrol sistem telah diterapkan & disimpan ke database.'
+                        : 'Efek skrol aktif secara live! Klik Simpan Tampilan bila perlu sinkron ulang ke database.',
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 2600,
+                    showConfirmButton: false
+                });
+            }
+        }
+
         function renderAdminAppearanceEditor() {
             renderEcommerceThemePresetCards();
+            renderAdminScrollStyleSelector();
             const zones = Array.isArray(window.__CUSTOM_BG_ZONES) ? window.__CUSTOM_BG_ZONES : [];
             const grid = document.getElementById('admin-bg-zone-grid');
             if (!grid || zones.length === 0) return;
@@ -15384,8 +15719,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         function resetAllCustomBackgroundZones() {
             shopSettings.activeThemePreset = 'serprima_default';
             shopSettings.themeColor = '#e53e3e';
+            shopSettings.scrollStyle = 'default';
             shopSettings.customBackgrounds = {};
             if (typeof applyThemeColor === 'function') applyThemeColor('#e53e3e');
+            if (typeof window.__applySystemScrollStyle === 'function') window.__applySystemScrollStyle('default');
             renderAdminAppearanceEditor();
         }
 
