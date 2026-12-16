@@ -20,7 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     
     <!-- Leaflet.js Interactive Maps CDN -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -75,8 +75,11 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
+            background-color: #FAF9F5;
+            color: #162B22;
+        }
+        .font-editorial {
+            font-family: 'Playfair Display', Georgia, serif;
         }
         .bg-serprima {
             background-color: var(--theme-primary) !important;
@@ -155,6 +158,14 @@
             color: #cbd5e1 !important;
             border-color: #475569 !important;
         }
+        body.dark-mode header, body.dark-mode header .bg-white {
+            background-color: #1e293b !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+        }
+        body.dark-mode #header-brand-name, body.dark-mode header .text-\[\#12372A\] {
+            color: #f8fafc !important;
+        }
         body.dark-mode footer {
             background-color: #0f172a !important;
             border-color: #1e293b !important;
@@ -191,85 +202,101 @@
     </div>
 
     <!-- MAIN CONTAINER -->
-    <div id="app-container" class="min-h-screen w-full flex flex-col bg-gray-50 text-gray-800 font-sans">
-        
-        <!-- HEADER TOP BAR -->
-        <header class="bg-serprima text-white sticky top-0 z-40 shadow-md transition-colors duration-300">
+    <div id="app-container" class="min-h-screen w-full flex flex-col bg-[#FAF9F5] text-[#162B22] font-sans">
+
+        <!-- TOP FOREST ANNOUNCEMENT BAR (ViVA Style) -->
+        <div class="bg-[#12372A] text-[#E6EFEA] text-[10px] sm:text-[11px] font-medium py-1.5 px-3 border-b border-[#0D2B20]">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-1">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-truck-fast text-amber-300"></i> <span data-i18n="promo_top_shipping">Envio Lais &amp; Seguru (Dili &amp; Distritu)</span></span>
+                <span class="hidden sm:flex items-center gap-1.5"><i class="fa-solid fa-shield-check text-emerald-300"></i> <span data-i18n="promo_top_guarantee">Garantia Produtu 100% Auténtiku</span></span>
+                <span class="hidden md:flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-300"></i> <span data-i18n="promo_top_support">QRIS / TuQR, Transfer Bank &amp; COD 24/7</span></span>
+            </div>
+        </div>
+
+        <!-- HEADER TOP BAR (Crisp White Editorial Storefront) -->
+        <header class="bg-white/95 backdrop-blur-md border-b border-[#E7E5DC] text-[#12372A] sticky top-0 z-40 shadow-sm transition-colors duration-300">
             <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <!-- Brand Logo & Name -->
-                <a href="#" onclick="showSection('home')" id="header-brand-container" class="flex items-center gap-2 text-2xl font-black tracking-tight text-white cursor-pointer">
-                    <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="h-8 max-w-[120px] object-contain rounded bg-white/10 p-0.5 border border-white/20">
-                    <span id="header-brand-name" class="text-xl sm:text-2xl font-black tracking-tight text-white">Serprima</span>
+                <a href="#" onclick="showSection('home')" id="header-brand-container" class="flex items-center gap-2 text-2xl font-black tracking-tight text-[#12372A] cursor-pointer">
+                    <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]">
+                    <span id="header-brand-name" class="font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]">Serprima</span>
                 </a>
 
-                <!-- Search Input -->
-                <div class="flex-1 max-w-md mx-2">
-                    <div class="relative">
+                <!-- Centered Pill Search Input matching ViVA -->
+                <div class="flex-1 max-w-lg mx-1 sm:mx-3">
+                    <div class="relative flex items-center bg-[#FAF9F5] border border-[#DDDAD0] rounded-full shadow-inner p-1 focus-within:border-[#12372A] transition">
                         <input type="text" id="search-input" oninput="handleSearch()" data-i18n-placeholder="search_placeholder" placeholder="Buka produtu iha ne'e..." 
-                            class="w-full pl-4 pr-10 py-1.5 text-sm rounded-full text-gray-800 focus:outline-none shadow-inner">
-                        <button type="button" onclick="handleSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-serprima">
-                            <i class="fa-solid fa-magnifying-glass"></i>
+                            class="w-full pl-4 pr-3 py-1 text-xs sm:text-sm bg-transparent text-[#162B22] placeholder-slate-400 focus:outline-none">
+                        <button type="button" onclick="handleSearch()" class="bg-[#12372A] hover:bg-[#0D2B20] text-white w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition cursor-pointer shadow-sm">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- Navigation Action Controls -->
-                <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-medium">
+                <!-- Right Action Controls -->
+                <div class="flex items-center gap-1.5 sm:gap-2.5 text-xs font-semibold text-[#162B22]">
                     <!-- Language Picker -->
                     <div class="relative">
-                        <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-black/20 text-white border border-white/30 rounded-lg px-2 py-1 focus:outline-none cursor-pointer font-bold">
-                            <option value="tl" selected class="text-gray-900">🇹🇱 TL</option>
-                            <option value="id" class="text-gray-900">🇮🇩 ID</option>
-                            <option value="en" class="text-gray-900">🇬🇧 EN</option>
-                            <option value="pt" class="text-gray-900">🇵🇹 PT</option>
+                        <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-[#FAF9F5] text-[#12372A] border border-[#DDDAD0] rounded-full px-2.5 py-1.5 text-xs focus:outline-none cursor-pointer font-bold">
+                            <option value="tl" selected>🇹🇱 TL</option>
+                            <option value="id">🇮🇩 ID</option>
+                            <option value="en">🇬🇧 EN</option>
+                            <option value="pt">🇵🇹 PT</option>
                         </select>
                     </div>
 
-                    <!-- Dark / Light Mode Toggle Button -->
-                    <button onclick="toggleDarkMode()" id="dark-mode-toggle-btn" class="hover:opacity-90 flex items-center justify-center bg-black/20 hover:bg-black/30 p-2 rounded-full transition cursor-pointer" title="Modu Nakukun / Naroman (Dark/Light)">
-                        <i class="fa-solid fa-moon text-yellow-300 text-sm"></i>
-                    </button>
-
-                    <!-- Beranda Button -->
-                    <button onclick="showSection('home')" class="hover:text-red-100 flex items-center gap-1 cursor-pointer">
-                        <i class="fa-solid fa-house"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_home">Varanda</span>
+                    <!-- Dark / Light Mode Toggle Button (Preserves Admin Trigger on Hover) -->
+                    <button onclick="toggleDarkMode()" id="dark-mode-toggle-btn" class="hover:bg-[#F3F1E8] flex items-center justify-center bg-[#FAF9F5] border border-[#DDDAD0] p-2 rounded-full transition cursor-pointer" title="Modu Nakukun / Naroman (Dark/Light)">
+                        <i class="fa-solid fa-moon text-amber-500 text-sm"></i>
                     </button>
 
                     <!-- Dedicated Lacak Produk Menu Before Cart -->
-                    <button id="nav-track-product-btn" onclick="openTrackingModal()" class="hover:opacity-95 flex items-center gap-1.5 bg-white/20 hover:bg-white/30 border border-white/25 px-2.5 sm:px-3 py-1 rounded-full transition cursor-pointer shadow-sm" title="Lacak Produk / Order">
-                        <i class="fa-solid fa-box-open text-yellow-300"></i>
-                        <span class="text-[11px] sm:text-xs font-extrabold tracking-tight" data-i18n="nav_track">Lacak Produk</span>
+                    <button id="nav-track-product-btn" onclick="openTrackingModal()" class="flex items-center gap-1.5 bg-[#F3F1E8] hover:bg-[#E7E4D8] border border-[#DDDAD0] text-[#12372A] px-3 py-1.5 rounded-full transition cursor-pointer">
+                        <i class="fa-solid fa-box-open text-[#12372A]"></i>
+                        <span class="text-[11px] sm:text-xs font-bold tracking-tight" data-i18n="nav_track">Lacak Produk</span>
                     </button>
 
                     <!-- Cart Button -->
-                    <button onclick="openCartModal()" class="relative hover:opacity-90 flex items-center gap-1 bg-black/20 px-2.5 py-1 rounded-full cursor-pointer">
-                        <i class="fa-solid fa-cart-shopping"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_cart">Kariñu</span>
-                        <span id="cart-badge" class="bg-yellow-400 text-red-900 font-bold text-[10px] px-1.5 py-0.2 rounded-full hidden">0</span>
+                    <button onclick="openCartModal()" class="relative flex items-center gap-1.5 bg-[#12372A] hover:bg-[#0D2B20] text-white px-3 py-1.5 rounded-full shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-cart-shopping text-xs"></i>
+                        <span class="hidden sm:inline text-xs font-bold" data-i18n="nav_cart">Kariñu</span>
+                        <span id="cart-badge" class="bg-[#D96B52] text-white font-extrabold text-[10px] px-1.5 py-0.2 rounded-full hidden">0</span>
                     </button>
 
-                    <button id="nav-admin-btn" onclick="openAdminModal()" class="hidden bg-yellow-500 hover:bg-yellow-600 text-red-950 px-3 py-1 rounded-full font-bold shadow-sm transition cursor-pointer">
+                    <button id="nav-admin-btn" onclick="openAdminModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-full font-bold shadow-sm transition cursor-pointer text-xs">
                         <i class="fa-solid fa-user-lock mr-1"></i>
                         <span data-i18n="nav_admin">Painel Admin</span>
                     </button>
                 </div>
             </div>
+
+            <!-- SECONDARY EDITORIAL NAV BAR (All Categories + Quick Links) -->
+            <div class="border-t border-[#F0EEE6] bg-white">
+                <div class="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between gap-4 overflow-x-auto custom-scrollbar text-xs font-semibold text-[#2E4239]">
+                    <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+                        <button type="button" onclick="filterCategory('all'); scrollToCatalog();" class="bg-[#12372A] hover:bg-[#0D2B20] text-white px-3.5 py-1.5 rounded-full flex items-center gap-2 text-[11px] font-bold shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-bars-staggered"></i>
+                            <span data-i18n="nav_all_categories">Todas Kategoria</span>
+                        </button>
+                        <button type="button" onclick="showSection('home')" class="hover:text-[#12372A] font-bold border-b-2 border-[#12372A] pb-0.5 cursor-pointer" data-i18n="nav_home">Varanda</button>
+                        <button type="button" onclick="scrollToCatalog()" class="hover:text-[#12372A] transition cursor-pointer" data-i18n="catalog_title">Katálogu Produtu</button>
+                        <button type="button" onclick="filterCategory('all'); scrollToCatalog();" class="hover:text-[#12372A] transition cursor-pointer" data-i18n="nav_deals">Top Picks &amp; Promo</button>
+                        <button type="button" onclick="openTrackingModal()" class="hover:text-[#12372A] transition cursor-pointer" data-i18n="nav_track">Lacak Produk</button>
+                    </div>
+                </div>
+            </div>
         </header>
 
         <script>
-            // Terapkan logo, nama brand, tema, dan favicon secara sinkron sebelum render penuh agar tidak pernah kedip ikon kosong
+            // Terapkan logo, nama brand, dan favicon secara sinkron sebelum render penuh agar tidak pernah kedip ikon kosong
             (function applyImmediateBrandingFromStorage() {
                 try {
                     const defaultLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
-                    const seedVer = localStorage.getItem('serprima_shop_settings_version');
-                    const raw = seedVer === '2026-07-24' ? localStorage.getItem('serprima_shop_settings') : null;
+                    const raw = localStorage.getItem('serprima_shop_settings');
                     const parsed = raw ? JSON.parse(raw) : {};
                     const logoUrl = (parsed.brandLogoUrl || parsed.brandLogo || defaultLogo).trim();
                     const brandName = (parsed.brandName || 'Serprima').trim();
-                    const themeColor = (parsed.themeColor || '#ee2b9d').trim();
 
-                    document.documentElement.style.setProperty('--theme-primary', themeColor);
                     const splashLogo = document.getElementById('splash-logo-container');
                     if (splashLogo && logoUrl) {
                         const sImg = document.createElement('img');
@@ -287,9 +314,10 @@
                         const hImg = document.createElement('img');
                         hImg.src = logoUrl;
                         hImg.alt = brandName;
-                        hImg.className = 'h-8 max-w-[120px] object-contain rounded bg-white/10 p-0.5 border border-white/20';
+                        hImg.className = 'h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]';
                         const hSpan = document.createElement('span');
-                        hSpan.className = 'text-xl sm:text-2xl font-black tracking-tight text-white';
+                        hSpan.id = 'header-brand-name';
+                        hSpan.className = 'font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]';
                         hSpan.innerText = brandName;
                         headerContainer.innerHTML = '';
                         headerContainer.appendChild(hImg);
@@ -304,19 +332,19 @@
         </script>
 
         <!-- MAIN CONTENT AREA -->
-        <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-28 sm:pb-24 space-y-6">
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-32 sm:pb-28 space-y-7">
 
-            <!-- HERO BANNER CAROUSEL SLIDER -->
-            <div id="hero-banner-container" class="relative rounded-2xl overflow-hidden shadow-xl bg-serprima text-white h-60 sm:h-72 md:h-80 w-full flex items-center transition-colors duration-300">
+            <!-- HERO BANNER EDITORIAL CAROUSEL SLIDER (ViVA Style) -->
+            <div id="hero-banner-container" class="relative rounded-3xl overflow-hidden shadow-md border border-[#E6E3D8] bg-[#EAE7DC] text-[#12372A] h-64 sm:h-80 md:h-[340px] w-full flex items-center transition-colors duration-300">
                 <div id="banner-slides-wrapper" class="w-full h-full relative">
                     <!-- Slides populated dynamically -->
                 </div>
 
-                <button onclick="prevBannerSlide()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/70 text-white w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow backdrop-blur-sm">
-                    <i class="fa-solid fa-chevron-left text-sm"></i>
+                <button onclick="prevBannerSlide()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
                 </button>
-                <button onclick="nextBannerSlide()" class="absolute right-3 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/70 text-white w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow backdrop-blur-sm">
-                    <i class="fa-solid fa-chevron-right text-sm"></i>
+                <button onclick="nextBannerSlide()" class="absolute right-3 top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
                 </button>
 
                 <div id="banner-dots-container" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
@@ -324,40 +352,86 @@
                 </div>
             </div>
 
-            <!-- CATEGORY FILTER PILLS -->
-            <div id="client-category-container" class="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar text-sm font-medium">
+            <!-- CIRCULAR PASTEL CATEGORY FILTER ROW (ViVA Style) -->
+            <div id="client-category-container" class="flex items-start justify-start sm:justify-center gap-4 sm:gap-6 overflow-x-auto pb-2 custom-scrollbar">
                 <!-- Categories populated dynamically via JS -->
             </div>
 
-            <!-- SECTION TITLE -->
-            <div class="flex items-center justify-between pt-2">
-                <h2 class="text-xl font-bold text-gray-800 border-l-4 border-serprima pl-3">
-                    <span data-i18n="catalog_title">Katálogu Produtu</span>
+            <!-- SECTION TITLE (Editorial Header matching Top Picks For You) -->
+            <div class="flex items-center justify-between pt-1 border-b border-[#E8E5DC] pb-2.5">
+                <h2 class="font-editorial text-xl sm:text-2xl font-bold text-[#12372A] flex items-center gap-2">
+                    <span data-i18n="catalog_title">Top Picks &amp; Katálogu</span>
+                    <i class="fa-solid fa-sparkles text-amber-400 text-base"></i>
                 </h2>
-                <button onclick="loadProducts()" class="text-xs text-serprima font-semibold hover:underline flex items-center gap-1 cursor-pointer">
-                    <i class="fa-solid fa-arrows-rotate"></i>
-                    <span data-i18n="refresh_btn">Regenera</span>
+                <button onclick="loadProducts()" class="text-xs text-[#12372A] font-bold hover:underline flex items-center gap-1.5 cursor-pointer bg-white border border-[#DDDAD0] px-3 py-1.5 rounded-full shadow-sm">
+                    <span data-i18n="refresh_btn">Segarkan</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
                 </button>
             </div>
 
             <!-- PRODUCT GRID -->
-            <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div id="product-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
                 <!-- Products populated dynamically -->
+            </div>
+
+            <!-- 3-COLUMN EDITORIAL FEATURE PROMO CARDS (ViVA Showcase Row) -->
+            <div id="editorial-promo-trio" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <!-- Populated dynamically with live store categories & product photos -->
+            </div>
+
+            <!-- STORE TRUST GUARANTEES BAR (ViVA Service Highlights) -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 bg-white rounded-2xl border border-[#E7E5DC] p-4 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#F3F1E8] text-[#12372A] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-truck-fast"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-[#12372A]" data-i18n="trust_ship_title">Pengiriman Cepat</div>
+                        <div class="text-[10px] text-slate-500" data-i18n="trust_ship_sub">Area Dili &amp; seluruh distrik</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#F3F1E8] text-[#12372A] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-[#12372A]" data-i18n="trust_quality">Kualitas Terjamin</div>
+                        <div class="text-[10px] text-slate-500" data-i18n="trust_quality_sub">Produk original &amp; terkurasi</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#F3F1E8] text-[#12372A] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-[#12372A]" data-i18n="trust_pay_title">Pembayaran Aman</div>
+                        <div class="text-[10px] text-slate-500" data-i18n="trust_pay_sub">QRIS, Transfer Bank &amp; COD</div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#F3F1E8] text-[#12372A] flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-headset"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-[#12372A]" data-i18n="trust_support_title">Dukungan AI 24/7</div>
+                        <div class="text-[10px] text-slate-500" data-i18n="trust_support_sub">Siap bantu &amp; lacak order</div>
+                    </div>
+                </div>
             </div>
 
         </main>
 
-        <!-- FOOTER (Compact & Fixed Bottom) -->
-        <footer class="bg-white/95 backdrop-blur-sm border-t fixed bottom-0 left-0 right-0 z-30 py-1.5 text-center text-[11px] text-gray-500 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]">
+        <!-- FOOTER (Compact Forest-Green Fixed Bottom matching ViVA Footer Palette) -->
+        <footer class="bg-[#0F2C22] text-white border-t border-[#1D4637] fixed bottom-0 left-0 right-0 z-30 py-1.5 text-center text-[11px] shadow-[0_-4px_14px_rgba(15,44,34,0.2)]">
             <div class="max-w-6xl mx-auto px-3 space-y-1">
-                <p id="footer-brand-title" class="font-bold text-[11px] sm:text-xs text-gray-700 leading-tight truncate">Serprima Unipessoal, Lda - Solusaun E-Komersiu Modernu no Flexibilidade</p>
+                <p id="footer-brand-title" class="font-bold text-[11px] sm:text-xs text-[#E7EFEA] leading-tight truncate">Serprima Unipessoal, Lda - Solusaun E-Komersiu Modernu no Flexibilidade</p>
                 <!-- Social & Contact Circular Icon Bar (10 Icons) -->
                 <div class="flex justify-center items-center gap-1.5 sm:gap-2 py-0.5 flex-wrap">
                     <a id="footer-wa" href="https://wa.me/+67074026697" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#25D366] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
                     <a id="footer-fb" href="https://www.facebook.com/diariupost.tl" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#1877F2] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
                     <a id="footer-ig" href="https://instagram.com/Serprima" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#E4405F] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
                     <a id="footer-yt" href="https://youtube.com/@mediapromotor" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#FF0000] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="YouTube"><i class="fa-brands fa-youtube"></i></a>
-                    <a id="footer-tiktok" href="https://www.tiktok.com/@furaktl" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#000000] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+                    <a id="footer-tiktok" href="https://www.tiktok.com/@furaktl" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#1E293B] border border-white/20 text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="TikTok"><i class="fa-brands fa-tiktok"></i></a>
                     <a id="footer-web" href="https://susesulafasil.blogspot.com" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#4A90E2] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Website"><i class="fa-solid fa-globe"></i></a>
                     <a id="footer-email" href="mailto:dymoreasc@gmail.com" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#475569] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Email"><i class="fa-solid fa-envelope"></i></a>
                     <a id="footer-phone" href="tel:+67074026697" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0284C7] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Telepon"><i class="fa-solid fa-phone"></i></a>
@@ -365,9 +439,9 @@
                     <a id="footer-gdrive" href="#" target="_blank" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-[#0F9D58] text-white flex items-center justify-center text-xs shadow hover:scale-110 transition cursor-pointer" title="Google Drive / File Download"><i class="fa-brands fa-google-drive"></i></a>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 pt-1 border-t border-gray-100 text-[10px] text-gray-400 leading-tight">
+                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 pt-1 border-t border-white/10 text-[10px] text-[#A8BFB4] leading-tight">
                     <span id="footer-custom-copyright">@Serprima Online Shop</span>
-                    <span id="footer-meta-sep" class="hidden sm:inline text-gray-300">•</span>
+                    <span id="footer-meta-sep" class="hidden sm:inline text-white/25">•</span>
                     <span id="footer-system-crafted">Andre de Carvalho, M.T.I</span>
                 </div>
             </div>
@@ -2270,6 +2344,30 @@
             }
         }
 
+        function getCategoryCircleVisual(catName, index) {
+            const lower = String(catName || '').toLowerCase();
+            const palettes = [
+                'bg-[#EBF1EC] text-[#12372A]',
+                'bg-[#FEF3E6] text-[#8C4A1C]',
+                'bg-[#E9EFF6] text-[#1E4470]',
+                'bg-[#FCECEE] text-[#8B2E43]',
+                'bg-[#EEF5EA] text-[#285430]',
+                'bg-[#F3EDF8] text-[#4E3175]',
+                'bg-[#EBF4F4] text-[#155E63]'
+            ];
+            let icon = 'fa-tag';
+            if (lower === 'all' || lower.includes('hotu') || lower.includes('semua')) icon = 'fa-grip';
+            else if (lower.includes('elektronik') || lower.includes('tech') || lower.includes('hp') || lower.includes('wifi')) icon = 'fa-desktop';
+            else if (lower.includes('fashion') || lower.includes('baju') || lower.includes('ropa')) icon = 'fa-shirt';
+            else if (lower.includes('digital')) icon = 'fa-cloud-arrow-down';
+            else if (lower.includes('rumah') || lower.includes('home') || lower.includes('uma')) icon = 'fa-house-chimney';
+            else if (lower.includes('aksesoris') || lower.includes('jam')) icon = 'fa-gem';
+            else if (lower.includes('mekanik') || lower.includes('motor') || lower.includes('auto')) icon = 'fa-wrench';
+            else if (lower.includes('kosmetik') || lower.includes('beauty') || lower.includes('skincare')) icon = 'fa-pump-soap';
+            else if (lower.includes('sport') || lower.includes('olahraga')) icon = 'fa-futbol';
+            return { icon, pastelClass: palettes[index % palettes.length] };
+        }
+
         function renderClientCategories() {
             const container = document.getElementById('client-category-container');
             if (!container) return;
@@ -2279,25 +2377,27 @@
             const t = translations[currentLang] || translations['tl'];
             const allText = t.cat_all || 'Hotu';
 
-            // Button ALL (Static Pertama)
-            const btnAll = document.createElement('button');
-            btnAll.onclick = () => filterCategory('all');
-            btnAll.className = currentCategory === 'all' 
-                ? 'cat-btn bg-serprima text-white px-4 py-2 rounded-full whitespace-nowrap shadow-sm transition cursor-pointer'
-                : 'cat-btn bg-white hover:bg-gray-100 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap border transition cursor-pointer';
-            btnAll.innerText = allText;
-            container.appendChild(btnAll);
+            const appendCategoryCircle = (catKey, labelText, idx) => {
+                const isActive = String(currentCategory || '').toLowerCase() === String(catKey).toLowerCase();
+                const vis = getCategoryCircleVisual(catKey, idx);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => filterCategory(catKey);
+                btn.className = 'cat-btn flex flex-col items-center gap-1.5 min-w-[68px] sm:min-w-[76px] group cursor-pointer shrink-0 focus:outline-none';
+                btn.innerHTML = `
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-base sm:text-lg transition-all duration-200 border ${isActive ? 'bg-[#12372A] text-white border-[#12372A] shadow-md scale-105' : `${vis.pastelClass} border-[#E6E3D8] group-hover:scale-105 group-hover:shadow-sm`}">
+                        <i class="fa-solid ${vis.icon}"></i>
+                    </div>
+                    <span class="text-[11px] leading-tight text-center truncate max-w-[78px] ${isActive ? 'font-extrabold text-[#12372A]' : 'font-semibold text-[#3C4F46] group-hover:text-[#12372A]'}">${labelText}</span>
+                `;
+                container.appendChild(btn);
+            };
 
-            // Dynamic categories dari shopSettings
+            appendCategoryCircle('all', allText, 0);
+
             if (shopSettings.categories && Array.isArray(shopSettings.categories)) {
-                shopSettings.categories.forEach(cat => {
-                    const btn = document.createElement('button');
-                    btn.onclick = () => filterCategory(cat);
-                    btn.className = currentCategory === cat 
-                        ? 'cat-btn bg-serprima text-white px-4 py-2 rounded-full whitespace-nowrap shadow-sm transition cursor-pointer'
-                        : 'cat-btn bg-white hover:bg-gray-100 text-gray-700 px-4 py-2 rounded-full whitespace-nowrap border transition cursor-pointer';
-                    btn.innerText = getLocalizedCategoryName(cat) || cat;
-                    container.appendChild(btn);
+                shopSettings.categories.forEach((cat, idx) => {
+                    appendCategoryCircle(cat, getLocalizedCategoryName(cat) || cat, idx + 1);
                 });
             }
         }
@@ -2380,13 +2480,13 @@
                     headerContainer.innerHTML = `
                         <img src="${shopSettings.brandLogoUrl}" alt="${shopSettings.brandName}" 
                             onerror="this.onerror=null; this.src='';"
-                            class="h-8 max-w-[120px] object-contain rounded bg-white/10 p-0.5 border border-white/20">
-                        <span class="text-xl sm:text-2xl font-black tracking-tight text-white">${shopSettings.brandName}</span>
+                            class="h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]">
+                        <span id="header-brand-name" class="font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]">${shopSettings.brandName}</span>
                     `;
                 } else {
                     headerContainer.innerHTML = `
-                        <i class="fa-solid fa-bag-shopping"></i>
-                        <span class="text-xl sm:text-2xl font-black tracking-tight text-white">${shopSettings.brandName}</span>
+                        <i class="fa-solid fa-bag-shopping text-[#12372A]"></i>
+                        <span id="header-brand-name" class="font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]">${shopSettings.brandName}</span>
                     `;
                 }
             }
@@ -2523,6 +2623,26 @@
                 ai_p_track: "Oinsá atu haree estadu ha'u-nia pedidu?",
                 ai_input_placeholder: "Hakerek Ita-nia pergunta...",
                 footer_slogan: "Solusaun E-Komersiu Modernu no Flexibilidade",
+                promo_top_shipping: "Envio Lais & Seguru (Dili & Distritu)",
+                promo_top_guarantee: "Garantia Produtu 100% Auténtiku",
+                promo_top_support: "QRIS / TuQR, Transfer Bank & COD 24/7",
+                nav_all_categories: "Todas Kategoria",
+                nav_deals: "Top Picks & Promo",
+                promo_card_1_tag: "Koleksaun Foun",
+                promo_card_1_title: "Estilu Foun & Modernu",
+                promo_card_2_tag: "Uma & Diáriu",
+                promo_card_2_title: "Halo Ita-nia Espasu Di'ak Liután",
+                promo_card_3_tag: "Teknolojia Essensiál",
+                promo_card_3_title: "Upgrade Estilu Vida",
+                promo_shop_now: "Sosa Agora",
+                trust_ship_title: "Enviu Lais",
+                trust_ship_sub: "Área Dili & distritu tomak",
+                trust_quality: "Kualidade Garantia",
+                trust_quality_sub: "Produtu orijinál & kualidade aas",
+                trust_pay_title: "Pagamentu Seguru",
+                trust_pay_sub: "QRIS, Transfer Bank & COD",
+                trust_support_title: "Suporte AI 24/7",
+                trust_support_sub: "Prontu ajuda & rastreia pedidu",
                 admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
                 admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
                 admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
@@ -2832,6 +2952,26 @@
                 ai_p_track: "Bagaimana cara cek status pesanan saya?",
                 ai_input_placeholder: "Tulis pertanyaan Anda...",
                 footer_slogan: "Solusi E-Commerce Modern dan Fleksibel",
+                promo_top_shipping: "Pengiriman Cepat & Aman (Dili & Distrik)",
+                promo_top_guarantee: "Garansi Produk 100% Original",
+                promo_top_support: "QRIS / TuQR, Transfer Bank & COD 24/7",
+                nav_all_categories: "Semua Kategori",
+                nav_deals: "Pilihan & Promo",
+                promo_card_1_tag: "Koleksi Terbaru",
+                promo_card_1_title: "Gaya Segar & Trendi",
+                promo_card_2_tag: "Rumah & Harian",
+                promo_card_2_title: "Buat Ruangan Lebih Nyaman",
+                promo_card_3_tag: "Teknologi Pilihan",
+                promo_card_3_title: "Upgrade Gaya Hidup Anda",
+                promo_shop_now: "Belanja Sekarang",
+                trust_ship_title: "Pengiriman Cepat",
+                trust_ship_sub: "Area Dili & seluruh distrik",
+                trust_quality: "Kualitas Terjamin",
+                trust_quality_sub: "Produk original & terkurasi",
+                trust_pay_title: "Pembayaran Aman",
+                trust_pay_sub: "QRIS, Transfer Bank & COD",
+                trust_support_title: "Dukungan AI 24/7",
+                trust_support_sub: "Siap bantu & lacak order",
                 admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
                 admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
                 admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
@@ -3141,6 +3281,26 @@
                 ai_p_track: "How can I check my order status?",
                 ai_input_placeholder: "Type your question...",
                 footer_slogan: "Modern & Flexible E-Commerce Solution",
+                promo_top_shipping: "Fast & Safe Delivery (Dili & Districts)",
+                promo_top_guarantee: "100% Authentic Product Guarantee",
+                promo_top_support: "QRIS / TuQR, Bank Transfer & COD 24/7",
+                nav_all_categories: "All Categories",
+                nav_deals: "Top Picks & Deals",
+                promo_card_1_tag: "New Arrivals",
+                promo_card_1_title: "Fresh Styles Just In",
+                promo_card_2_tag: "Home Refresh",
+                promo_card_2_title: "Make Your Space Better",
+                promo_card_3_tag: "Tech Essentials",
+                promo_card_3_title: "Upgrade Your Lifestyle",
+                promo_shop_now: "Shop Now",
+                trust_ship_title: "Fast Shipping",
+                trust_ship_sub: "Across Dili & all districts",
+                trust_quality: "Premium Quality",
+                trust_quality_sub: "Authentic & curated items",
+                trust_pay_title: "Secure Payments",
+                trust_pay_sub: "QRIS, Bank Transfer & COD",
+                trust_support_title: "24/7 AI Support",
+                trust_support_sub: "Here to help & track orders",
                 admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
                 admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
                 admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
@@ -3450,6 +3610,26 @@
                 ai_p_track: "Como posso verificar o estado do meu pedido?",
                 ai_input_placeholder: "Escreva a sua dúvida...",
                 footer_slogan: "Solução de E-Commerce Moderna e Flexível",
+                promo_top_shipping: "Entrega Rápida e Segura (Dili e Distritos)",
+                promo_top_guarantee: "Garantia de Produtos 100% Originais",
+                promo_top_support: "QRIS / TuQR, Transferência & COD 24/7",
+                nav_all_categories: "Todas as Categorias",
+                nav_deals: "Destaques & Promoções",
+                promo_card_1_tag: "Novidades",
+                promo_card_1_title: "Novos Estilos em Alta",
+                promo_card_2_tag: "Casa & Conforto",
+                promo_card_2_title: "Renove o Seu Espaço",
+                promo_card_3_tag: "Essenciais Tech",
+                promo_card_3_title: "Atualize o Seu Estilo",
+                promo_shop_now: "Comprar Agora",
+                trust_ship_title: "Envio Rápido",
+                trust_ship_sub: "Em Dili e todos os distritos",
+                trust_quality: "Qualidade Garantida",
+                trust_quality_sub: "Produtos originais selecionados",
+                trust_pay_title: "Pagamento Seguro",
+                trust_pay_sub: "QRIS, Transferência & COD",
+                trust_support_title: "Suporte IA 24/7",
+                trust_support_sub: "Pronto para ajudar e rastrear",
                 admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
                 admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
                 admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
@@ -4099,36 +4279,44 @@
                 const slide = document.createElement('div');
                 slide.className = `absolute inset-0 transition-opacity duration-700 ease-in-out flex items-center ${idx === currentBannerIndex ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'}`;
                 slide.innerHTML = `
-                    <img src="${imgUrl}" 
-                        onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
-                        alt="Promo Banner" class="absolute inset-0 w-full h-full object-cover">
-                    
-                    <div class="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-transparent/20"></div>
-
-                    <div class="relative z-10 p-6 sm:p-10 max-w-xl space-y-3 text-white">
-                        <span class="bg-yellow-400 text-red-950 font-extrabold text-xs uppercase px-3 py-1 rounded-full shadow-sm inline-block">
-                            ${displayTag}
-                        </span>
-                        <h1 class="text-2xl sm:text-4xl font-black leading-tight drop-shadow-md">
-                            ${displayTitle}
-                        </h1>
-                        <p class="text-gray-200 text-xs sm:text-sm line-clamp-2 drop-shadow-sm font-medium">
-                            ${displaySub}
-                        </p>
-                        <div class="flex flex-wrap gap-2.5 pt-2">
-                            <button onclick="scrollToCatalog()" class="bg-white text-serprima hover:bg-gray-100 font-extrabold px-5 py-2.5 rounded-full shadow-lg transition text-xs cursor-pointer">
-                                ${btnShopText}
-                            </button>
-                            <button onclick="openTrackingModal()" class="bg-black/40 hover:bg-black/60 border border-white/40 text-white font-semibold px-4 py-2.5 rounded-full backdrop-blur-sm transition text-xs flex items-center gap-1.5 cursor-pointer">
-                                <i class="fa-solid fa-map-location-dot"></i> ${btnTrackText}
-                            </button>
+                    <div class="w-full h-full grid grid-cols-1 md:grid-cols-12 items-center bg-gradient-to-br from-[#EFECE1] via-[#E8E6DB] to-[#DCE4DC]">
+                        <div class="md:col-span-7 p-6 sm:p-10 z-10 space-y-2.5 sm:space-y-3.5 text-[#12372A]">
+                            <span class="bg-[#12372A] text-amber-300 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-sm inline-block">
+                                ${displayTag}
+                            </span>
+                            <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[42px] font-bold leading-tight text-[#12372A]">
+                                ${displayTitle}
+                            </h1>
+                            <p class="text-[#3C5047] text-xs sm:text-sm line-clamp-2 max-w-md font-medium">
+                                ${displaySub}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                                <button onclick="scrollToCatalog()" class="bg-[#12372A] hover:bg-[#0D2B20] text-white font-bold px-5 py-2.5 rounded-full shadow-md transition text-xs cursor-pointer flex items-center gap-2">
+                                    <span>${btnShopText}</span>
+                                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                                </button>
+                                <button onclick="openTrackingModal()" class="bg-white/90 hover:bg-white border border-[#CFCBC0] text-[#12372A] font-bold px-4 py-2.5 rounded-full transition text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
+                                    <i class="fa-solid fa-box-open"></i> ${btnTrackText}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="hidden md:flex md:col-span-5 h-full relative items-center justify-center p-4">
+                            <div class="w-full h-full rounded-2xl overflow-hidden shadow-inner border border-white/60 relative bg-white/40">
+                                <img src="${imgUrl}" 
+                                    onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
+                                    alt="Promo Banner" class="w-full h-full object-cover">
+                                <div class="absolute top-3 right-3 bg-[#12372A] text-white rounded-xl px-3 py-2 text-center shadow-lg border border-white/20">
+                                    <div class="text-[9px] font-bold uppercase tracking-wider text-amber-300">SPECIAL</div>
+                                    <div class="text-sm font-black leading-none">PROMO</div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 `;
                 wrapper.appendChild(slide);
 
                 const dot = document.createElement('button');
-                dot.className = `h-2 rounded-full transition-all cursor-pointer ${idx === currentBannerIndex ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`;
+                dot.className = `h-2 rounded-full transition-all cursor-pointer ${idx === currentBannerIndex ? 'w-6 bg-[#12372A]' : 'w-2 bg-[#12372A]/30 hover:bg-[#12372A]/60'}`;
                 dot.onclick = () => setBannerSlide(idx);
                 dotsContainer.appendChild(dot);
             });
@@ -4955,6 +5143,7 @@
                         <p class="text-sm">${emptyMsg}</p>
                     </div>
                 `;
+                if (typeof renderEditorialPromoTrio === 'function') renderEditorialPromoTrio();
                 return;
             }
 
@@ -4976,68 +5165,67 @@
                 
                 const discountPercent = calculateDiscountPercentage(p.price, p.original_price);
                 const discountBadge = discountPercent > 0
-                    ? `<span class="bg-red-100 text-red-600 text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">-${discountPercent}%</span>`
+                    ? `<span class="absolute top-2.5 left-2.5 bg-[#D96B52] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>`
                     : '';
                 const priceDisplay = p.original_price > p.price
-                    ? `<div class="flex flex-col"><div class="flex items-center gap-1"><span class="font-black text-serprima text-base">${formatPrice(p.price)}</span>${discountBadge}</div><span class="text-[10px] text-gray-400 line-through">${formatPrice(p.original_price)}</span></div>`
-                    : `<span class="font-black text-serprima text-base">${formatPrice(p.price)}</span>`;
+                    ? `<div class="flex items-baseline gap-1.5 flex-wrap"><span class="font-extrabold text-[#12372A] text-sm sm:text-base">${formatPrice(p.price)}</span><span class="text-[11px] text-slate-400 line-through">${formatPrice(p.original_price)}</span></div>`
+                    : `<span class="font-extrabold text-[#12372A] text-sm sm:text-base">${formatPrice(p.price)}</span>`;
 
-                const imgOverlay = isOutOfStock ? `<div class="absolute inset-0 bg-white/60 flex items-center justify-center z-10 backdrop-blur-[1px]"><span class="bg-red-600 text-white font-black text-xs px-3 py-1.5 rounded-md shadow-lg transform -rotate-12 border border-white uppercase tracking-wider">${outOfStockTooltip}</span></div>` : '';
+                const imgOverlay = isOutOfStock ? `<div class="absolute inset-0 bg-white/70 flex items-center justify-center z-10 backdrop-blur-[1px]"><span class="bg-[#D96B52] text-white font-black text-xs px-3 py-1.5 rounded-full shadow-lg uppercase tracking-wider">${outOfStockTooltip}</span></div>` : '';
                 
                 const cartButtonHtml = isOutOfStock 
-                    ? `<button onclick="handleOutOfStock()" class="bg-gray-200 text-gray-400 p-2.5 rounded-xl cursor-not-allowed flex items-center justify-center shadow-sm" title="${outOfStockTooltip}"><i class="fa-solid fa-ban text-sm"></i></button>`
-                    : `<button onclick="handleAddToCartClick('${p.id}')" class="bg-gray-100 hover:bg-serprima hover:text-white text-gray-700 p-2.5 rounded-xl transition cursor-pointer flex items-center justify-center shadow-sm" title="${addCartBtnTooltip}"><i class="fa-solid fa-cart-plus text-sm"></i></button>`;
+                    ? `<button onclick="handleOutOfStock()" class="w-9 h-9 rounded-full bg-slate-200 text-slate-400 cursor-not-allowed flex items-center justify-center shadow-sm" title="${outOfStockTooltip}"><i class="fa-solid fa-ban text-xs"></i></button>`
+                    : `<button onclick="handleAddToCartClick('${p.id}')" class="w-9 h-9 rounded-full bg-[#12372A] hover:bg-[#0D2B20] text-white transition cursor-pointer flex items-center justify-center shadow-sm" title="${addCartBtnTooltip}"><i class="fa-solid fa-cart-shopping text-xs"></i></button>`;
 
                 let stockHtml = '';
                 if (p.stock !== null && p.stock !== undefined) {
                     if (p.stock > 0) {
-                        stockHtml = `<div class="text-orange-600 font-bold text-[10px] mt-1.5 bg-orange-50 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-orange-100 w-max"><i class="fa-solid fa-box-open"></i> ${stockLeftText}${p.stock}</div>`;
+                        stockHtml = `<div class="text-[#285430] font-bold text-[10px] mt-1 bg-[#EEF5EA] inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#D4E6CD] w-max"><i class="fa-solid fa-box-open"></i> ${stockLeftText}${p.stock}</div>`;
                     } else {
-                        stockHtml = `<div class="text-red-600 font-bold text-[10px] mt-1.5 bg-red-50 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-red-100 w-max"><i class="fa-solid fa-ban"></i> ${outOfStockTooltip}</div>`;
+                        stockHtml = `<div class="text-[#9E3A24] font-bold text-[10px] mt-1 bg-[#FCEBE7] inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#F5C6BA] w-max"><i class="fa-solid fa-ban"></i> ${outOfStockTooltip}</div>`;
                     }
                 }
 
                 const card = document.createElement('div');
-                card.className = "bg-white rounded-2xl overflow-hidden border shadow-sm hover:shadow-md transition flex flex-col justify-between group relative";
+                card.className = "bg-white rounded-2xl overflow-hidden border border-[#EAE8E0] shadow-sm hover:shadow-md transition flex flex-col justify-between group relative";
                 
                 card.innerHTML = `
                     <div class="flex-1 flex flex-col">
-                        <div onclick="openProductDetailModal('${p.id}')" class="w-full h-56 sm:h-64 bg-slate-100 relative overflow-hidden cursor-pointer flex items-center justify-center p-2 rounded-t-2xl">
+                        <div onclick="openProductDetailModal('${p.id}')" class="mx-2.5 mt-2.5 h-48 sm:h-52 bg-[#F7F6F2] relative overflow-hidden cursor-pointer flex items-center justify-center p-3 rounded-xl">
                             ${imgOverlay}
+                            ${discountBadge}
                             <img src="${displayImg}" alt="${p.title}" 
                                 onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
-                                class="max-w-full max-h-full object-contain group-hover:scale-105 transition duration-300 rounded-lg drop-shadow-sm">
-                            <span class="absolute top-2 left-2 bg-serprima text-white font-bold text-[10px] uppercase px-2 py-0.5 rounded shadow">
+                                class="max-w-full max-h-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm">
+                            <span class="absolute top-2.5 right-2.5 bg-white/90 text-[#12372A] border border-[#E5E2D8] font-bold text-[9px] uppercase px-2 py-0.5 rounded-full shadow-sm truncate max-w-[96px]">
                                 ${localizedCatName}
                             </span>
-                            <span class="absolute bottom-2 left-2 bg-yellow-400 text-red-950 font-bold text-[9px] px-1.5 py-0.5 rounded shadow">
+                            <span class="absolute bottom-2 left-2 bg-[#12372A]/85 text-amber-300 font-bold text-[9px] px-2 py-0.5 rounded-full">
                                 ${finalBadgeText}
                             </span>
                         </div>
 
-                        <div class="p-3 space-y-1.5 flex-1 flex flex-col justify-between">
-                            <h3 onclick="openProductDetailModal('${p.id}')" class="font-bold text-gray-800 text-sm line-clamp-2 cursor-pointer hover:text-serprima transition">
+                        <div class="p-3 space-y-1 flex-1 flex flex-col justify-between">
+                            <h3 onclick="openProductDetailModal('${p.id}')" class="font-semibold text-[#182B24] text-xs sm:text-sm line-clamp-2 cursor-pointer hover:text-[#12372A] transition leading-snug">
                                 ${p.title}
                             </h3>
                             <div>
-                                <div class="flex items-center gap-1 text-[11px] text-gray-500">
-                                    <i class="fa-solid fa-star text-yellow-400"></i>
-                                    <span>${p.rating || '5.0'}</span>
-                                    <span>•</span>
-                                    <span>${p.sold || '0'} ${soldText}</span>
+                                <div class="flex items-center gap-1 text-[11px] text-slate-500 mt-1">
+                                    <span class="text-amber-400 tracking-tighter text-[10px]">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                                    <span class="font-semibold text-slate-600">(${p.sold || '0'} ${soldText})</span>
                                 </div>
                                 ${stockHtml}
                             </div>
                         </div>
                     </div>
 
-                    <div class="p-3 pt-0 flex items-center justify-between mt-1 gap-2">
+                    <div class="px-3 pb-3 pt-0 flex items-center justify-between gap-2">
                         <div class="flex-1 min-w-0">
                             ${priceDisplay}
                         </div>
                         <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <button onclick="copyProductLink('${p.id}', event)" class="bg-gray-100 hover:bg-blue-600 hover:text-white text-gray-600 p-2.5 rounded-xl transition cursor-pointer flex items-center justify-center shadow-sm" title="Salin Tautan Produk">
-                                <i class="fa-solid fa-link text-sm"></i>
+                            <button onclick="copyProductLink('${p.id}', event)" class="w-8 h-8 rounded-full bg-[#F3F1E8] hover:bg-[#E7E4D8] text-[#12372A] transition cursor-pointer flex items-center justify-center border border-[#E2DFD5]" title="Salin Tautan Produk">
+                                <i class="fa-solid fa-link text-[11px]"></i>
                             </button>
                             ${cartButtonHtml}
                         </div>
@@ -5045,6 +5233,51 @@
                 `;
                 grid.appendChild(card);
             });
+            if (typeof renderEditorialPromoTrio === 'function') renderEditorialPromoTrio();
+        }
+
+        function renderEditorialPromoTrio() {
+            const container = document.getElementById('editorial-promo-trio');
+            if (!container) return;
+            const t = translations[currentLang] || translations['tl'];
+            const cats = Array.isArray(shopSettings.categories) ? shopSettings.categories : [];
+            const picks = [
+                {
+                    cat: cats[0] || 'Fashion',
+                    tag: t.promo_card_1_tag || 'Koleksi Pilihan',
+                    title: t.promo_card_1_title || 'Gaya Segar &amp; Trendi',
+                    bg: 'bg-[#E3EBE4]',
+                },
+                {
+                    cat: cats[3] || cats[1] || 'Rumah Tangga',
+                    tag: t.promo_card_2_tag || 'Rumah &amp; Harian',
+                    title: t.promo_card_2_title || 'Lengkapi Kebutuhan Anda',
+                    bg: 'bg-[#EFE8DF]',
+                },
+                {
+                    cat: cats[1] || 'Elektronik',
+                    tag: t.promo_card_3_tag || 'Teknologi &amp; Gadget',
+                    title: t.promo_card_3_title || 'Upgrade Gaya Hidup',
+                    bg: 'bg-[#E5ECEF]',
+                }
+            ];
+            const shopNowLbl = t.promo_shop_now || 'Belanja';
+            container.innerHTML = picks.map((pk, idx) => {
+                const matchProd = globalProducts.find(p => p.category && p.category.toLowerCase() === pk.cat.toLowerCase()) || globalProducts[idx] || {};
+                const imgSrc = (matchProd.images && matchProd.images[0]) || matchProd.image || 'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=600&auto=format&fit=crop&q=80';
+                return `
+                    <div onclick="filterCategory('${pk.cat.replace(/'/g, "\\'")}'); scrollToCatalog();" class="${pk.bg} rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-3 border border-[#E5E2D8] cursor-pointer hover:shadow-md transition group">
+                        <div class="space-y-1.5 min-w-0">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-[#4B6156]">${pk.tag}</span>
+                            <h3 class="font-editorial text-base sm:text-lg font-bold text-[#12372A] leading-snug">${pk.title}</h3>
+                            <span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#12372A] group-hover:underline pt-1">
+                                ${shopNowLbl} <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </span>
+                        </div>
+                        <img src="${imgSrc}" alt="${pk.title}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=400';" class="w-20 h-20 sm:w-24 sm:h-24 object-contain rounded-xl bg-white/75 p-1.5 shadow-sm group-hover:scale-105 transition shrink-0">
+                    </div>
+                `;
+            }).join('');
         }
 
         function copyProductLink(productId, event) {
