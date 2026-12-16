@@ -236,10 +236,10 @@
                         <span class="hidden sm:inline" data-i18n="nav_home">Varanda</span>
                     </button>
 
-                    <!-- Order Tracking Button -->
-                    <button onclick="openTrackingModal()" class="hover:opacity-90 flex items-center gap-1 bg-black/20 hover:bg-black/30 px-2.5 py-1 rounded-full transition cursor-pointer">
-                        <i class="fa-solid fa-truck-fast text-yellow-300"></i>
-                        <span class="hidden sm:inline" data-i18n="nav_track">Rastreia</span>
+                    <!-- Dedicated Lacak Produk Menu Before Cart -->
+                    <button id="nav-track-product-btn" onclick="openTrackingModal()" class="hover:opacity-95 flex items-center gap-1.5 bg-white/20 hover:bg-white/30 border border-white/25 px-2.5 sm:px-3 py-1 rounded-full transition cursor-pointer shadow-sm" title="Lacak Produk / Order">
+                        <i class="fa-solid fa-box-open text-yellow-300"></i>
+                        <span class="text-[11px] sm:text-xs font-extrabold tracking-tight" data-i18n="nav_track">Lacak Produk</span>
                     </button>
 
                     <!-- Cart Button -->
@@ -588,33 +588,119 @@
                         <textarea id="buyer-address" rows="2" data-i18n-placeholder="address_placeholder" placeholder="Enderesu Kompletu (Alamat Rumah / Dili)" class="w-full p-2.5 border rounded-xl focus:outline-none focus:ring-1 focus:ring-serprima"></textarea>
                     </div>
 
-                    <!-- DYNAMIC PAYMENT METHOD SELECTION -->
-                    <div class="space-y-1 text-xs">
-                        <label class="block font-bold text-gray-700" data-i18n="pay_method_label">Métodu Pagamentu (Selu)</label>
+                    <!-- PAYMENT METHOD OPTION SELECTOR (QRIS / BANK / COD) -->
+                    <div class="space-y-2 text-xs">
+                        <label class="block font-bold text-gray-700" data-i18n="pay_method_label">Pilihan Metode Pembayaran</label>
+                        <div class="grid grid-cols-3 gap-2" id="quick-payment-mode-grid">
+                            <button type="button" id="pay-mode-btn-qris" onclick="selectQuickPaymentMode('qris')" class="pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-800 font-bold text-[11px] transition cursor-pointer shadow-sm">
+                                <i class="fa-solid fa-qrcode text-base text-indigo-600"></i>
+                                <span>Bayar QRIS</span>
+                            </button>
+                            <button type="button" id="pay-mode-btn-bank" onclick="selectQuickPaymentMode('bank')" class="pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-[11px] transition cursor-pointer">
+                                <i class="fa-solid fa-building-columns text-base text-emerald-600"></i>
+                                <span>Transfer Bank</span>
+                            </button>
+                            <button type="button" id="pay-mode-btn-cod" onclick="selectQuickPaymentMode('cod')" class="pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-[11px] transition cursor-pointer">
+                                <i class="fa-solid fa-hand-holding-dollar text-base text-amber-600"></i>
+                                <span>COD / Tunai</span>
+                            </button>
+                        </div>
                         <select id="checkout-payment-method" onchange="onPaymentMethodChange()" class="w-full p-2.5 border rounded-xl font-semibold bg-white focus:outline-none focus:ring-1 focus:ring-serprima">
                             <!-- Populated dynamically from shopSettings.paymentMethods -->
                         </select>
                     </div>
 
-                    <!-- QR CODE DISPLAY CONTAINER (SCAN TO PAY) -->
-                    <div id="checkout-qr-box" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 text-center space-y-2">
-                        <span class="block text-[11px] font-extrabold text-amber-900 uppercase tracking-wide flex items-center justify-center gap-1">
-                            <i class="fa-solid fa-qrcode text-amber-600 text-sm"></i>
-                            <span data-i18n="scan_qr_label">Skena QR Code atu Selu (Pagamamentu)</span>
-                        </span>
-                        <div class="bg-white p-2 rounded-xl inline-block border shadow-inner max-w-[200px]">
-                            <img id="checkout-qr-img" src="" alt="Scan QR Code Payment" class="w-44 h-44 object-contain mx-auto">
+                    <!-- QRIS / TUQR & MOSAN WALLET CARD (SCAN TO PAY) -->
+                    <div id="checkout-qr-box" class="hidden rounded-2xl border border-indigo-200 bg-white overflow-hidden shadow-md">
+                        <div class="grid grid-cols-1 sm:grid-cols-2">
+                            <!-- Left Blue QR Panel matching Scan QRIS / TuQR -->
+                            <div class="p-4 text-center text-white flex flex-col items-center justify-between gap-2.5" style="background: linear-gradient(160deg, #4f46e5 0%, #3730a3 100%);">
+                                <span class="text-xs font-extrabold tracking-wide text-indigo-100">Scan QRIS / TuQR</span>
+                                <div class="relative p-2.5 inline-block">
+                                    <!-- Yellow Scan Brackets -->
+                                    <span class="absolute top-0 left-0 w-4 h-4 border-t-[3px] border-l-[3px] border-yellow-400 rounded-tl-md"></span>
+                                    <span class="absolute top-0 right-0 w-4 h-4 border-t-[3px] border-r-[3px] border-yellow-400 rounded-tr-md"></span>
+                                    <span class="absolute bottom-0 left-0 w-4 h-4 border-b-[3px] border-l-[3px] border-yellow-400 rounded-bl-md"></span>
+                                    <span class="absolute bottom-0 right-0 w-4 h-4 border-b-[3px] border-r-[3px] border-yellow-400 rounded-br-md"></span>
+                                    <div class="bg-white p-2 rounded-xl shadow-inner relative">
+                                        <img id="checkout-qr-img" src="" alt="Scan QRIS Payment" class="w-36 h-36 object-contain mx-auto rounded">
+                                    </div>
+                                </div>
+                                <button type="button" onclick="downloadCheckoutQr()" class="bg-white hover:bg-indigo-50 text-indigo-700 font-extrabold text-[11px] px-4 py-1.5 rounded-xl shadow transition cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-download"></i> DOWNLOAD QR
+                                </button>
+                                <div id="qris-footer-summary" class="w-full bg-white/15 border border-white/20 rounded-xl px-2.5 py-1.5 text-[10px] font-semibold text-indigo-50 truncate">
+                                    Mosan Wallet • +67075536720 • $0.00
+                                </div>
+                            </div>
+
+                            <!-- Right White Beneficiary Details Panel -->
+                            <div class="p-3.5 bg-white flex flex-col justify-between gap-2.5 text-left">
+                                <div class="flex items-center justify-between border-b pb-2">
+                                    <span class="font-extrabold text-xs text-gray-800">Beneficiary details</span>
+                                    <span id="qris-total-pill" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">$0.00</span>
+                                </div>
+                                <div class="space-y-1.5 text-[11px]">
+                                    <div class="flex items-center justify-between gap-1 border-b border-gray-100 pb-1">
+                                        <div>
+                                            <div class="text-[9px] font-bold text-gray-400 uppercase">PHONE NUMBER</div>
+                                            <div id="qris-beneficiary-phone" class="font-extrabold text-gray-800">+67075536720</div>
+                                        </div>
+                                        <button type="button" onclick="copyTextField('qris-beneficiary-phone')" class="text-indigo-600 hover:text-indigo-800 text-[10px] font-bold px-2 py-1 rounded bg-indigo-50 cursor-pointer" title="Salin Nomor"><i class="fa-regular fa-copy"></i></button>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-1 border-b border-gray-100 pb-1">
+                                        <div class="min-w-0">
+                                            <div class="text-[9px] font-bold text-gray-400 uppercase">IBAN / ACCOUNT</div>
+                                            <div id="qris-beneficiary-iban" class="font-extrabold text-gray-800 truncate">TL381110000000011156011</div>
+                                        </div>
+                                        <button type="button" onclick="copyTextField('qris-beneficiary-iban')" class="text-indigo-600 hover:text-indigo-800 text-[10px] font-bold px-2 py-1 rounded bg-indigo-50 cursor-pointer shrink-0" title="Salin Rekening"><i class="fa-regular fa-copy"></i></button>
+                                    </div>
+                                    <div class="border-b border-gray-100 pb-1">
+                                        <div class="text-[9px] font-bold text-gray-400 uppercase">NAME</div>
+                                        <div id="qris-beneficiary-name" class="font-extrabold text-gray-800 uppercase">ANDRE DE CARVALHO</div>
+                                    </div>
+                                    <div>
+                                        <div class="text-[9px] font-bold text-gray-400 uppercase">BANK / WALLET</div>
+                                        <div id="qris-beneficiary-bank" class="font-bold text-gray-800">Mosan Wallet</div>
+                                    </div>
+                                </div>
+                                <div class="pt-1 space-y-1">
+                                    <input type="text" id="buyer-qris-ref" placeholder="Ref / ID Transaksi QRIS (opsional jika upload foto)" class="w-full p-2 border border-indigo-200 rounded-xl text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                    <p class="text-[10px] text-indigo-700 font-medium leading-tight">Scan QR di atas sesuai nominal, lalu unggah bukti bayar atau isi Ref ID.</p>
+                                </div>
+                            </div>
                         </div>
-                        <p class="text-[10px] text-amber-800 font-medium">100% Seguru & Lais. Prosesu selu uluk antes haruka sasan.</p>
+                    </div>
+
+                    <!-- BANK TRANSFER ACCOUNT DETAILS CARD -->
+                    <div id="checkout-bank-box" class="hidden bg-emerald-50 border border-emerald-300 rounded-2xl p-3 text-xs space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-emerald-900 flex items-center gap-1.5">
+                                <i class="fa-solid fa-building-columns text-emerald-700"></i>
+                                <span>Transfer Bank & Konfirmasi Admin</span>
+                            </span>
+                            <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Verifikasi Admin</span>
+                        </div>
+                        <div class="bg-white border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                            <div id="bank-account-summary" class="font-bold text-gray-800 text-[11px] leading-snug">🏦 Bank BCA - 1234567890 (PT Serprima)</div>
+                            <button type="button" onclick="copyTextField('bank-account-summary')" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[10px] px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer">
+                                <i class="fa-regular fa-copy mr-1"></i>Salin
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-emerald-800 font-medium">Transfer sesuai total pesanan, lalu wajib unggah foto bukti transfer agar Admin dapat mengonfirmasi pesanan Anda.</p>
                     </div>
 
                     <!-- PAYMENT PROOF FILE UPLOAD -->
-                    <div id="checkout-proof-box" class="hidden space-y-1 text-xs bg-slate-100 p-2.5 rounded-xl border border-slate-300">
+                    <div id="checkout-proof-box" class="hidden space-y-1.5 text-xs bg-slate-100 p-2.5 rounded-xl border border-slate-300">
                         <label class="block font-bold text-gray-800 flex items-center justify-between">
-                            <span data-i18n="upload_proof_label">Anexa Komprovativo Pagamentu (Foto Bukti)</span>
-                            <span class="text-red-500 font-black">*Wajib</span>
+                            <span data-i18n="upload_proof_label">Upload Bukti Transfer / Pembayaran</span>
+                            <span id="checkout-proof-req-badge" class="text-red-500 font-black">*Wajib</span>
                         </label>
-                        <input type="file" id="buyer-payment-proof" accept="image/*" class="w-full text-xs text-gray-700 bg-white border p-1.5 rounded-lg cursor-pointer">
+                        <input type="file" id="buyer-payment-proof" accept="image/*" onchange="previewCheckoutProof(event)" class="w-full text-xs text-gray-700 bg-white border p-1.5 rounded-lg cursor-pointer">
+                        <div id="buyer-proof-preview-wrap" class="hidden pt-1 flex items-center gap-2">
+                            <img id="buyer-proof-preview-img" src="" alt="Preview Bukti Bayar" class="w-12 h-12 object-cover rounded-lg border bg-white">
+                            <span class="text-[10px] text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Bukti siap dikirim untuk konfirmasi admin</span>
+                        </div>
                     </div>
 
                     <!-- DYNAMIC EXPEDITION SELECTION -->
@@ -697,6 +783,19 @@
                                 Diproses
                             </span>
                         </div>
+                        <div id="track-confirm-banner" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span id="track-confirm-text">Pesanan sedang diproses oleh admin.</span>
+                        </div>
+                    </div>
+
+                    <!-- DAFTAR PRODUK YANG DILACAK -->
+                    <div id="track-items-container" class="bg-white p-3 rounded-2xl border space-y-2 hidden">
+                        <div class="flex justify-between items-center text-xs font-extrabold text-gray-800 border-b pb-1.5">
+                            <span><i class="fa-solid fa-box text-serprima mr-1"></i> Daftar Produk Pesanan</span>
+                            <span id="track-total-price" class="text-serprima">$0.00</span>
+                        </div>
+                        <div id="track-items-list" class="space-y-1.5 text-[11px] text-gray-700 max-h-32 overflow-y-auto"></div>
                     </div>
 
                     <div class="flex justify-between items-center text-center text-[10px] font-bold text-gray-500 pt-1">
@@ -1643,7 +1742,7 @@
             }
         }
 
-        const SHOP_SETTINGS_SEED_VERSION = '2026-07-24';
+        const SHOP_SETTINGS_SEED_VERSION = '2026-08-01';
 
         // Dynamic Shop Branding, Theme Color, Payment Methods (with QR Code) & Expeditions
         let shopSettings = {
@@ -1677,9 +1776,10 @@
                 "Kosmetik"
             ],
             paymentMethods: [
+                { name: "📱 QRIS / TuQR - Mosan Wallet (+67075536720)", qrCode: "QRIS_MOSAN_DEFAULT", bank: "Mosan Wallet", phone: "+67075536720", iban: "TL381110000000011156011", owner: "ANDRE DE CARVALHO" },
                 { name: "🏦 Bank BCA - 1234567890 (PT Serprima)", qrCode: "" },
                 { name: "🏦 Bank Mandiri - 0987654321 (PT Serprima)", qrCode: "" },
-                { name: "📱 GoPay - 081234567890 (Serprima Shop)", qrCode: "https://placehold.co/200x200?text=QRIS+GoPay" }
+                { name: "💵 COD (Bayar di Tempat)", qrCode: "" }
             ],
             expeditions: [
                 "Reguler (3-4 Jam) - $2 / Rp 10.000",
@@ -1704,20 +1804,150 @@
         let adminExpeditions = [...shopSettings.expeditions];
         let adminCategories = [...shopSettings.categories];
 
+        let currentQuickPaymentMode = 'qris';
+
+        function classifyPaymentMode(pmName, pmQr) {
+            const nameLower = String(pmName || '').toLowerCase();
+            if (nameLower.includes('cod') || nameLower.includes('tunai') || nameLower.includes('bayar di tempat')) return 'cod';
+            if ((pmQr && String(pmQr).trim() !== '') || nameLower.includes('qris') || nameLower.includes('tuqr') || nameLower.includes('mosan') || nameLower.includes('gopay') || nameLower.includes('ovo') || nameLower.includes('dana')) return 'qris';
+            return 'bank';
+        }
+
+        function ensurePaymentMethodsNormalized(methods) {
+            const list = Array.isArray(methods) ? methods.map(pm => (typeof pm === 'object' && pm !== null) ? { ...pm } : { name: String(pm), qrCode: '' }).filter(pm => pm.name && pm.name.trim() !== '') : [];
+            const hasQris = list.some(pm => classifyPaymentMode(pm.name, pm.qrCode) === 'qris');
+            const hasBank = list.some(pm => classifyPaymentMode(pm.name, pm.qrCode) === 'bank');
+            const hasCod = list.some(pm => classifyPaymentMode(pm.name, pm.qrCode) === 'cod');
+            if (!hasQris) {
+                list.unshift({ name: "📱 QRIS / TuQR - Mosan Wallet (+67075536720)", qrCode: "QRIS_MOSAN_DEFAULT", bank: "Mosan Wallet", phone: "+67075536720", iban: "TL381110000000011156011", owner: "ANDRE DE CARVALHO" });
+            }
+            if (!hasBank) {
+                list.push({ name: "🏦 Bank BCA - 1234567890 (PT Serprima)", qrCode: "" });
+            }
+            if (!hasCod) {
+                list.push({ name: "💵 COD (Bayar di Tempat)", qrCode: "" });
+            }
+            return list;
+        }
+
+        function buildFallbackQrDataUrl(labelText) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240"><rect width="120" height="120" fill="#fff"/><rect x="8" y="8" width="32" height="32" fill="#111"/><rect x="14" y="14" width="20" height="20" fill="#fff"/><rect x="18" y="18" width="12" height="12" fill="#111"/><rect x="80" y="8" width="32" height="32" fill="#111"/><rect x="86" y="14" width="20" height="20" fill="#fff"/><rect x="90" y="18" width="12" height="12" fill="#111"/><rect x="8" y="80" width="32" height="32" fill="#111"/><rect x="14" y="86" width="20" height="20" fill="#fff"/><rect x="18" y="90" width="12" height="12" fill="#111"/><rect x="48" y="12" width="8" height="8" fill="#111"/><rect x="64" y="12" width="8" height="8" fill="#111"/><rect x="48" y="28" width="16" height="8" fill="#111"/><rect x="12" y="48" width="8" height="16" fill="#111"/><rect x="28" y="52" width="12" height="8" fill="#111"/><rect x="48" y="48" width="24" height="24" rx="4" fill="#4f46e5"/><rect x="54" y="54" width="12" height="12" rx="6" fill="#fff"/><rect x="80" y="48" width="12" height="8" fill="#111"/><rect x="100" y="52" width="12" height="16" fill="#111"/><rect x="48" y="80" width="12" height="12" fill="#111"/><rect x="68" y="84" width="12" height="8" fill="#111"/><rect x="88" y="80" width="16" height="16" fill="#111"/><rect x="64" y="100" width="16" height="12" fill="#111"/><rect x="92" y="102" width="20" height="10" fill="#111"/></svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        function getCheckoutTotalFormatted() {
+            let total = 0;
+            if (Array.isArray(cart)) {
+                cart.forEach(item => { total += (Number(item.price || 0) * Number(item.qty || 0)); });
+            }
+            return typeof formatPrice === 'function' ? formatPrice(total) : `$ ${total.toFixed(2)}`;
+        }
+
+        function updateQrisDynamicSummary() {
+            const totalText = getCheckoutTotalFormatted();
+            const pillEl = document.getElementById('qris-total-pill');
+            const footerEl = document.getElementById('qris-footer-summary');
+            const phoneEl = document.getElementById('qris-beneficiary-phone');
+            const bankEl = document.getElementById('qris-beneficiary-bank');
+            if (pillEl) pillEl.innerText = totalText.replace('$ ', '$');
+            if (footerEl) {
+                const bankName = bankEl ? bankEl.innerText.trim() : 'Mosan Wallet';
+                const phoneVal = phoneEl ? phoneEl.innerText.trim() : '+67075536720';
+                footerEl.innerText = `${bankName} • ${phoneVal} • ${totalText.replace('$ ', '$')}`;
+            }
+        }
+
+        function syncQuickPaymentButtons(mode) {
+            currentQuickPaymentMode = mode;
+            const modes = ['qris', 'bank', 'cod'];
+            const activeStyles = {
+                qris: 'pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-800 font-bold text-[11px] transition cursor-pointer shadow-sm',
+                bank: 'pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-bold text-[11px] transition cursor-pointer shadow-sm',
+                cod: 'pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-800 font-bold text-[11px] transition cursor-pointer shadow-sm'
+            };
+            const idleStyle = 'pay-mode-btn flex flex-col items-center justify-center gap-1 p-2.5 rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 font-bold text-[11px] transition cursor-pointer';
+            modes.forEach(m => {
+                const btn = document.getElementById(`pay-mode-btn-${m}`);
+                if (btn) btn.className = (m === mode) ? activeStyles[m] : idleStyle;
+            });
+        }
+
+        function selectQuickPaymentMode(mode) {
+            const paySelect = document.getElementById('checkout-payment-method');
+            if (paySelect) {
+                const opts = Array.from(paySelect.options);
+                const matchIdx = opts.findIndex(opt => opt.getAttribute('data-mode') === mode);
+                if (matchIdx >= 0) {
+                    paySelect.selectedIndex = matchIdx;
+                }
+            }
+            syncQuickPaymentButtons(mode);
+            onPaymentMethodChange(mode);
+        }
+
+        function copyTextField(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const textVal = el.innerText.trim();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textVal).catch(() => {});
+            }
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Disalin!', text: textVal, toast: true, position: 'bottom-end', timer: 1600, showConfirmButton: false });
+            }
+        }
+
+        function downloadCheckoutQr() {
+            const qrImg = document.getElementById('checkout-qr-img');
+            if (!qrImg || !qrImg.src) return;
+            const link = document.createElement('a');
+            link.href = qrImg.src;
+            link.download = 'serprima-qris-tuqr.png';
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function previewCheckoutProof(event) {
+            const file = event?.target?.files?.[0];
+            const wrap = document.getElementById('buyer-proof-preview-wrap');
+            const img = document.getElementById('buyer-proof-preview-img');
+            if (!wrap || !img) return;
+            if (!file) {
+                wrap.classList.add('hidden');
+                img.src = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                wrap.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
         function renderCheckoutDropdowns() {
             const paySelect = document.getElementById('checkout-payment-method');
             const expSelect = document.getElementById('checkout-expedition');
 
-            if (paySelect && shopSettings.paymentMethods) {
+            if (paySelect) {
+                const normalizedMethods = ensurePaymentMethodsNormalized(shopSettings.paymentMethods);
                 paySelect.innerHTML = '';
-                shopSettings.paymentMethods.forEach((pm, idx) => {
-                    const pmName = (typeof pm === 'object' && pm !== null) ? pm.name : String(pm);
-                    const pmQr = (typeof pm === 'object' && pm !== null) ? (pm.qrCode || '') : '';
+                normalizedMethods.forEach((pm, idx) => {
+                    const pmName = pm.name || String(pm);
+                    const pmQr = pm.qrCode || '';
+                    const pmMode = classifyPaymentMode(pmName, pmQr);
 
                     const opt = document.createElement('option');
                     opt.value = pmName;
                     opt.innerText = pmName;
                     opt.setAttribute('data-qr', pmQr);
+                    opt.setAttribute('data-mode', pmMode);
+                    opt.setAttribute('data-phone', pm.phone || '+67075536720');
+                    opt.setAttribute('data-iban', pm.iban || 'TL381110000000011156011');
+                    opt.setAttribute('data-owner', pm.owner || 'ANDRE DE CARVALHO');
+                    opt.setAttribute('data-bank', pm.bank || (pmName.toLowerCase().includes('mosan') ? 'Mosan Wallet' : pmName.split('-')[0].trim()));
                     if (idx === 0) opt.selected = true;
                     paySelect.appendChild(opt);
                 });
@@ -1736,22 +1966,65 @@
             onPaymentMethodChange();
         }
 
-        function onPaymentMethodChange() {
+        function onPaymentMethodChange(forcedMode = null) {
             const paySelect = document.getElementById('checkout-payment-method');
             const qrBox = document.getElementById('checkout-qr-box');
             const qrImg = document.getElementById('checkout-qr-img');
+            const bankBox = document.getElementById('checkout-bank-box');
+            const bankSummary = document.getElementById('bank-account-summary');
             const proofBox = document.getElementById('checkout-proof-box');
+            const proofBadge = document.getElementById('checkout-proof-req-badge');
 
             if (!paySelect) return;
             const selectedOpt = paySelect.options[paySelect.selectedIndex];
-            const qrUrl = selectedOpt ? selectedOpt.getAttribute('data-qr') : '';
+            const pmName = selectedOpt ? selectedOpt.value : '';
+            const qrUrl = selectedOpt ? (selectedOpt.getAttribute('data-qr') || '') : '';
+            const detectedMode = forcedMode || (selectedOpt ? selectedOpt.getAttribute('data-mode') : null) || classifyPaymentMode(pmName, qrUrl);
 
-            if (qrUrl && qrUrl.trim() !== '') {
-                if (qrImg) qrImg.src = qrUrl;
+            syncQuickPaymentButtons(detectedMode);
+
+            if (detectedMode === 'qris') {
+                const phoneVal = (selectedOpt && selectedOpt.getAttribute('data-phone')) || '+67075536720';
+                const ibanVal = (selectedOpt && selectedOpt.getAttribute('data-iban')) || 'TL381110000000011156011';
+                const ownerVal = (selectedOpt && selectedOpt.getAttribute('data-owner')) || 'ANDRE DE CARVALHO';
+                const bankVal = (selectedOpt && selectedOpt.getAttribute('data-bank')) || 'Mosan Wallet';
+
+                const phoneEl = document.getElementById('qris-beneficiary-phone');
+                const ibanEl = document.getElementById('qris-beneficiary-iban');
+                const ownerEl = document.getElementById('qris-beneficiary-name');
+                const bankEl = document.getElementById('qris-beneficiary-bank');
+                if (phoneEl) phoneEl.innerText = phoneVal;
+                if (ibanEl) ibanEl.innerText = ibanVal;
+                if (ownerEl) ownerEl.innerText = ownerVal;
+                if (bankEl) bankEl.innerText = bankVal;
+
+                if (qrImg) {
+                    const qrPayload = `QRIS|${bankVal}|${phoneVal}|${ibanVal}|${ownerVal}|${getCheckoutTotalFormatted()}`;
+                    const fallbackDataUrl = buildFallbackQrDataUrl(qrPayload);
+                    const hasCustomQr = qrUrl && qrUrl.trim() !== '' && qrUrl !== 'QRIS_MOSAN_DEFAULT' && !qrUrl.includes('placehold.co');
+                    qrImg.onerror = function() {
+                        this.onerror = null;
+                        this.src = fallbackDataUrl;
+                    };
+                    qrImg.src = hasCustomQr
+                        ? qrUrl
+                        : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`;
+                }
+
+                updateQrisDynamicSummary();
                 if (qrBox) qrBox.classList.remove('hidden');
+                if (bankBox) bankBox.classList.add('hidden');
                 if (proofBox) proofBox.classList.remove('hidden');
+                if (proofBadge) proofBadge.innerText = '*Upload Bukti / Isi Ref QRIS';
+            } else if (detectedMode === 'bank') {
+                if (bankSummary) bankSummary.innerText = pmName || '🏦 Bank BCA - 1234567890 (PT Serprima)';
+                if (qrBox) qrBox.classList.add('hidden');
+                if (bankBox) bankBox.classList.remove('hidden');
+                if (proofBox) proofBox.classList.remove('hidden');
+                if (proofBadge) proofBadge.innerText = '*Wajib';
             } else {
                 if (qrBox) qrBox.classList.add('hidden');
+                if (bankBox) bankBox.classList.add('hidden');
                 if (proofBox) proofBox.classList.add('hidden');
             }
         }
@@ -1942,7 +2215,7 @@
                 admin_cat_add_btn: "Aumenta Kategoria",
                 splash_welcome: "Benvindu Mai",
                 nav_home: "Varanda",
-                nav_track: "Rastreia",
+                nav_track: "Lacak Produk",
                 nav_cart: "Kariñu",
                 nav_admin: "Painel Admin",
                 search_placeholder: "Buka produtu iha ne'e...",
@@ -2212,7 +2485,7 @@
                 admin_cat_add_btn: "Tambah Kategori",
                 splash_welcome: "Selamat datang di",
                 nav_home: "Beranda",
-                nav_track: "Lacak Order",
+                nav_track: "Lacak Produk",
                 nav_cart: "Keranjang",
                 nav_admin: "Panel Admin",
                 search_placeholder: "Cari produk di sini...",
@@ -2482,7 +2755,7 @@
                 admin_cat_add_btn: "Add Category",
                 splash_welcome: "Welcome to",
                 nav_home: "Home",
-                nav_track: "Track Order",
+                nav_track: "Track Product",
                 nav_cart: "Cart",
                 nav_admin: "Admin Panel",
                 search_placeholder: "Search products here...",
@@ -2752,7 +3025,7 @@
                 admin_cat_add_btn: "Adicionar Categoria",
                 splash_welcome: "Bem-vindo ao",
                 nav_home: "Início",
-                nav_track: "Rastrear",
+                nav_track: "Rastrear Produto",
                 nav_cart: "Carrinho",
                 nav_admin: "Painel Admin",
                 search_placeholder: "Pesquisar produtos...",
@@ -4956,6 +5229,7 @@
                     </div>
                 `;
                 if (totalEl) totalEl.innerText = formatPrice(0);
+                updateQrisDynamicSummary();
                 return;
             }
 
@@ -4989,6 +5263,7 @@
             });
 
             if (totalEl) totalEl.innerText = formatPrice(grandTotal);
+            updateQrisDynamicSummary();
         }
 
         function updateCartQty(index, change) {
@@ -5223,26 +5498,34 @@
                 return;
             }
 
-            // PAY-FIRST PROOF VALIDATION & IMAGE COMPRESSION:
+            // PAY-FIRST PROOF VALIDATION & IMAGE COMPRESSION (BANK & QRIS):
             const proofBox = document.getElementById('checkout-proof-box');
             const proofInput = document.getElementById('buyer-payment-proof');
             const proofFile = proofInput ? proofInput.files[0] : null;
+            const qrisRefVal = (document.getElementById('buyer-qris-ref')?.value || '').trim();
+            const isProofRequiredBoxOpen = proofBox && !proofBox.classList.contains('hidden');
             let base64Proof = null;
 
-            if (proofBox && !proofBox.classList.contains('hidden')) {
-                if (!proofFile) {
-                    const warnMsg = t.proof_required_warn || "Favór anexa foto komprovativo pagamentu uluk!";
-                    Swal.fire({ icon: 'warning', title: t.swal_proof_req || 'Komprovativo Pagamentu Wajib', text: warnMsg });
+            if (isProofRequiredBoxOpen) {
+                if (currentQuickPaymentMode === 'bank' && !proofFile) {
+                    const warnMsg = t.proof_required_warn || "Wajib upload foto bukti transfer bank agar Admin dapat mengonfirmasi pesanan Anda!";
+                    Swal.fire({ icon: 'warning', title: t.swal_proof_req || 'Bukti Transfer Wajib', text: warnMsg });
                     return;
                 }
-                
-                Swal.fire({ title: t.swal_process_pay || 'Memproses Pembayaran...', text: t.swal_process_pay_msg || 'Mengkompresi dan menyimpan foto bukti transfer...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
-                try {
-                    base64Proof = await compressImage(proofFile, 600);
-                } catch(e) {
-                    console.error("Image compression error:", e);
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: 'Gagal memproses foto bukti pembayaran.' });
+                if (currentQuickPaymentMode === 'qris' && !proofFile && !qrisRefVal) {
+                    Swal.fire({ icon: 'warning', title: 'Bukti / Ref QRIS Diperlukan', text: 'Silakan upload screenshot bukti bayar QRIS atau masukkan Ref / ID Transaksi QRIS Anda.' });
                     return;
+                }
+
+                if (proofFile) {
+                    Swal.fire({ title: t.swal_process_pay || 'Memproses Pembayaran...', text: t.swal_process_pay_msg || 'Mengkompresi dan menyimpan foto bukti transfer...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+                    try {
+                        base64Proof = await compressImage(proofFile, 600);
+                    } catch(e) {
+                        console.error("Image compression error:", e);
+                        Swal.fire({ icon: 'error', title: 'Gagal', text: 'Gagal memproses foto bukti pembayaran.' });
+                        return;
+                    }
                 }
             }
 
@@ -5252,12 +5535,20 @@
             let totalAmount = 0;
             cart.forEach(item => { totalAmount += (item.price * item.qty); });
 
-            // TRIK TANPA UBAH DATABASE: Sisipkan string Base64 Bukti ke dalam kolom payment_method agar tersimpan aman
-            let finalPaymentMethod = paymentMethod;
+            let displayPayLabel = paymentMethod;
+            if (currentQuickPaymentMode === 'qris' && qrisRefVal) {
+                displayPayLabel = `${paymentMethod} [Ref: ${qrisRefVal}]`;
+            }
+            let finalPaymentMethod = displayPayLabel;
             if (base64Proof) {
-                finalPaymentMethod = paymentMethod + " || PROOF:" + base64Proof;
+                finalPaymentMethod = displayPayLabel + " || PROOF:" + base64Proof;
             }
 
+            const initialOrderStatus = (currentQuickPaymentMode === 'bank' || currentQuickPaymentMode === 'qris' || base64Proof)
+                ? 'Menunggu Konfirmasi'
+                : 'Diproses';
+
+            const orderItemsCopy = cart.map(it => ({ ...it }));
             const orderPayload = {
                 order_code: orderCode,
                 buyer_name: name,
@@ -5267,19 +5558,23 @@
                 buyer_lng: buyerLng,
                 payment_method: finalPaymentMethod,
                 expedition: expedition,
-                items: cart,
+                items: orderItemsCopy,
                 total_price: totalAmount,
                 order_currency: currentCurrency,
-                status: 'Diproses'
+                status: initialOrderStatus
             };
 
+            let savedRecord = { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    await supabaseClient.from('orders').insert([orderPayload]);
+                    const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
+                    if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
+                        savedRecord = insertedRows[0];
+                    }
                 } catch(e) { console.warn("Order save notice:", e); }
-            } else {
-                globalOrders.unshift({ ...orderPayload, id: Date.now(), created_at: new Date().toISOString() });
             }
+            saveOrderToLocalStore(savedRecord);
+            globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
 
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
             const trackingUrl = `${baseUrl}?track=${encodeURIComponent(orderCode)}`;
@@ -5327,17 +5622,34 @@
             const waUrl = `https://api.whatsapp.com/send?phone=67074026697&text=${encodeURIComponent(text)}`;
             
             cart = [];
+            if (proofInput) proofInput.value = '';
+            const previewWrap = document.getElementById('buyer-proof-preview-wrap');
+            if (previewWrap) previewWrap.classList.add('hidden');
+            const qrisRefInput = document.getElementById('buyer-qris-ref');
+            if (qrisRefInput) qrisRefInput.value = '';
             updateCartBadge();
             closeCartModal();
 
             Swal.fire({
                 icon: 'success',
                 title: t.swal_order_success || 'Pedidu Ne\'e Rejista Ona!',
-                text: (t.swal_order_success_msg || `Kode Pedidu Anda: {code}. Silakan kirim pesan & lampirkan foto bukti pembayaran di WhatsApp.`).replace('{code}', orderCode),
+                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-serprima text-base">${orderCode}</b></p><p class="text-xs text-gray-600">${initialOrderStatus === 'Menunggu Konfirmasi' ? 'Bukti pembayaran telah dikirim. Menunggu konfirmasi admin, simpan nomor order Anda untuk lacak status produk.' : 'Simpan nomor order Anda untuk melacak status pengiriman.'}</p></div>`,
                 confirmButtonText: t.swal_btn_send_wa || 'Kirim via WhatsApp',
-                confirmButtonColor: '#16a34a'
-            }).then(() => {
-                window.open(waUrl, '_blank');
+                confirmButtonColor: '#16a34a',
+                showDenyButton: true,
+                denyButtonText: 'Lacak Order Sekarang',
+                denyButtonColor: '#4f46e5'
+            }).then((res) => {
+                if (res.isDenied) {
+                    openTrackingModal();
+                    const trackIn = document.getElementById('tracking-code-input');
+                    if (trackIn) {
+                        trackIn.value = orderCode;
+                        searchOrderTracking();
+                    }
+                } else if (res.isConfirmed) {
+                    window.open(waUrl, '_blank');
+                }
             });
         }
 
@@ -5351,12 +5663,55 @@
             try { localStorage.setItem('serprima_active_public_modal', ''); } catch (e) {}
         }
 
+        function getLocalStoredOrders() {
+            try {
+                const raw = localStorage.getItem('serprima_local_orders');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveOrderToLocalStore(orderObj) {
+            if (!orderObj || !orderObj.order_code) return;
+            try {
+                const existing = getLocalStoredOrders().filter(o => o.order_code !== orderObj.order_code);
+                existing.unshift(orderObj);
+                localStorage.setItem('serprima_local_orders', JSON.stringify(existing.slice(0, 50)));
+            } catch (e) {
+                console.warn('Local order save skipped:', e);
+            }
+        }
+
+        function updateLocalStoredOrderStatus(orderIdOrCode, newStatus) {
+            try {
+                const existing = getLocalStoredOrders();
+                let changed = false;
+                existing.forEach(o => {
+                    if (String(o.id) === String(orderIdOrCode) || String(o.order_code).toUpperCase() === String(orderIdOrCode).toUpperCase()) {
+                        o.status = newStatus;
+                        changed = true;
+                    }
+                });
+                if (changed) localStorage.setItem('serprima_local_orders', JSON.stringify(existing));
+            } catch (e) {}
+        }
+
+        function normalizeOrderCodeQuery(raw) {
+            const cleaned = String(raw || '').trim().toUpperCase();
+            if (!cleaned) return '';
+            return cleaned.startsWith('#') ? cleaned : (cleaned.startsWith('SERP-') ? `#${cleaned}` : cleaned);
+        }
+
         async function searchOrderTracking(isRefresh = false) {
-            const inputCode = document.getElementById('tracking-code-input').value.trim().toUpperCase();
-            if (!inputCode) {
-                Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan Kode Pedidu!' });
+            const rawInput = document.getElementById('tracking-code-input').value.trim().toUpperCase();
+            if (!rawInput) {
+                Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan Nomor Order (#SERP-...)!' });
                 return;
             }
+            const inputCode = normalizeOrderCodeQuery(rawInput);
+            document.getElementById('tracking-code-input').value = inputCode;
 
             if (isRefresh && typeof Swal !== 'undefined') {
                 Swal.fire({
@@ -5372,17 +5727,18 @@
 
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { data, error } = await supabaseClient.from('orders').select('*').eq('order_code', inputCode).single();
+                    const { data } = await supabaseClient.from('orders').select('*').eq('order_code', inputCode).single();
                     if (data) foundOrder = data;
                 } catch(e) { console.warn("Tracking fetch error:", e); }
             }
 
             if (!foundOrder) {
-                foundOrder = globalOrders.find(o => o.order_code && o.order_code.toUpperCase() === inputCode);
+                const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === inputCode;
+                foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
             }
 
             if (!foundOrder) {
-                Swal.fire({ icon: 'error', title: 'Pedidu La Hetan', text: 'Kode Pedidu tidak ditemukan di sistem.' });
+                Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
                 return;
             }
 
@@ -5401,7 +5757,7 @@
                 displayPayment = parts[0];
                 proofBase64 = parts[1];
             }
-            document.getElementById('track-payment').innerText = `${displayPayment} (${foundOrder.expedition})`;
+            document.getElementById('track-payment').innerText = `${displayPayment} (${foundOrder.expedition || 'Kurir Toko'})`;
             
             const proofContainer = document.getElementById('track-proof-container');
             if (proofContainer) {
@@ -5413,15 +5769,63 @@
             }
 
             const badge = document.getElementById('track-status-badge');
+            const confirmBanner = document.getElementById('track-confirm-banner');
+            const confirmText = document.getElementById('track-confirm-text');
             const status = foundOrder.status || 'Diproses';
             badge.innerText = status;
 
             if (status === 'Selesai' || status === "To'o Ona") {
                 badge.className = "bg-green-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-50 text-green-800 border border-green-200 flex items-center gap-1.5";
+                    confirmText.innerText = "✅ Pesanan telah selesai & diterima.";
+                }
             } else if (status === 'Dikirim' || status === 'Envia') {
                 badge.className = "bg-amber-500 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
+                    confirmText.innerText = "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.";
+                }
+            } else if (status === 'Menunggu Konfirmasi') {
+                badge.className = "bg-amber-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
+                    confirmText.innerText = "⏳ Bukti pembayaran diterima, menunggu konfirmasi Admin.";
+                }
+            } else if (status === 'Dikonfirmasi') {
+                badge.className = "bg-emerald-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5";
+                    confirmText.innerText = "✅ Pembayaran telah dikonfirmasi Admin. Produk segera disiapkan.";
+                }
             } else {
                 badge.className = "bg-blue-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1.5";
+                    confirmText.innerText = "📦 Pembayaran terverifikasi & pesanan sedang diproses.";
+                }
+            }
+
+            // Render daftar produk pesanan
+            const itemsBox = document.getElementById('track-items-container');
+            const itemsList = document.getElementById('track-items-list');
+            const totalTrackEl = document.getElementById('track-total-price');
+            if (itemsBox && itemsList) {
+                const itemsArr = Array.isArray(foundOrder.items) ? foundOrder.items : [];
+                if (itemsArr.length > 0) {
+                    itemsList.innerHTML = itemsArr.map((it, idx) => {
+                        const sub = Number(it.price || 0) * Number(it.qty || 1);
+                        const varTag = it.variant && it.variant !== 'Default' ? ` <span class="text-[10px] bg-gray-100 px-1.5 py-0.5 rounded">${it.variant}</span>` : '';
+                        return `<div class="flex justify-between items-center border-b border-gray-100 pb-1 last:border-b-0">
+                            <span class="font-semibold truncate pr-2">${idx + 1}. ${it.title || 'Produk'}${varTag} <span class="text-gray-500">x${it.qty || 1}</span></span>
+                            <span class="font-bold text-gray-900 shrink-0">${formatPrice(sub)}</span>
+                        </div>`;
+                    }).join('');
+                    if (totalTrackEl) totalTrackEl.innerText = formatPrice(foundOrder.total_price || 0);
+                    itemsBox.classList.remove('hidden');
+                } else {
+                    itemsBox.classList.add('hidden');
+                }
             }
 
             const steps = [1, 2, 3, 4];
@@ -5437,7 +5841,7 @@
             });
 
             let activeStep = 1;
-            if (status === 'Diproses') activeStep = 2;
+            if (status === 'Diproses' || status === 'Dikonfirmasi' || status === 'Prosesu') activeStep = 2;
             if (status === 'Dikirim' || status === 'Envia') activeStep = 3;
             if (status === 'Selesai' || status === "To'o Ona") activeStep = 4;
 
@@ -7211,15 +7615,25 @@
 
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { data, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
+                    const { data } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
                     if (data && data.length > 0) orders = data;
                 } catch(e) { console.warn("Admin orders fetch error:", e); }
             }
+
+            const localOrders = getLocalStoredOrders();
+            const seenCodes = new Set(orders.map(o => o.order_code));
+            localOrders.forEach(lo => {
+                if (lo && lo.order_code && !seenCodes.has(lo.order_code)) {
+                    orders.push(lo);
+                    seenCodes.add(lo.order_code);
+                }
+            });
 
             if (orders.length === 0 && globalOrders.length > 0) {
                 orders = globalOrders;
             }
 
+            orders.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
             globalOrders = orders; 
             renderAdminOrdersTable();
         }
@@ -7320,11 +7734,31 @@
                 return;
             }
 
+            const labelPending = "Menunggu Konfirmasi";
+            const labelConfirmed = "Dikonfirmasi";
             const labelProcess = t.step_process || "Diproses";
             const labelShipped = t.step_shipped || "Dikirim";
             const labelArrived = t.step_arrived || "Selesai";
 
             filteredOrders.forEach(o => {
+                const st = o.status || 'Diproses';
+                const statusBadgeClass = (st === 'Selesai' || st === "To'o Ona")
+                    ? 'bg-green-100 text-green-800'
+                    : (st === 'Dikirim' || st === 'Envia'
+                        ? 'bg-amber-100 text-amber-800'
+                        : (st === 'Menunggu Konfirmasi'
+                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                            : (st === 'Dikonfirmasi'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                : 'bg-blue-100 text-blue-800')));
+                const statusBadgeText = (st === 'Selesai' || st === "To'o Ona")
+                    ? labelArrived
+                    : (st === 'Dikirim' || st === 'Envia'
+                        ? labelShipped
+                        : (st === 'Menunggu Konfirmasi'
+                            ? labelPending
+                            : (st === 'Dikonfirmasi' ? labelConfirmed : labelProcess)));
+
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-gray-50 transition-colors";
                 tr.innerHTML = `
@@ -7335,21 +7769,24 @@
                         <div class="text-[9px] text-indigo-600 font-bold mt-1 bg-indigo-50 inline-block px-1.5 py-0.5 rounded">${new Date(o.created_at).toLocaleString('id-ID')}</div>
                     </td>
                     <td class="p-2 border text-[11px] text-gray-600">
-                        <div class="truncate w-32" title="${o.payment_method}"><b>${t.admin_order_pay || 'Bayar:'}</b> ${o.payment_method.includes(' || PROOF:') ? o.payment_method.split(' || PROOF:')[0] : (o.payment_method || 'COD')}</div>
+                        <div class="truncate w-32" title="${o.payment_method}"><b>${t.admin_order_pay || 'Bayar:'}</b> ${o.payment_method && o.payment_method.includes(' || PROOF:') ? o.payment_method.split(' || PROOF:')[0] : (o.payment_method || 'COD')}</div>
                         ${o.payment_method && o.payment_method.includes(' || PROOF:') ? `<button onclick="viewPaymentProof('${o.order_code}')" class="mt-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded text-[9px] font-bold border border-blue-300 flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-image"></i> ${t.admin_order_proof_btn || 'Lihat Bukti'}</button>` : ''}
+                        ${st === 'Menunggu Konfirmasi' ? `<button onclick="confirmAdminPayment('${o.id || o.order_code}')" class="mt-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[9px] font-bold flex items-center gap-1 cursor-pointer shadow-sm"><i class="fa-solid fa-check"></i> Konfirmasi Bayar</button>` : ''}
                         <div class="truncate w-32 mt-1" title="${o.expedition}"><b>${t.admin_order_courier || 'Kurir:'}</b> ${o.expedition || 'Kurir Toko'}</div>
                     </td>
                     <td class="p-2 border font-black text-gray-900">${formatPrice(o.total_price)}</td>
                     <td class="p-2 border font-bold">
-                        <span class="${o.status === 'Selesai' || o.status === "To'o Ona" ? 'bg-green-100 text-green-800' : (o.status === 'Dikirim' || o.status === 'Envia' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800')} text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap">
-                            ${o.status === 'Selesai' || o.status === "To'o Ona" ? labelArrived : (o.status === 'Dikirim' || o.status === 'Envia' ? labelShipped : labelProcess)}
+                        <span class="${statusBadgeClass} text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap">
+                            ${statusBadgeText}
                         </span>
                     </td>
                     <td class="p-2 border">
                         <select onchange="updateOrderStatus('${o.id || o.order_code}', this.value)" class="p-1.5 border border-gray-300 rounded-lg text-[11px] font-bold bg-white w-full focus:ring-1 focus:ring-serprima focus:outline-none">
-                            <option value="Diproses" ${o.status === 'Diproses' || o.status === 'Prosesu' || o.status === 'Processing' || o.status === 'Em Processamento' ? 'selected' : ''}>${labelProcess}</option>
-                            <option value="Dikirim" ${o.status === 'Dikirim' || o.status === 'Envia' || o.status === 'Shipped' || o.status === 'Enviado' ? 'selected' : ''}>${labelShipped}</option>
-                            <option value="Selesai" ${o.status === 'Selesai' || o.status === "To'o Ona" || o.status === 'Arrived' || o.status === 'Entregue' ? 'selected' : ''}>${labelArrived}</option>
+                            <option value="Menunggu Konfirmasi" ${st === 'Menunggu Konfirmasi' ? 'selected' : ''}>${labelPending}</option>
+                            <option value="Dikonfirmasi" ${st === 'Dikonfirmasi' ? 'selected' : ''}>${labelConfirmed}</option>
+                            <option value="Diproses" ${st === 'Diproses' || st === 'Prosesu' || st === 'Processing' || st === 'Em Processamento' ? 'selected' : ''}>${labelProcess}</option>
+                            <option value="Dikirim" ${st === 'Dikirim' || st === 'Envia' || st === 'Shipped' || st === 'Enviado' ? 'selected' : ''}>${labelShipped}</option>
+                            <option value="Selesai" ${st === 'Selesai' || st === "To'o Ona" || st === 'Arrived' || st === 'Entregue' ? 'selected' : ''}>${labelArrived}</option>
                         </select>
                     </td>
                     <td class="p-2 border text-center">
@@ -7406,6 +7843,10 @@
             }
 
             globalOrders = globalOrders.filter(o => String(o.id) !== String(orderId) && o.order_code !== orderId);
+            try {
+                const kept = getLocalStoredOrders().filter(o => String(o.id) !== String(orderId) && o.order_code !== orderId);
+                localStorage.setItem('serprima_local_orders', JSON.stringify(kept));
+            } catch (e) {}
             renderAdminOrdersTable();
 
             Swal.fire({ 
@@ -7606,14 +8047,26 @@
             executePrint(htmlContent);
         }
 
+        async function confirmAdminPayment(orderId) {
+            await updateOrderStatus(orderId, 'Dikonfirmasi');
+        }
+
         async function updateOrderStatus(orderId, newStatus) {
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+                    if (isValidUuid(orderId)) {
+                        await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+                    } else if (String(orderId).startsWith('#')) {
+                        await supabaseClient.from('orders').update({ status: newStatus }).eq('order_code', orderId);
+                    } else {
+                        await supabaseClient.from('orders').update({ status: newStatus }).eq('id', orderId);
+                    }
                 } catch(e) { console.warn("Status update notice:", e); }
             }
             const order = globalOrders.find(o => String(o.id) === String(orderId) || o.order_code === orderId);
             if (order) order.status = newStatus;
+            updateLocalStoredOrderStatus(orderId, newStatus);
+            renderAdminOrdersTable();
 
             Swal.fire({ icon: 'success', title: 'Status Diperbarui!', text: `Status pesanan diubah ke: ${newStatus}`, toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
         }
