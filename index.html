@@ -68,9 +68,9 @@
         }
 
         :root {
-            --theme-primary: #ee2b9d;
-            --theme-hover: #c91e81;
-            --theme-light: rgba(238, 43, 157, 0.1);
+            --theme-primary: #e53e3e;
+            --theme-hover: #c53030;
+            --theme-light: rgba(229, 62, 62, 0.15);
         }
 
         body {
@@ -189,7 +189,7 @@
             <!-- Greeting & Brand Name -->
             <h2 class="text-xl sm:text-2xl font-black text-gray-800 tracking-tight text-center flex flex-col items-center">
                 <span id="splash-welcome-text" data-i18n="splash_welcome" class="block text-xs sm:text-sm font-semibold text-gray-400 mb-1 tracking-widest uppercase transition-opacity duration-300">Benvindu Mai</span>
-                <span id="splash-brand-name" class="text-serprima drop-shadow-sm">Serprima</span>
+                <span id="splash-brand-name" class="text-serprima drop-shadow-sm">Serprima Unipessoal, Lda</span>
             </h2>
             
             <!-- Loading Dots -->
@@ -218,8 +218,8 @@
             <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <!-- Brand Logo & Name -->
                 <a href="#" onclick="showSection('home')" id="header-brand-container" class="flex items-center gap-2 text-2xl font-black tracking-tight text-[#12372A] cursor-pointer">
-                    <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]">
-                    <span id="header-brand-name" class="font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]">Serprima</span>
+                    <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima Unipessoal, Lda" class="h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]">
+                    <span id="header-brand-name" class="font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]">Serprima Unipessoal, Lda</span>
                 </a>
 
                 <!-- Centered Pill Search Input matching ViVA -->
@@ -313,8 +313,8 @@
                     if (!parsed || typeof parsed !== 'object') return;
                     const rawLogo = (parsed.brandLogoUrl !== undefined ? parsed.brandLogoUrl : parsed.brandLogo);
                     const logoUrl = (typeof rawLogo === 'string' && rawLogo.trim() !== '') ? rawLogo.trim() : '';
-                    const brandName = (parsed.brandName || 'Serprima').trim();
-                    if (parsed.themeColor) applyQuickSplashTheme(parsed.themeColor);
+                    const brandName = (parsed.brandName || 'Serprima Unipessoal, Lda').trim();
+                    applyQuickSplashTheme(parsed.themeColor || '#e53e3e');
 
                     const splashLogo = document.getElementById('splash-logo-container');
                     if (splashLogo) {
@@ -372,12 +372,9 @@
                         }
                     }
 
-                    // Jika perangkat baru belum punya cache lokal, tahan kilasan logo default sementara agar logo DB langsung muncul bersih
+                    // Jika perangkat baru/incognito belum punya cache lokal, pastikan tema & branding default langsung identik dengan Admin sebelum hasil fetch DB datang
                     if (!hasCachedSettings) {
-                        const sLogo = document.getElementById('splash-logo-container');
-                        const sName = document.getElementById('splash-brand-name');
-                        if (sLogo) { sLogo.style.transition = 'opacity 0.2s ease'; sLogo.style.opacity = '0'; }
-                        if (sName) { sName.style.transition = 'opacity 0.2s ease'; sName.style.opacity = '0'; }
+                        applyQuickSplashTheme('#e53e3e');
                     }
 
                     // Jika reload saat berada di Panel Admin yang sudah login, sembunyikan dashboard utama produk sejak awal
@@ -2297,10 +2294,10 @@
 
         // Dynamic Shop Branding, Theme Color, Payment Methods (with QR Code) & Expeditions
         let shopSettings = {
-            brandName: 'Serprima',
+            brandName: 'Serprima Unipessoal, Lda',
             footerBrandTitle: 'Serprima Unipessoal, Lda - Solusaun E-Komersiu Modernu no Flexibilidade',
             brandLogoUrl: 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png',
-            themeColor: '#ee2b9d',
+            themeColor: '#e53e3e',
             imageCompression: 'medium',
             copyrightText: '@Serprima Online Shop',
             systemCraftedText: 'Andre de Carvalho, M.T.I',
