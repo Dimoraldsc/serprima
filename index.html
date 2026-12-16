@@ -288,45 +288,97 @@
         </header>
 
         <script>
-            // Terapkan logo, nama brand, dan favicon secara sinkron sebelum render penuh agar tidak pernah kedip ikon kosong
+            // Terapkan logo, nama brand, tema warna, dan favicon sejak awal (dari cache lokal + pre-fetch langsung DB Supabase) agar Splash Screen sama persis di semua device
             (function applyImmediateBrandingFromStorage() {
-                try {
-                    const defaultLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
-                    const raw = localStorage.getItem('serprima_shop_settings');
-                    const parsed = raw ? JSON.parse(raw) : {};
-                    const logoUrl = (parsed.brandLogoUrl || parsed.brandLogo || defaultLogo).trim();
+                const defaultLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
+                const earlySupabaseUrl = 'https://xrizbpjyzgtiostmshag.supabase.co';
+                const earlySupabaseKey = 'sb_publishable_iCI9odcEqRoWISICb8kd9Q_lkj67K2Z';
+
+                function applyQuickSplashTheme(hexColor) {
+                    if (!hexColor || typeof hexColor !== 'string' || !hexColor.trim()) return;
+                    const hex = hexColor.trim();
+                    try {
+                        document.documentElement.style.setProperty('--theme-primary', hex);
+                        const num = parseInt(hex.replace('#', ''), 16);
+                        if (!Number.isNaN(num)) {
+                            const r = (num >> 16) & 255;
+                            const g = (num >> 8) & 255;
+                            const b = num & 255;
+                            document.documentElement.style.setProperty('--theme-light', `rgba(${r}, ${g}, ${b}, 0.15)`);
+                        }
+                    } catch (e) {}
+                }
+
+                function applyQuickBrandingPayload(parsed) {
+                    if (!parsed || typeof parsed !== 'object') return;
+                    const rawLogo = (parsed.brandLogoUrl !== undefined ? parsed.brandLogoUrl : parsed.brandLogo);
+                    const logoUrl = (typeof rawLogo === 'string' && rawLogo.trim() !== '') ? rawLogo.trim() : '';
                     const brandName = (parsed.brandName || 'Serprima').trim();
+                    if (parsed.themeColor) applyQuickSplashTheme(parsed.themeColor);
 
                     const splashLogo = document.getElementById('splash-logo-container');
-                    if (splashLogo && logoUrl) {
-                        const sImg = document.createElement('img');
-                        sImg.src = logoUrl;
-                        sImg.alt = brandName;
-                        sImg.className = 'w-full h-full object-contain';
-                        splashLogo.innerHTML = '';
-                        splashLogo.appendChild(sImg);
+                    if (splashLogo) {
+                        if (logoUrl) {
+                            const sImg = document.createElement('img');
+                            sImg.src = logoUrl;
+                            sImg.alt = brandName;
+                            sImg.className = 'w-full h-full object-contain';
+                            sImg.onerror = function () { this.onerror = null; this.src = defaultLogo; };
+                            splashLogo.innerHTML = '';
+                            splashLogo.appendChild(sImg);
+                        }
+                        splashLogo.style.opacity = '1';
                     }
                     const splashName = document.getElementById('splash-brand-name');
-                    if (splashName) splashName.innerText = brandName;
+                    if (splashName) {
+                        splashName.innerText = brandName;
+                        splashName.style.opacity = '1';
+                    }
 
                     const headerContainer = document.getElementById('header-brand-container');
-                    if (headerContainer && logoUrl) {
-                        const hImg = document.createElement('img');
-                        hImg.src = logoUrl;
-                        hImg.alt = brandName;
-                        hImg.className = 'h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]';
+                    if (headerContainer) {
+                        headerContainer.innerHTML = '';
+                        if (logoUrl || defaultLogo) {
+                            const hImg = document.createElement('img');
+                            hImg.src = logoUrl || defaultLogo;
+                            hImg.alt = brandName;
+                            hImg.className = 'h-9 max-w-[120px] object-contain rounded-lg bg-[#FAF9F5] p-0.5 border border-[#E7E5DC]';
+                            headerContainer.appendChild(hImg);
+                        }
                         const hSpan = document.createElement('span');
                         hSpan.id = 'header-brand-name';
                         hSpan.className = 'font-editorial text-xl sm:text-2xl font-bold tracking-tight text-[#12372A]';
                         hSpan.innerText = brandName;
-                        headerContainer.innerHTML = '';
-                        headerContainer.appendChild(hImg);
                         headerContainer.appendChild(hSpan);
                     }
+                    const favUrl = logoUrl || defaultLogo;
                     ['dynamic-favicon', 'dynamic-shortcut-icon', 'dynamic-apple-icon'].forEach(id => {
                         const el = document.getElementById(id);
-                        if (el && logoUrl) el.setAttribute('href', logoUrl);
+                        if (el && favUrl) el.setAttribute('href', favUrl);
                     });
+                }
+
+                window.__applyQuickBrandingPayload = applyQuickBrandingPayload;
+
+                let hasCachedSettings = false;
+                try {
+                    const raw = localStorage.getItem('serprima_shop_settings');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === 'object') {
+                            hasCachedSettings = true;
+                            window.__earlyShopSettingsData = parsed;
+                            applyQuickBrandingPayload(parsed);
+                        }
+                    }
+
+                    // Jika perangkat baru belum punya cache lokal, tahan kilasan logo default sementara agar logo DB langsung muncul bersih
+                    if (!hasCachedSettings) {
+                        const sLogo = document.getElementById('splash-logo-container');
+                        const sName = document.getElementById('splash-brand-name');
+                        if (sLogo) { sLogo.style.transition = 'opacity 0.2s ease'; sLogo.style.opacity = '0'; }
+                        if (sName) { sName.style.transition = 'opacity 0.2s ease'; sName.style.opacity = '0'; }
+                    }
 
                     // Jika reload saat berada di Panel Admin yang sudah login, sembunyikan dashboard utama produk sejak awal
                     if (localStorage.getItem('serprima_admin_logged_in') === 'true' && localStorage.getItem('serprima_admin_modal_open') === 'true') {
@@ -334,6 +386,49 @@
                         if (appCont) appCont.classList.add('hidden');
                     }
                 } catch (e) {}
+
+                // Pre-fetch langsung ke Supabase REST API tanpa menunggu window.onload agar semua device mendapat Splash Screen dari DB lebih cepat
+                if (typeof fetch === 'function' && !earlySupabaseUrl.includes('GANTI-DENGAN')) {
+                    window.__earlyShopSettingsPromise = (async () => {
+                        try {
+                            const resp = await fetch(`${earlySupabaseUrl}/rest/v1/shop_settings?select=*&order=id.asc&limit=10`, {
+                                headers: {
+                                    'apikey': earlySupabaseKey,
+                                    'Accept': 'application/json'
+                                },
+                                cache: 'no-store'
+                            });
+                            if (!resp || !resp.ok) return null;
+                            const rows = await resp.json();
+                            if (!Array.isArray(rows) || rows.length === 0) return null;
+                            const chosen = rows.find(r => r && r.id === 1 && r.settings_data)
+                                || rows.find(r => r && r.settings_data)
+                                || rows[0];
+                            if (!chosen || !chosen.settings_data) return chosen;
+                            const parsedDb = typeof chosen.settings_data === 'string'
+                                ? JSON.parse(chosen.settings_data)
+                                : chosen.settings_data;
+                            if (parsedDb && typeof parsedDb === 'object') {
+                                window.__earlyShopSettingsRow = chosen;
+                                window.__earlyShopSettingsData = parsedDb;
+                                applyQuickBrandingPayload(parsedDb);
+                            }
+                            return chosen;
+                        } catch (err) {
+                            return null;
+                        } finally {
+                            const sLogo = document.getElementById('splash-logo-container');
+                            const sName = document.getElementById('splash-brand-name');
+                            if (sLogo) sLogo.style.opacity = '1';
+                            if (sName) sName.style.opacity = '1';
+                        }
+                    })();
+                } else {
+                    const sLogo = document.getElementById('splash-logo-container');
+                    const sName = document.getElementById('splash-brand-name');
+                    if (sLogo) sLogo.style.opacity = '1';
+                    if (sName) sName.style.opacity = '1';
+                }
             })();
         </script>
 
@@ -2644,17 +2739,22 @@
             updateFaviconLogo(shopSettings.brandLogoUrl);
             
             // Update Splash Screen Elements
+            const defaultSplashLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
+            const effectiveLogo = (shopSettings.brandLogoUrl || shopSettings.brandLogo || '').trim();
+            const effectiveBrand = (shopSettings.brandName || 'Serprima').trim();
             const splashLogo = document.getElementById('splash-logo-container');
             if (splashLogo) {
-                if (shopSettings.brandLogoUrl && shopSettings.brandLogoUrl.trim() !== '') {
-                    splashLogo.innerHTML = `<img src="${shopSettings.brandLogoUrl}" alt="${shopSettings.brandName}" class="w-full h-full object-contain">`;
+                if (effectiveLogo) {
+                    splashLogo.innerHTML = `<img src="${effectiveLogo}" alt="${effectiveBrand}" onerror="this.onerror=null; this.src='${defaultSplashLogo}';" class="w-full h-full object-contain">`;
                 } else {
                     splashLogo.innerHTML = `<i class="fa-solid fa-bag-shopping text-4xl text-serprima"></i>`;
                 }
+                splashLogo.style.opacity = '1';
             }
             const splashName = document.getElementById('splash-brand-name');
             if (splashName) {
-                splashName.innerText = shopSettings.brandName || 'Serprima Online Shop';
+                splashName.innerText = effectiveBrand || 'Serprima Online Shop';
+                splashName.style.opacity = '1';
             }
 
             if (headerContainer) {
@@ -5230,27 +5330,38 @@
             if (!isCanvasPreview && supabaseClient) {
                 try {
                     let dbRow = null;
-                    const { data: rowsData, error: rowsError } = await supabaseClient
-                        .from('shop_settings')
-                        .select('*')
-                        .order('id', { ascending: true })
-                        .limit(10);
+                    if (window.__earlyShopSettingsPromise) {
+                        const earlyRow = await window.__earlyShopSettingsPromise;
+                        window.__earlyShopSettingsPromise = null;
+                        if (earlyRow && earlyRow.settings_data) {
+                            dbRow = earlyRow;
+                        }
+                    }
 
-                    if (!rowsError && Array.isArray(rowsData) && rowsData.length > 0) {
-                        dbRow = rowsData.find(r => r && r.id === 1 && r.settings_data)
-                            || rowsData.find(r => r && r.settings_data)
-                            || rowsData[0];
-                    } else {
-                        const { data: singleData } = await supabaseClient
+                    if (!dbRow) {
+                        const { data: rowsData, error: rowsError } = await supabaseClient
                             .from('shop_settings')
                             .select('*')
-                            .eq('id', 1)
-                            .maybeSingle();
-                        if (singleData) dbRow = singleData;
+                            .order('id', { ascending: true })
+                            .limit(10);
+
+                        if (!rowsError && Array.isArray(rowsData) && rowsData.length > 0) {
+                            dbRow = rowsData.find(r => r && r.id === 1 && r.settings_data)
+                                || rowsData.find(r => r && r.settings_data)
+                                || rowsData[0];
+                        } else {
+                            const { data: singleData } = await supabaseClient
+                                .from('shop_settings')
+                                .select('*')
+                                .eq('id', 1)
+                                .maybeSingle();
+                            if (singleData) dbRow = singleData;
+                        }
                     }
 
                     const rawDbSettings = dbRow ? parseShopSettingsRawData(dbRow.settings_data) : null;
                     if (dbRow && rawDbSettings) {
+                        window.__dbHasShopSettingsRow = true;
                         activeShopSettingsRowId = dbRow.id || 1;
                         const dbNormalized = normalizeShopSettingsPayload(rawDbSettings);
                         const prevAi = (shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object') ? shopSettings.aiAgent : {};
@@ -7331,11 +7442,76 @@
             try { localStorage.setItem('serprima_active_public_modal', ''); } catch (e) {}
         }
 
+        const DELETED_ORDERS_STORAGE_KEY = 'serprima_deleted_orders';
+
+        function getDeletedOrderTokens() {
+            try {
+                const raw = localStorage.getItem(DELETED_ORDERS_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.map(x => String(x || '').trim().toUpperCase()).filter(Boolean) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function markOrderAsDeleted(orderId, orderCode) {
+            try {
+                const set = new Set(getDeletedOrderTokens());
+                if (orderId !== undefined && orderId !== null && String(orderId).trim() !== '') {
+                    set.add(String(orderId).trim().toUpperCase());
+                }
+                const normCode = normalizeOrderCodeQuery(orderCode || '');
+                if (normCode) {
+                    set.add(normCode);
+                    set.add(normCode.replace(/^#/, ''));
+                }
+                localStorage.setItem(DELETED_ORDERS_STORAGE_KEY, JSON.stringify([...set].slice(-200)));
+            } catch (e) {}
+        }
+
+        function isOrderMarkedDeleted(orderCode, orderId) {
+            const tokens = getDeletedOrderTokens();
+            if (tokens.length === 0) return false;
+            const normCode = normalizeOrderCodeQuery(orderCode || '');
+            const idToken = (orderId !== undefined && orderId !== null) ? String(orderId).trim().toUpperCase() : '';
+            return Boolean(
+                (normCode && (tokens.includes(normCode) || tokens.includes(normCode.replace(/^#/, ''))))
+                || (idToken && tokens.includes(idToken))
+            );
+        }
+
+        function clearActiveTrackedOrderUi() {
+            activeTrackedOrder = null;
+            const resultBox = document.getElementById('tracking-result-box');
+            const emptyBox = document.getElementById('tracking-empty-box');
+            if (resultBox) resultBox.classList.add('hidden');
+            if (emptyBox) emptyBox.classList.remove('hidden');
+        }
+
+        function purgeOrderLocally(orderId, orderCode) {
+            const normTargetCode = normalizeOrderCodeQuery(orderCode || '');
+            const targetIdStr = (orderId !== undefined && orderId !== null) ? String(orderId).trim() : '';
+            const shouldRemove = (o) => {
+                if (!o) return true;
+                const matchId = targetIdStr && String(o.id || '').trim() === targetIdStr;
+                const matchCode = normTargetCode && normalizeOrderCodeQuery(o.order_code || '') === normTargetCode;
+                return Boolean(matchId || matchCode);
+            };
+            globalOrders = (Array.isArray(globalOrders) ? globalOrders : []).filter(o => !shouldRemove(o));
+            try {
+                const kept = getLocalStoredOrders().filter(o => !shouldRemove(o));
+                localStorage.setItem('serprima_local_orders', JSON.stringify(kept));
+            } catch (e) {}
+            if (activeTrackedOrder && shouldRemove(activeTrackedOrder)) {
+                clearActiveTrackedOrderUi();
+            }
+        }
+
         function getLocalStoredOrders() {
             try {
                 const raw = localStorage.getItem('serprima_local_orders');
                 const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
+                return Array.isArray(parsed) ? parsed.filter(o => o && !isOrderMarkedDeleted(o.order_code, o.id)) : [];
             } catch (e) {
                 return [];
             }
@@ -7461,6 +7637,35 @@
             }
         }
 
+        async function fetchLiveOrderByCodeFromDb(inputCode) {
+            if (isCanvasPreview || !supabaseClient || !inputCode) {
+                return { checkedDb: false, order: null, error: null };
+            }
+            const cleanNoHash = inputCode.replace(/^#/, '');
+            try {
+                let res = await supabaseClient
+                    .from('orders')
+                    .select('*')
+                    .eq('order_code', inputCode)
+                    .maybeSingle();
+
+                if (!res.error && !res.data && cleanNoHash !== inputCode) {
+                    res = await supabaseClient
+                        .from('orders')
+                        .select('*')
+                        .eq('order_code', cleanNoHash)
+                        .maybeSingle();
+                }
+
+                if (res.error) {
+                    return { checkedDb: false, order: null, error: res.error };
+                }
+                return { checkedDb: true, order: res.data || null, error: null };
+            } catch (e) {
+                return { checkedDb: false, order: null, error: e };
+            }
+        }
+
         async function searchOrderTracking(isRefresh = false) {
             const rawInput = document.getElementById('tracking-code-input').value.trim().toUpperCase();
             if (!rawInput) {
@@ -7482,12 +7687,27 @@
 
             purgeExpiredUnpaidOrders();
             let foundOrder = null;
+            let confirmedNotInDb = false;
 
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    const { data } = await supabaseClient.from('orders').select('*').eq('order_code', inputCode).single();
-                    if (data) foundOrder = data;
-                } catch(e) { console.warn("Tracking fetch error:", e); }
+            const dbCheck = await fetchLiveOrderByCodeFromDb(inputCode);
+            if (dbCheck.checkedDb) {
+                if (dbCheck.order) {
+                    foundOrder = dbCheck.order;
+                } else {
+                    confirmedNotInDb = true;
+                }
+            }
+
+            if (confirmedNotInDb || isOrderMarkedDeleted(inputCode, null)) {
+                markOrderAsDeleted(null, inputCode);
+                purgeOrderLocally(null, inputCode);
+                clearActiveTrackedOrderUi();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Order Tidak Ditemukan',
+                    text: `Nomor order ${inputCode} sudah dihapus oleh Admin atau belum terdaftar di sistem.`
+                });
+                return;
             }
 
             if (!foundOrder) {
@@ -7497,11 +7717,13 @@
 
             if (foundOrder && isOrderExpiredUnpaid(foundOrder)) {
                 purgeExpiredUnpaidOrders();
+                clearActiveTrackedOrderUi();
                 Swal.fire({ icon: 'error', title: 'Order Kadaluarsa', text: `Nomor order ${inputCode} telah melewati batas waktu pembayaran 48 jam dan otomatis dihapus dari sistem.` });
                 return;
             }
 
             if (!foundOrder) {
+                clearActiveTrackedOrderUi();
                 Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
                 return;
             }
@@ -8113,20 +8335,73 @@
             }
         }
 
-        function printCurrentTrackedOrder(mode = 'a4') {
+        async function printCurrentTrackedOrder(mode = 'a4') {
             if (!activeTrackedOrder) {
                 Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Cari kode pedidu Anda terlebih dahulu!' });
                 return;
             }
+
+            const targetCode = normalizeOrderCodeQuery(activeTrackedOrder.order_code || '');
+            const targetId = activeTrackedOrder.id;
+
+            if (isOrderMarkedDeleted(targetCode, targetId) || isOrderExpiredUnpaid(activeTrackedOrder)) {
+                purgeOrderLocally(targetId, targetCode);
+                clearActiveTrackedOrderUi();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Data Order Tidak Tersedia',
+                    text: `Pesanan ${targetCode} telah dihapus oleh Admin atau kadaluarsa dan tidak dapat dicetak.`
+                });
+                return;
+            }
+
+            const dbCheck = await fetchLiveOrderByCodeFromDb(targetCode);
+            if (dbCheck.checkedDb) {
+                if (!dbCheck.order) {
+                    markOrderAsDeleted(targetId, targetCode);
+                    purgeOrderLocally(targetId, targetCode);
+                    clearActiveTrackedOrderUi();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Pesanan Sudah Dihapus',
+                        text: `Pesanan ${targetCode} sudah dihapus Admin dari Daftar Pesanan Masuk & Laporan Jualan sehingga tidak dapat dicetak.`
+                    });
+                    return;
+                }
+                if (isOrderExpiredUnpaid(dbCheck.order)) {
+                    purgeExpiredUnpaidOrders();
+                    clearActiveTrackedOrderUi();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Order Kadaluarsa',
+                        text: `Pesanan ${targetCode} sudah melewati batas 48 jam dan tidak dapat dicetak.`
+                    });
+                    return;
+                }
+                activeTrackedOrder = dbCheck.order;
+            } else {
+                const stillExists = (Array.isArray(globalOrders) && globalOrders.some(o => o && normalizeOrderCodeQuery(o.order_code) === targetCode))
+                    || getLocalStoredOrders().some(o => o && normalizeOrderCodeQuery(o.order_code) === targetCode);
+                if (!stillExists) {
+                    clearActiveTrackedOrderUi();
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Data Order Tidak Tersedia',
+                        text: `Pesanan ${targetCode} telah dihapus dari sistem dan tidak dapat dicetak.`
+                    });
+                    return;
+                }
+            }
+
             const htmlContent = generatePrintableReceiptHtml(activeTrackedOrder, mode);
             executePrint(htmlContent);
         }
 
         function printAdminOrder(orderCodeOrId, mode = 'a4') {
-            let foundOrder = globalOrders.find(o => String(o.id) === String(orderCodeOrId) || o.order_code === orderCodeOrId);
+            let foundOrder = globalOrders.find(o => String(o.id) === String(orderCodeOrId) || normalizeOrderCodeQuery(o.order_code) === normalizeOrderCodeQuery(orderCodeOrId));
             
-            if (!foundOrder) {
-                Swal.fire({ icon: 'error', title: 'Error', text: 'Data order tidak ditemukan.' });
+            if (!foundOrder || isOrderMarkedDeleted(foundOrder.order_code, foundOrder.id)) {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Data order tidak ditemukan atau sudah dihapus.' });
                 return;
             }
             const htmlContent = generatePrintableReceiptHtml(foundOrder, mode);
@@ -8239,6 +8514,11 @@
                 renderAdminCategories();
                 populateAiAdminFields();
                 loadAdminOrders();
+                if (!window.__dbHasShopSettingsRow && localStorage.getItem('serprima_shop_settings')) {
+                    persistShopSettingsToDb('Sync Admin settings').then(r => {
+                        if (r && r.ok) window.__dbHasShopSettingsRow = true;
+                    }).catch(() => {});
+                }
                 try {
                     const savedTab = localStorage.getItem('serprima_admin_active_tab');
                     if (savedTab) switchAdminTab(savedTab);
@@ -9407,25 +9687,30 @@
             if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Mengambil data pesanan...</td></tr>';
 
             let orders = [];
+            let dbOrdersLoaded = false;
 
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { data } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
-                    if (data && data.length > 0) orders = data;
+                    const { data, error } = await supabaseClient.from('orders').select('*').order('created_at', { ascending: false });
+                    if (!error && Array.isArray(data)) {
+                        orders = data;
+                        dbOrdersLoaded = true;
+                    }
                 } catch(e) { console.warn("Admin orders fetch error:", e); }
             }
 
             const localOrders = getLocalStoredOrders();
-            const seenCodes = new Set(orders.map(o => o.order_code));
+            const seenCodes = new Set(orders.map(o => normalizeOrderCodeQuery(o.order_code)));
             localOrders.forEach(lo => {
-                if (lo && lo.order_code && !seenCodes.has(lo.order_code)) {
+                const normCode = normalizeOrderCodeQuery(lo && lo.order_code);
+                if (lo && normCode && !seenCodes.has(normCode) && !isOrderMarkedDeleted(normCode, lo.id)) {
                     orders.push(lo);
-                    seenCodes.add(lo.order_code);
+                    seenCodes.add(normCode);
                 }
             });
 
-            if (orders.length === 0 && globalOrders.length > 0) {
-                orders = globalOrders;
+            if (!dbOrdersLoaded && orders.length === 0 && globalOrders.length > 0) {
+                orders = globalOrders.filter(o => o && !isOrderMarkedDeleted(o.order_code, o.id));
             }
 
             orders.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
@@ -9643,18 +9928,48 @@
 
             if (!confirmDelete.isConfirmed) return;
 
+            const lookupStr = String(orderId ?? '').trim();
+            const normLookupCode = normalizeOrderCodeQuery(lookupStr);
+            const targetOrder = (Array.isArray(globalOrders) ? globalOrders : []).find(
+                o => o && (String(o.id ?? '') === lookupStr || normalizeOrderCodeQuery(o.order_code) === normLookupCode)
+            ) || getLocalStoredOrders().find(
+                o => o && (String(o.id ?? '') === lookupStr || normalizeOrderCodeQuery(o.order_code) === normLookupCode)
+            );
+
+            const dbRowId = (targetOrder && targetOrder.id !== undefined && targetOrder.id !== null)
+                ? String(targetOrder.id).trim()
+                : (!lookupStr.startsWith('#') ? lookupStr : '');
+            const orderCodeToDelete = (targetOrder && targetOrder.order_code)
+                ? normalizeOrderCodeQuery(targetOrder.order_code)
+                : (lookupStr.startsWith('#') ? normLookupCode : '');
+
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    if (isValidUuid(orderId)) {
-                        const { error } = await supabaseClient.from('orders').delete().eq('id', orderId);
-                        if (error) {
-                            const { error: err2 } = await supabaseClient.from('orders').delete().eq('order_code', orderId);
-                            if (err2) throw err2;
+                    let deletedInDb = false;
+                    let lastErr = null;
+
+                    if (dbRowId && !dbRowId.startsWith('LOCAL-')) {
+                        const { data: delByIdData, error: delByIdErr } = await supabaseClient
+                            .from('orders')
+                            .delete()
+                            .eq('id', dbRowId)
+                            .select();
+                        if (!delByIdErr && Array.isArray(delByIdData) && delByIdData.length > 0) {
+                            deletedInDb = true;
+                        } else if (delByIdErr) {
+                            lastErr = delByIdErr;
                         }
-                    } else if (String(orderId).startsWith('#')) {
-                        const { error: err2 } = await supabaseClient.from('orders').delete().eq('order_code', orderId);
-                        if (err2) throw err2;
                     }
+
+                    if (!deletedInDb && orderCodeToDelete) {
+                        const { error: delByCodeErr } = await supabaseClient
+                            .from('orders')
+                            .delete()
+                            .eq('order_code', orderCodeToDelete);
+                        if (delByCodeErr) lastErr = delByCodeErr;
+                    }
+
+                    if (lastErr && !deletedInDb) throw lastErr;
                 } catch(e) { 
                     console.warn("Delete order error:", e); 
                     Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: e.message });
@@ -9662,12 +9977,10 @@
                 }
             }
 
-            globalOrders = globalOrders.filter(o => String(o.id) !== String(orderId) && o.order_code !== orderId);
-            try {
-                const kept = getLocalStoredOrders().filter(o => String(o.id) !== String(orderId) && o.order_code !== orderId);
-                localStorage.setItem('serprima_local_orders', JSON.stringify(kept));
-            } catch (e) {}
+            markOrderAsDeleted(dbRowId || orderId, orderCodeToDelete || lookupStr);
+            purgeOrderLocally(dbRowId || orderId, orderCodeToDelete || lookupStr);
             renderAdminOrdersTable();
+            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
 
             Swal.fire({ 
                 icon: 'success', 
@@ -11233,11 +11546,18 @@
             purgeExpiredUnpaidOrders();
             setInterval(purgeExpiredUnpaidOrders, 60000);
             initDarkModeAdminTrigger();
+            if (window.__earlyShopSettingsData && typeof window.__earlyShopSettingsData === 'object') {
+                const earlyNorm = normalizeShopSettingsPayload(window.__earlyShopSettingsData);
+                shopSettings = { ...shopSettings, ...earlyNorm };
+            }
             applyThemeColor(shopSettings.themeColor);
             updateFaviconLogo(shopSettings.brandLogoUrl);
             
             // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat
-            await loadShopSettingsFromDB(); 
+            const hasDbSettings = await loadShopSettingsFromDB();
+            if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
+                persistShopSettingsToDb('Auto-sync Admin settings').catch(() => {});
+            } 
             
             await preloadCategoryTranslations(currentLang);
             await loadProducts();
