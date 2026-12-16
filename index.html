@@ -719,8 +719,8 @@
                     <span data-i18n="total_order">Total Pedidu:</span>
                     <span id="cart-total-price" class="text-serprima text-xl">$ 0.00</span>
                 </div>
-                <div id="cart-checkout-actions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button id="btn-checkout-wa" onclick="submitOrderWA()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+                <div id="cart-checkout-actions-grid" class="grid grid-cols-1 gap-2">
+                    <button id="btn-checkout-wa" onclick="submitOrderWA()" class="hidden w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span data-i18n="btn_checkout">Korsia via WhatsApp (Direct Checkout)</span>
                     </button>
@@ -2223,19 +2223,22 @@
 
         function syncCheckoutActionButtons(mode, methodName) {
             const gridEl = document.getElementById('cart-checkout-actions-grid');
+            const waBtn = document.getElementById('btn-checkout-wa');
             const directBtn = document.getElementById('btn-checkout-qris-direct');
             const directIcon = document.getElementById('btn-checkout-direct-icon');
             const directLabel = document.getElementById('btn-checkout-direct-label');
             if (!directBtn || !gridEl) return;
 
+            gridEl.className = 'grid grid-cols-1 gap-2';
+
             if (mode === 'cod') {
+                if (waBtn) waBtn.classList.remove('hidden');
                 directBtn.classList.add('hidden');
-                gridEl.className = 'grid grid-cols-1 gap-2';
                 return;
             }
 
+            if (waBtn) waBtn.classList.add('hidden');
             directBtn.classList.remove('hidden');
-            gridEl.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
 
             const labelBody = formatCleanPaymentButtonLabel(methodName);
             if (mode === 'bank') {
