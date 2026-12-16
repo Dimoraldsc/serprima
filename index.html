@@ -781,12 +781,22 @@
                     </div>
 
                     <!-- Right: Info Pesanan & Batas Waktu 48 Jam -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-extrabold text-slate-900">Info Pesanan &amp; Status Pembayaran</span>
                             <span id="direct-qris-order-count-pill" class="bg-indigo-50 text-indigo-700 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Item</span>
                         </div>
-                        <p id="direct-qris-info-summary" class="text-[11px] text-slate-500">Lengkapi pembayaran QRIS sesuai total tagihan di bawah untuk memproses pesanan Anda.</p>
+                        <!-- AUTO ORDER CODE #SERP BOX -->
+                        <div id="direct-qris-order-code-box" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="text-[9px] font-extrabold text-indigo-700 uppercase tracking-wider">KODE ORDER ANDA (SALIN &amp; CATAT UNTUK LACAK PRODUK)</div>
+                                <div id="direct-qris-generated-code" class="font-black text-base text-indigo-900 tracking-wide select-all">#SERP-0000</div>
+                            </div>
+                            <button type="button" onclick="copyTextField('direct-qris-generated-code')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer shrink-0 flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i> <span>Salin</span>
+                            </button>
+                        </div>
+                        <p id="direct-qris-info-summary" class="text-[11px] text-slate-500">Salin Kode Order di atas, lalu scan QRIS sesuai nominal untuk menyelesaikan pembayaran.</p>
                         <div class="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5">
                             <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wide">BATAS WAKTU PEMBAYARAN (48 JAM)</div>
                             <div id="direct-qris-countdown" class="text-xs font-extrabold text-amber-700 mt-0.5">48:00:00 tersisa setelah checkout dibuka</div>
@@ -893,7 +903,7 @@
                         <button type="button" onclick="switchToCartFromQris()" class="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">
                             &larr; Kembali ke Keranjang
                         </button>
-                        <p class="text-[10px] text-slate-400 leading-tight">*Nomor order (#SERP-...) dibuat otomatis setelah verifikasi dan dapat dilacak di menu Lacak Produk.</p>
+                        <p class="text-[10px] text-slate-400 leading-tight">*Salin &amp; catat Kode Order <b>#SERP</b> di atas agar Anda bisa melacak status pesanan kapan saja di menu <b>Lacak Produk</b>.</p>
                     </div>
                 </div>
             </div>
@@ -5652,6 +5662,19 @@
 
         let directQrisCountdownInterval = null;
         let currentDirectQrisJalur = 'auto';
+        let pendingDirectQrisOrderCode = null;
+
+        function generateUniqueSerpOrderCode() {
+            const existing = new Set([
+                ...(Array.isArray(globalOrders) ? globalOrders.map(o => o.order_code) : []),
+                ...getLocalStoredOrders().map(o => o.order_code)
+            ]);
+            for (let attempt = 0; attempt < 25; attempt++) {
+                const candidate = `#SERP-${Math.floor(1000 + Math.random() * 9000)}`;
+                if (!existing.has(candidate)) return candidate;
+            }
+            return `#SERP-${String(Date.now()).slice(-4)}`;
+        }
 
         function openDirectQrisModal() {
             const t = translations[currentLang] || translations['tl'];
@@ -5664,6 +5687,10 @@
                 selectQuickPaymentMode('qris');
             }
 
+            if (!pendingDirectQrisOrderCode) {
+                pendingDirectQrisOrderCode = generateUniqueSerpOrderCode();
+            }
+
             const totalFormatted = getCheckoutTotalFormatted();
             const totalCompact = totalFormatted.replace('$ ', '$');
             const totalQty = cart.reduce((acc, it) => acc + Number(it.qty || 1), 0);
@@ -5673,6 +5700,12 @@
 
             const countPill = document.getElementById('direct-qris-order-count-pill');
             if (countPill) countPill.innerText = `${totalQty} Item • ${totalCompact}`;
+
+            const genCodeEl = document.getElementById('direct-qris-generated-code');
+            if (genCodeEl) genCodeEl.innerText = pendingDirectQrisOrderCode;
+
+            const lookupInput = document.getElementById('direct-qris-lookup-input');
+            if (lookupInput) lookupInput.placeholder = `${pendingDirectQrisOrderCode} (Kode order Anda)`;
 
             const paySelect = document.getElementById('checkout-payment-method');
             const selectedOpt = paySelect ? paySelect.options[paySelect.selectedIndex] : null;
@@ -5696,13 +5729,13 @@
             const nominalTextEl = document.getElementById('direct-qris-nominal-text');
             const nominalInputEl = document.getElementById('direct-qris-nominal-input');
             if (benefTotalEl) benefTotalEl.innerText = totalCompact;
-            if (footerPillEl) footerPillEl.innerText = `${bankVal} • ${phoneVal} • ${totalCompact}`;
+            if (footerPillEl) footerPillEl.innerText = `${pendingDirectQrisOrderCode} • ${bankVal} • ${totalCompact}`;
             if (nominalTextEl) nominalTextEl.innerText = totalCompact;
             if (nominalInputEl) nominalInputEl.value = totalCompact;
 
             const qrImg = document.getElementById('direct-qris-img');
             if (qrImg) {
-                const qrPayload = `QRIS|${bankVal}|${phoneVal}|${ibanVal}|${ownerVal}|${totalCompact}`;
+                const qrPayload = `QRIS|${pendingDirectQrisOrderCode}|${bankVal}|${phoneVal}|${ibanVal}|${ownerVal}|${totalCompact}`;
                 const fallbackDataUrl = buildFallbackQrDataUrl(qrPayload);
                 const hasCustomQr = customQr && customQr.trim() !== '' && customQr !== 'QRIS_MOSAN_DEFAULT' && !customQr.includes('placehold.co');
                 qrImg.onerror = function() {
@@ -5720,6 +5753,28 @@
             const modalAddrIn = document.getElementById('direct-qris-buyer-address');
             if (modalNameIn) modalNameIn.value = cartName;
             if (modalAddrIn) modalAddrIn.value = cartAddr;
+
+            // Simpan draft order lokal agar Kode #SERP langsung bisa dilacak di Lacak Produk
+            let draftTotal = 0;
+            cart.forEach(item => { draftTotal += (Number(item.price || 0) * Number(item.qty || 1)); });
+            const draftOrder = {
+                id: Date.now(),
+                order_code: pendingDirectQrisOrderCode,
+                buyer_name: cartName.trim() || 'Pelanggan QRIS',
+                buyer_address: cartAddr.trim() || '-',
+                gps_location: document.getElementById('buyer-gps-url')?.value || '',
+                buyer_lat: parseFloat(document.getElementById('buyer-lat')?.value) || -8.556856,
+                buyer_lng: parseFloat(document.getElementById('buyer-lng')?.value) || 125.560314,
+                payment_method: selectedOpt ? selectedOpt.value : 'QRIS / TuQR - Mosan Wallet',
+                expedition: document.getElementById('checkout-expedition')?.value || 'Reguler (3-4 Jam)',
+                items: cart.map(it => ({ ...it })),
+                total_price: draftTotal,
+                order_currency: currentCurrency,
+                status: 'Menunggu Pembayaran QRIS',
+                created_at: new Date().toISOString()
+            };
+            saveOrderToLocalStore(draftOrder);
+            globalOrders = [draftOrder, ...globalOrders.filter(o => o.order_code !== draftOrder.order_code)];
 
             switchDirectQrisJalur('auto');
             startDirectQrisCountdown();
@@ -5907,8 +5962,7 @@
             const paymentMethod = document.getElementById('checkout-payment-method')?.value || '📱 QRIS / TuQR - Mosan Wallet (+67075536720)';
             const expedition = document.getElementById('checkout-expedition')?.value || 'Reguler (3-4 Jam)';
 
-            const randomCode = Math.floor(1000 + Math.random() * 9000);
-            const orderCode = `#SERP-${randomCode}`;
+            const orderCode = pendingDirectQrisOrderCode || generateUniqueSerpOrderCode();
 
             let totalAmount = 0;
             cart.forEach(item => { totalAmount += (item.price * item.qty); });
@@ -5960,6 +6014,7 @@
             const waUrl = `https://api.whatsapp.com/send?phone=67074026697&text=${encodeURIComponent(waText)}`;
 
             cart = [];
+            pendingDirectQrisOrderCode = null;
             if (document.getElementById('direct-qris-ref')) document.getElementById('direct-qris-ref').value = '';
             if (proofInput) proofInput.value = '';
             const wrap = document.getElementById('direct-qris-proof-preview-wrap');
@@ -6043,8 +6098,7 @@
                 }
             }
 
-            const randomCode = Math.floor(1000 + Math.random() * 9000);
-            const orderCode = `#SERP-${randomCode}`;
+            const orderCode = pendingDirectQrisOrderCode || generateUniqueSerpOrderCode();
 
             let totalAmount = 0;
             cart.forEach(item => { totalAmount += (item.price * item.qty); });
@@ -6299,6 +6353,12 @@
                 if (confirmBanner && confirmText) {
                     confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
                     confirmText.innerText = "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.";
+                }
+            } else if (status === 'Menunggu Pembayaran QRIS') {
+                badge.className = "bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1.5";
+                    confirmText.innerText = "⏳ Kode order tercatat. Menunggu pembayaran & verifikasi QRIS Anda.";
                 }
             } else if (status === 'Menunggu Konfirmasi') {
                 badge.className = "bg-amber-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
