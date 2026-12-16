@@ -2530,6 +2530,15 @@
                                     <button type="button" onclick="setAdminThemeColorPreset('#1e293b')" class="w-7 h-7 rounded-full bg-[#1e293b] border-2 border-white shadow hover:scale-110 transition cursor-pointer" title="Dark Slate"></button>
                                 </div>
                             </div>
+                            <div class="pt-2.5 border-t border-gray-200 mt-2">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="font-bold text-gray-800 text-[11px] flex items-center gap-1.5">
+                                        <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                                        <span>Tema E-Commerce Lengkap (1-Klik Atur Semua Warna Sistem):</span>
+                                    </span>
+                                </div>
+                                <div id="admin-social-ecommerce-presets" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                            </div>
                         </div>
 
                         <!-- Logo Options -->
@@ -2633,7 +2642,21 @@
                         </button>
                     </div>
 
-                    <!-- Zone Selector Grid (12 Zones) -->
+                    <!-- Instant 1-Click Full E-Commerce Theme Presets -->
+                    <div class="bg-gradient-to-r from-indigo-50/70 via-white to-amber-50/60 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bolt text-amber-500"></i>
+                                    <span data-i18n="admin_app_presets_title">Tema Instan E-Commerce Populer (1-Klik Terapkan Semua Bagian)</span>
+                                </label>
+                                <p class="text-[10px] text-slate-500" data-i18n="admin_app_presets_sub">Pilih salah satu tema seperti Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, atau Luxury agar semua warna serasi otomatis tanpa atur satu-satu.</p>
+                            </div>
+                        </div>
+                        <div id="admin-ecommerce-presets-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                    </div>
+
+                    <!-- Zone Selector Grid (14 Zones) -->
                     <div>
                         <label class="block text-xs font-bold text-gray-700 mb-2" data-i18n="admin_app_select_zone">1. Pilih Bagian Sistem yang Ingin Dikustomisasi:</label>
                         <div id="admin-bg-zone-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"></div>
@@ -3541,6 +3564,7 @@
             footerBrandTitle: 'Serprima Unipessoal, Lda - Solusaun E-Komersiu Modernu no Flexibilidade',
             brandLogoUrl: 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png',
             themeColor: '#e53e3e',
+            activeThemePreset: 'serprima_default',
             customBackgrounds: {},
             imageCompression: 'medium',
             copyrightText: '@Serprima Online Shop',
@@ -4333,6 +4357,8 @@
                 admin_app_mode_img: "Foto Ida",
                 admin_app_mode_slide: "Slide Foto",
                 admin_app_save_btn: "Rai Tampilan & Background ba Database",
+                admin_app_presets_title: "Tema E-Commerce Populár (Klik 1x Muda Sistema Hotu)",
+                admin_app_presets_sub: "Hili tema hanesan Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, ka Luxury atu kór hotu sai furak kedas.",
                 admin_orders_title: "Lista Pedidu & Relatóriu Vendas",
                 admin_btn_print_report: "Imprime Relatóriu",
                 admin_filter_label: "Filtru:",
@@ -4726,6 +4752,8 @@
                 admin_app_mode_img: "Foto Satuan",
                 admin_app_mode_slide: "Slide Foto",
                 admin_app_save_btn: "Simpan Tampilan & Background ke Database",
+                admin_app_presets_title: "Tema Instan E-Commerce Populer (1-Klik Terapkan Semua Bagian)",
+                admin_app_presets_sub: "Pilih salah satu tema seperti Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, atau Luxury agar semua warna serasi otomatis tanpa atur satu-satu.",
                 admin_orders_title: "Daftar Pesanan Masuk & Laporan Jualan",
                 admin_btn_print_report: "Cetak Laporan",
                 admin_filter_label: "Filter:",
@@ -5119,6 +5147,8 @@
                 admin_app_mode_img: "Single Photo",
                 admin_app_mode_slide: "Photo Slideshow",
                 admin_app_save_btn: "Save Appearance & Background to Database",
+                admin_app_presets_title: "Popular E-Commerce Themes (1-Click Full System Styling)",
+                admin_app_presets_sub: "Pick a complete marketplace theme like Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon, or Luxury to style every section instantly.",
                 admin_orders_title: "Incoming Orders & Sales Report",
                 admin_btn_print_report: "Print Report",
                 admin_filter_label: "Filter:",
@@ -5512,6 +5542,8 @@
                 admin_app_mode_img: "Foto Única",
                 admin_app_mode_slide: "Slide de Fotos",
                 admin_app_save_btn: "Guardar Aspeto & Fundo na Base de Dados",
+                admin_app_presets_title: "Temas Populares de E-Commerce (1 Clique em Todo o Sistema)",
+                admin_app_presets_sub: "Escolha um tema completo como Shopee, Lazada, Alibaba, Tokopedia, TikTok Shop, Amazon ou Luxury para combinar todas as cores automaticamente.",
                 admin_orders_title: "Pedidos Recebidos e Relatório de Vendas",
                 admin_btn_print_report: "Imprimir Relatório",
                 admin_filter_label: "Filtro:",
@@ -10349,6 +10381,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 renderAdminPaymentMethods();
                 renderAdminExpeditions();
                 renderAdminCategories();
+                if (typeof renderEcommerceThemePresetCards === 'function') renderEcommerceThemePresetCards();
                 populateAiAdminFields();
                 if (document.getElementById('admin-brand-logo-url')) {
                     document.getElementById('admin-brand-logo-url').value = shopSettings.brandLogoUrl || '';
@@ -10403,6 +10436,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 renderAdminPaymentMethods();
                 renderAdminExpeditions();
                 renderAdminCategories();
+                if (typeof renderEcommerceThemePresetCards === 'function') renderEcommerceThemePresetCards();
                 populateAiAdminFields();
                 loadAdminOrders();
                 if (!window.__dbHasShopSettingsRow && localStorage.getItem('serprima_shop_settings')) {
@@ -11594,6 +11628,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             });
             if (tabName === 'appearance' && typeof renderAdminAppearanceEditor === 'function') {
                 renderAdminAppearanceEditor();
+            }
+            if (tabName === 'social' && typeof renderEcommerceThemePresetCards === 'function') {
+                renderEcommerceThemePresetCards();
             }
             if (tabName === 'monitoring' && typeof loadAdminMonitoringAnalytics === 'function') {
                 loadAdminMonitoringAnalytics();
@@ -13619,7 +13656,273 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
+        const ECOMMERCE_THEME_PRESETS = [
+            {
+                key: 'serprima_default',
+                name: 'Serprima Default',
+                tag: 'Forest & Cream',
+                previewGrad: 'linear-gradient(135deg, #12372A, #e53e3e)',
+                themeColor: '#e53e3e',
+                zones: {}
+            },
+            {
+                key: 'shopee',
+                name: 'Shopee Style',
+                tag: 'Flame Orange',
+                previewGrad: 'linear-gradient(135deg, #EE4D2D, #FF7337)',
+                themeColor: '#EE4D2D',
+                spec: {
+                    header: ['#EE4D2D', '#FF7337', 'light', true],
+                    storefrontBg: ['#FFFBF8', '#FFF3ED', 'dark', false],
+                    heroBanner: ['#EE4D2D', '#FF844B', 'light', true],
+                    productCard: ['#FFFFFF', '#FFF8F5', 'dark', false],
+                    productModal: ['#FFFFFF', '#FFF6F2', 'dark', false],
+                    footer: ['#222222', '#3F1D14', 'light', false],
+                    aiLauncher: ['#EE4D2D', '#FF7337', 'light', true],
+                    trackingModal: ['#EE4D2D', '#FB923C', 'light', false],
+                    cartModal: ['#EE4D2D', '#FF7337', 'light', false],
+                    qrisModal: ['#EE4D2D', '#C2410C', 'light', true],
+                    splash: ['#EE4D2D', '#FF7337', 'light', true],
+                    adminLogin: ['#C2410C', '#7C2D12', 'light', true],
+                    adminSidebar: ['#9A3412', '#EA580C', 'light', false],
+                    adminMain: ['#FFF9F6', '#FFF2EB', 'dark', false]
+                }
+            },
+            {
+                key: 'lazada',
+                name: 'Lazada Style',
+                tag: 'Cobalt & Pink',
+                previewGrad: 'linear-gradient(135deg, #0F146D, #EC4899)',
+                themeColor: '#F31260',
+                spec: {
+                    header: ['#0F146D', '#1E299E', 'light', true],
+                    storefrontBg: ['#F4F6FC', '#EEF2FF', 'dark', false],
+                    heroBanner: ['#0F146D', '#DB2777', 'light', true],
+                    productCard: ['#FFFFFF', '#F5F7FF', 'dark', false],
+                    productModal: ['#FFFFFF', '#EEF2FF', 'dark', false],
+                    footer: ['#0B0E4F', '#1E1B4B', 'light', false],
+                    aiLauncher: ['#0F146D', '#DB2777', 'light', true],
+                    trackingModal: ['#0F146D', '#4F46E5', 'light', false],
+                    cartModal: ['#0F146D', '#EC4899', 'light', false],
+                    qrisModal: ['#0F146D', '#DB2777', 'light', true],
+                    splash: ['#0F146D', '#7C3AED', 'light', true],
+                    adminLogin: ['#0B0E4F', '#701A75', 'light', true],
+                    adminSidebar: ['#0B0E4F', '#1E1B4B', 'light', false],
+                    adminMain: ['#F4F7FC', '#EEF2FF', 'dark', false]
+                }
+            },
+            {
+                key: 'alibaba',
+                name: 'Alibaba Style',
+                tag: 'Trade Amber & Slate',
+                previewGrad: 'linear-gradient(135deg, #FF6A00, #1E293B)',
+                themeColor: '#FF6A00',
+                spec: {
+                    header: ['#FF6A00', '#FF8533', 'light', true],
+                    storefrontBg: ['#F7F8FA', '#FFF7ED', 'dark', false],
+                    heroBanner: ['#FFF7ED', '#FFEDD5', 'dark', false],
+                    productCard: ['#FFFFFF', '#FFFBF5', 'dark', false],
+                    productModal: ['#FFFFFF', '#FFF7ED', 'dark', false],
+                    footer: ['#1F2937', '#111827', 'light', false],
+                    aiLauncher: ['#FF6A00', '#EA580C', 'light', true],
+                    trackingModal: ['#FF6A00', '#F97316', 'light', false],
+                    cartModal: ['#FF6A00', '#EA580C', 'light', false],
+                    qrisModal: ['#FF6A00', '#1E293B', 'light', true],
+                    splash: ['#FF6A00', '#EA580C', 'light', true],
+                    adminLogin: ['#1E293B', '#9A3412', 'light', true],
+                    adminSidebar: ['#1E293B', '#0F172A', 'light', false],
+                    adminMain: ['#F8FAFC', '#FFF7ED', 'dark', false]
+                }
+            },
+            {
+                key: 'tokopedia',
+                name: 'Tokopedia Style',
+                tag: 'Emerald Fresh',
+                previewGrad: 'linear-gradient(135deg, #03AC0E, #00AA5B)',
+                themeColor: '#03AC0E',
+                spec: {
+                    header: ['#03AC0E', '#00AA5B', 'light', true],
+                    storefrontBg: ['#F4FBF6', '#ECFDF5', 'dark', false],
+                    heroBanner: ['#DCFCE7', '#A7F3D0', 'dark', true],
+                    productCard: ['#FFFFFF', '#F0FDF4', 'dark', false],
+                    productModal: ['#FFFFFF', '#ECFDF5', 'dark', false],
+                    footer: ['#064E3B', '#022C22', 'light', false],
+                    aiLauncher: ['#03AC0E', '#059669', 'light', true],
+                    trackingModal: ['#03AC0E', '#10B981', 'light', false],
+                    cartModal: ['#03AC0E', '#059669', 'light', false],
+                    qrisModal: ['#03AC0E', '#047857', 'light', true],
+                    splash: ['#03AC0E', '#047857', 'light', true],
+                    adminLogin: ['#064E3B', '#03AC0E', 'light', true],
+                    adminSidebar: ['#064E3B', '#065F46', 'light', false],
+                    adminMain: ['#F4FBF6', '#ECFDF5', 'dark', false]
+                }
+            },
+            {
+                key: 'tiktok',
+                name: 'TikTok Shop',
+                tag: 'Cyber Dark & Neon',
+                previewGrad: 'linear-gradient(135deg, #111827, #FE2C55, #25F4EE)',
+                themeColor: '#FE2C55',
+                spec: {
+                    header: ['#09090B', '#18181B', 'light', false],
+                    storefrontBg: ['#111827', '#09090B', 'light', false],
+                    heroBanner: ['#0F172A', '#FE2C55', 'light', true],
+                    productCard: ['#1E293B', '#111827', 'light', false],
+                    productModal: ['#1E293B', '#0F172A', 'light', false],
+                    footer: ['#09090B', '#18181B', 'light', false],
+                    aiLauncher: ['#FE2C55', '#0EA5E9', 'light', true],
+                    trackingModal: ['#18181B', '#FE2C55', 'light', false],
+                    cartModal: ['#18181B', '#E11D48', 'light', false],
+                    qrisModal: ['#0F172A', '#FE2C55', 'light', true],
+                    splash: ['#09090B', '#FE2C55', 'light', true],
+                    adminLogin: ['#09090B', '#BE123C', 'light', true],
+                    adminSidebar: ['#09090B', '#18181B', 'light', false],
+                    adminMain: ['#0F172A', '#1E293B', 'light', false]
+                }
+            },
+            {
+                key: 'amazon',
+                name: 'Amazon Style',
+                tag: 'Ink Navy & Amber',
+                previewGrad: 'linear-gradient(135deg, #131921, #FF9900)',
+                themeColor: '#FF9900',
+                spec: {
+                    header: ['#131921', '#232F3E', 'light', false],
+                    storefrontBg: ['#EAEDED', '#F3F4F6', 'dark', false],
+                    heroBanner: ['#232F3E', '#37475A', 'light', true],
+                    productCard: ['#FFFFFF', '#F8FAFC', 'dark', false],
+                    productModal: ['#FFFFFF', '#F3F4F6', 'dark', false],
+                    footer: ['#131921', '#232F3E', 'light', false],
+                    aiLauncher: ['#232F3E', '#37475A', 'light', false],
+                    trackingModal: ['#232F3E', '#131921', 'light', false],
+                    cartModal: ['#232F3E', '#37475A', 'light', false],
+                    qrisModal: ['#131921', '#B45309', 'light', true],
+                    splash: ['#131921', '#232F3E', 'light', true],
+                    adminLogin: ['#131921', '#232F3E', 'light', true],
+                    adminSidebar: ['#131921', '#232F3E', 'light', false],
+                    adminMain: ['#F3F4F6', '#EAEDED', 'dark', false]
+                }
+            },
+            {
+                key: 'luxury',
+                name: 'Luxury Boutique',
+                tag: 'Obsidian & Gold',
+                previewGrad: 'linear-gradient(135deg, #1C1917, #D97706)',
+                themeColor: '#D97706',
+                spec: {
+                    header: ['#1C1917', '#292524', 'light', true],
+                    storefrontBg: ['#FAF7F2', '#F5EFE6', 'dark', false],
+                    heroBanner: ['#1C1917', '#78350F', 'light', true],
+                    productCard: ['#FFFFFF', '#FFFBEB', 'dark', false],
+                    productModal: ['#FFFFFF', '#FEF3C7', 'dark', false],
+                    footer: ['#0C0A09', '#1C1917', 'light', false],
+                    aiLauncher: ['#1C1917', '#B45309', 'light', true],
+                    trackingModal: ['#1C1917', '#92400E', 'light', false],
+                    cartModal: ['#1C1917', '#78350F', 'light', false],
+                    qrisModal: ['#1C1917', '#B45309', 'light', true],
+                    splash: ['#1C1917', '#78350F', 'light', true],
+                    adminLogin: ['#0C0A09', '#78350F', 'light', true],
+                    adminSidebar: ['#1C1917', '#292524', 'light', false],
+                    adminMain: ['#FAF7F2', '#FEF3C7', 'dark', false]
+                }
+            }
+        ];
+
+        function buildEcommercePresetZoneMap(preset) {
+            if (!preset || !preset.spec) return {};
+            const out = {};
+            Object.entries(preset.spec).forEach(([zoneKey, tuple]) => {
+                const [c1, c2, textMode, animated] = tuple;
+                out[zoneKey] = {
+                    mode: 'gradient',
+                    solidColor: c1,
+                    gradColor1: c1,
+                    gradColor2: c2,
+                    gradColor3: c1,
+                    gradUse3: false,
+                    gradDirection: '135deg',
+                    gradientAnimated: Boolean(animated),
+                    gradientSpeedSec: 6,
+                    overlayOpacity: 0,
+                    textMode: textMode || 'auto',
+                    customTextColor: textMode === 'light' ? '#ffffff' : '#0f172a',
+                    fontFamily: 'default',
+                    fontSizePct: 100,
+                    fontWeightMode: 'default',
+                    imageUrl: '',
+                    slideImages: []
+                };
+            });
+            return out;
+        }
+
+        function renderEcommerceThemePresetCards() {
+            const activeKey = shopSettings.activeThemePreset || 'serprima_default';
+            const containers = ['admin-ecommerce-presets-grid', 'admin-social-ecommerce-presets'];
+            const cardsHtml = ECOMMERCE_THEME_PRESETS.map(p => {
+                const isActive = p.key === activeKey;
+                return `
+                    <button type="button" onclick="applyEcommerceThemePreset('${p.key}')"
+                        class="text-left rounded-xl p-2 border transition cursor-pointer flex items-center gap-2 ${isActive ? 'border-2 border-indigo-600 bg-indigo-50/80 shadow-sm' : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50'}">
+                        <span class="w-8 h-8 rounded-lg shrink-0 border border-black/10 shadow-inner" style="background: ${p.previewGrad};"></span>
+                        <div class="min-w-0 flex-1">
+                            <div class="font-extrabold text-[11px] text-slate-900 truncate flex items-center gap-1">
+                                <span>${p.name}</span>
+                                ${isActive ? '<i class="fa-solid fa-circle-check text-indigo-600 text-[10px]"></i>' : ''}
+                            </div>
+                            <div class="text-[9px] text-slate-500 font-semibold truncate">${p.tag}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            containers.forEach(cid => {
+                const el = document.getElementById(cid);
+                if (el) el.innerHTML = cardsHtml;
+            });
+        }
+
+        async function applyEcommerceThemePreset(presetKey) {
+            const preset = ECOMMERCE_THEME_PRESETS.find(p => p.key === presetKey);
+            if (!preset) return;
+
+            shopSettings.activeThemePreset = preset.key;
+            shopSettings.themeColor = preset.themeColor || '#e53e3e';
+            shopSettings.customBackgrounds = buildEcommercePresetZoneMap(preset);
+
+            const colorInp = document.getElementById('admin-theme-color-input');
+            const colorHex = document.getElementById('admin-theme-color-hex');
+            if (colorInp) colorInp.value = shopSettings.themeColor;
+            if (colorHex) colorHex.innerText = shopSettings.themeColor.toUpperCase();
+
+            if (typeof applyThemeColor === 'function') applyThemeColor(shopSettings.themeColor);
+            if (typeof applyBrandSettings === 'function') applyBrandSettings();
+            if (typeof window.__applyCustomBackgroundZones === 'function') {
+                window.__applyCustomBackgroundZones(shopSettings.customBackgrounds);
+            }
+
+            renderEcommerceThemePresetCards();
+            renderAdminAppearanceEditor();
+
+            // Simpan lokal langsung & sinkronkan ke database secara otomatis agar tidak hilang
+            const syncRes = await persistShopSettingsToDb(`Tema ${preset.name}`, { silent: true });
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: syncRes && syncRes.ok ? 'success' : 'info',
+                    title: `${preset.name} Diterapkan!`,
+                    text: syncRes && syncRes.ok
+                        ? 'Semua warna tema e-commerce telah diterapkan & tersimpan ke database.'
+                        : 'Tema aktif secara live! Klik Simpan bila perlu sinkron ulang ke database.',
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 2600,
+                    showConfirmButton: false
+                });
+            }
+        }
+
         function renderAdminAppearanceEditor() {
+            renderEcommerceThemePresetCards();
             const zones = Array.isArray(window.__CUSTOM_BG_ZONES) ? window.__CUSTOM_BG_ZONES : [];
             const grid = document.getElementById('admin-bg-zone-grid');
             if (!grid || zones.length === 0) return;
@@ -13918,7 +14221,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function resetAllCustomBackgroundZones() {
+            shopSettings.activeThemePreset = 'serprima_default';
+            shopSettings.themeColor = '#e53e3e';
             shopSettings.customBackgrounds = {};
+            if (typeof applyThemeColor === 'function') applyThemeColor('#e53e3e');
             renderAdminAppearanceEditor();
         }
 
@@ -15037,6 +15343,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 renderAdminPaymentMethods();
                 renderAdminExpeditions();
                 renderAdminCategories();
+                if (typeof renderEcommerceThemePresetCards === 'function') renderEcommerceThemePresetCards();
                 populateAiAdminFields();
                 previewBrandLogoAdmin(shopSettings.brandLogoUrl);
 
