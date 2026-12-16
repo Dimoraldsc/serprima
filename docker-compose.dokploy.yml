@@ -38,6 +38,16 @@ services:
     restart: unless-stopped
     depends_on:
       - postgrest
+    networks:
+      - dokploy-network
+      - default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=dokploy-network"
+      - "traefik.http.routers.serprima-api.rule=Host(`api.serprima.store`)"
+      - "traefik.http.routers.serprima-api.entrypoints=websecure"
+      - "traefik.http.routers.serprima-api.tls.certresolver=letsencrypt"
+      - "traefik.http.services.serprima-api.loadbalancer.server.port=80"
     ports:
       - "8000:80"
     command:
@@ -79,3 +89,6 @@ services:
 
 volumes:
   serprima_pg_data:
+networks:
+  dokploy-network:
+    external: true
