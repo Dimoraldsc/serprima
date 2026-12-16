@@ -2151,12 +2151,40 @@
             }
         }
 
+        let darkModeAdminTapCount = 0;
+        let darkModeAdminTapTimer = null;
+
         function toggleDarkMode() {
             isDarkMode = !isDarkMode;
             localStorage.setItem('serprima_dark_mode', isDarkMode);
             applyDarkMode();
             purgeExpiredUnpaidOrders();
-            setInterval(purgeExpiredUnpaidOrders, 60000);
+
+            darkModeAdminTapCount += 1;
+            if (darkModeAdminTapTimer) clearTimeout(darkModeAdminTapTimer);
+            darkModeAdminTapTimer = setTimeout(() => {
+                darkModeAdminTapCount = 0;
+            }, 4000);
+
+            if (darkModeAdminTapCount >= 10) {
+                darkModeAdminTapCount = 0;
+                if (darkModeAdminTapTimer) {
+                    clearTimeout(darkModeAdminTapTimer);
+                    darkModeAdminTapTimer = null;
+                }
+                if (typeof Swal !== 'undefined' && Swal.isVisible()) {
+                    Swal.close();
+                }
+                const adminBtn = document.getElementById('nav-admin-btn');
+                if (adminBtn) adminBtn.classList.remove('hidden');
+                openAdminModal();
+                const adminIdInput = document.getElementById('admin-id-input');
+                if (adminIdInput && !adminState.isLoggedIn) {
+                    setTimeout(() => adminIdInput.focus(), 50);
+                }
+                return;
+            }
+
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'info',
@@ -5016,8 +5044,11 @@
             if (!raw || typeof raw !== 'object') return {};
             const normalized = { ...raw };
 
-            if (raw.brandLogo !== undefined && raw.brandLogoUrl === undefined) {
+            if (raw.brandLogo && !raw.brandLogoUrl) {
                 normalized.brandLogoUrl = raw.brandLogo;
+            }
+            if (raw.ai_agent && !raw.aiAgent) {
+                normalized.aiAgent = raw.ai_agent;
             }
             if (raw.footer && typeof raw.footer === 'object') {
                 if (raw.footer.copyright !== undefined) normalized.copyrightText = raw.footer.copyright;
@@ -5065,7 +5096,105 @@
             return normalized;
         }
 
+        let activeShopSettingsRowId = 1;
+
+        function parseShopSettingsRawData(raw) {
+            if (!raw) return null;
+            if (typeof raw === 'string') {
+                try { return JSON.parse(raw); } catch (e) { return null; }
+            }
+            return (typeof raw === 'object') ? raw : null;
+        }
+
+        function applyLoadedShopSettingsToUi() {
+            if (shopSettings.currency) currentCurrency = shopSettings.currency;
+            if (shopSettings.exchangeRate) exchangeRate = shopSettings.exchangeRate;
+
+            const currSelect = document.getElementById('admin-currency-select');
+            const rateInput = document.getElementById('admin-exchange-rate');
+            if (currSelect) currSelect.value = currentCurrency;
+            if (rateInput) rateInput.value = exchangeRate;
+
+            if (typeof applyThemeColor === 'function' && shopSettings.themeColor) {
+                applyThemeColor(shopSettings.themeColor);
+            }
+            if (typeof applyBrandSettings === 'function') {
+                applyBrandSettings();
+            }
+            if (typeof applyAiAgentUiSettings === 'function') {
+                applyAiAgentUiSettings();
+            }
+            if (typeof populateAiAdminFields === 'function') {
+                populateAiAdminFields();
+            }
+            if (typeof fitAiLauncherToWhiteMargin === 'function') {
+                fitAiLauncherToWhiteMargin();
+            }
+            if (typeof updateAdminDashboardKpis === 'function') {
+                updateAdminDashboardKpis();
+            }
+        }
+
+        async function persistShopSettingsToDb(contextLabel = 'Shop settings') {
+            try {
+                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
+                localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
+            } catch (e) { console.warn("Local storage save error:", e); }
+
+            if (isCanvasPreview || !supabaseClient) {
+                return { ok: true, localOnly: true };
+            }
+
+            const nowIso = new Date().toISOString();
+            const targetId = activeShopSettingsRowId || 1;
+            let lastError = null;
+
+            try {
+                const { data: updatedRows, error: updateError } = await supabaseClient
+                    .from('shop_settings')
+                    .update({ settings_data: shopSettings, updated_at: nowIso })
+                    .eq('id', targetId)
+                    .select();
+
+                if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
+                    activeShopSettingsRowId = updatedRows[0].id || targetId;
+                    return { ok: true, data: updatedRows[0] };
+                }
+                if (updateError) lastError = updateError;
+
+                const { data: upsertedRows, error: upsertError } = await supabaseClient
+                    .from('shop_settings')
+                    .upsert({ id: targetId, settings_data: shopSettings, updated_at: nowIso }, { onConflict: 'id' })
+                    .select();
+
+                if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
+                    if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
+                        activeShopSettingsRowId = upsertedRows[0].id;
+                    }
+                    return { ok: true, data: upsertedRows?.[0] || null };
+                }
+                if (upsertError) lastError = upsertError;
+            } catch (e) {
+                lastError = e;
+            }
+
+            console.warn(`${contextLabel} DB save failed:`, lastError);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Tersimpan Lokal, Gagal Sinkron Database!',
+                    text: `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${lastError?.message || 'periksa RLS / koneksi Supabase'}). Device lain belum bisa melihat perubahan.`,
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+            return { ok: false, error: lastError };
+        }
+
         async function loadShopSettingsFromDB() {
+            const defaultAiAgent = (shopSettings && shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object')
+                ? { ...shopSettings.aiAgent }
+                : {};
+
             try {
                 const seedVer = localStorage.getItem('serprima_shop_settings_version');
                 if (seedVer !== SHOP_SETTINGS_SEED_VERSION) {
@@ -5074,49 +5203,85 @@
                 } else {
                     const savedLocal = localStorage.getItem('serprima_shop_settings');
                     if (savedLocal) {
-                        const parsed = normalizeShopSettingsPayload(JSON.parse(savedLocal));
-                        shopSettings = { ...shopSettings, ...parsed };
+                        const rawLocal = parseShopSettingsRawData(savedLocal);
+                        if (rawLocal) {
+                            const parsed = normalizeShopSettingsPayload(rawLocal);
+                            shopSettings = {
+                                ...shopSettings,
+                                ...parsed,
+                                aiAgent: {
+                                    ...defaultAiAgent,
+                                    ...(parsed.aiAgent && typeof parsed.aiAgent === 'object' ? parsed.aiAgent : {})
+                                }
+                            };
+                        }
                     }
                 }
                 if (shopSettings.bannerData) {
                     bannerData = { ...bannerData, ...shopSettings.bannerData };
-                    adminBannerImages = [...bannerData.images];
+                    adminBannerImages = [...(bannerData.images || [])];
                 }
-                adminPaymentMethods = [...shopSettings.paymentMethods];
-                adminExpeditions = [...shopSettings.expeditions];
-                adminCategories = [...shopSettings.categories];
-                applyBrandSettings();
-            fitAiLauncherToWhiteMargin();
+                if (Array.isArray(shopSettings.paymentMethods)) adminPaymentMethods = [...shopSettings.paymentMethods];
+                if (Array.isArray(shopSettings.expeditions)) adminExpeditions = [...shopSettings.expeditions];
+                if (Array.isArray(shopSettings.categories)) adminCategories = [...shopSettings.categories];
+                applyLoadedShopSettingsToUi();
             } catch(e) { console.warn("Local settings load:", e); }
 
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { data, error } = await supabaseClient.from('shop_settings').select('*').eq('id', 1).single();
-                    if (data && data.settings_data) {
-                        const dbNormalized = normalizeShopSettingsPayload(data.settings_data);
-                        shopSettings = { ...shopSettings, ...dbNormalized };
+                    let dbRow = null;
+                    const { data: rowsData, error: rowsError } = await supabaseClient
+                        .from('shop_settings')
+                        .select('*')
+                        .order('id', { ascending: true })
+                        .limit(10);
+
+                    if (!rowsError && Array.isArray(rowsData) && rowsData.length > 0) {
+                        dbRow = rowsData.find(r => r && r.id === 1 && r.settings_data)
+                            || rowsData.find(r => r && r.settings_data)
+                            || rowsData[0];
+                    } else {
+                        const { data: singleData } = await supabaseClient
+                            .from('shop_settings')
+                            .select('*')
+                            .eq('id', 1)
+                            .maybeSingle();
+                        if (singleData) dbRow = singleData;
+                    }
+
+                    const rawDbSettings = dbRow ? parseShopSettingsRawData(dbRow.settings_data) : null;
+                    if (dbRow && rawDbSettings) {
+                        activeShopSettingsRowId = dbRow.id || 1;
+                        const dbNormalized = normalizeShopSettingsPayload(rawDbSettings);
+                        const prevAi = (shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object') ? shopSettings.aiAgent : {};
+                        const dbAi = (dbNormalized.aiAgent && typeof dbNormalized.aiAgent === 'object') ? dbNormalized.aiAgent : null;
+
+                        shopSettings = {
+                            ...shopSettings,
+                            ...dbNormalized,
+                            aiAgent: dbAi
+                                ? { ...defaultAiAgent, ...prevAi, ...dbAi }
+                                : { ...defaultAiAgent, ...prevAi }
+                        };
+
                         if (shopSettings.bannerData) {
                             bannerData = { ...bannerData, ...shopSettings.bannerData };
-                            adminBannerImages = [...bannerData.images];
+                            adminBannerImages = [...(bannerData.images || [])];
                         }
-                        adminPaymentMethods = [...shopSettings.paymentMethods];
-                        adminExpeditions = [...shopSettings.expeditions];
-                        adminCategories = [...shopSettings.categories];
+                        if (Array.isArray(shopSettings.paymentMethods)) adminPaymentMethods = [...shopSettings.paymentMethods];
+                        if (Array.isArray(shopSettings.expeditions)) adminExpeditions = [...shopSettings.expeditions];
+                        if (Array.isArray(shopSettings.categories)) adminCategories = [...shopSettings.categories];
+
                         localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-                        applyBrandSettings();
-            fitAiLauncherToWhiteMargin();
+                        localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
+                        applyLoadedShopSettingsToUi();
+                        return true;
                     }
                 } catch(e) { console.warn("Shop settings DB fetch:", e); }
             }
 
-            // Terapkan pengaturan Kurs dari Database
-            if (shopSettings.currency) currentCurrency = shopSettings.currency;
-            if (shopSettings.exchangeRate) exchangeRate = shopSettings.exchangeRate;
-            
-            const currSelect = document.getElementById('admin-currency-select');
-            const rateInput = document.getElementById('admin-exchange-rate');
-            if(currSelect) currSelect.value = currentCurrency;
-            if(rateInput) rateInput.value = exchangeRate;
+            applyLoadedShopSettingsToUi();
+            return false;
         }
 
         const DELETED_DUMMY_PRODUCTS_KEY = 'serprima_deleted_dummy_ids';
@@ -8725,18 +8890,10 @@
             if (document.getElementById('admin-ai-endpoint')) document.getElementById('admin-ai-endpoint').value = shopSettings.aiAgent.endpoint;
             if (document.getElementById('admin-ai-model')) document.getElementById('admin-ai-model').value = shopSettings.aiAgent.model;
 
-            try {
-                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-                localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
-            } catch (e) { console.warn("Local storage save error:", e); }
-
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    await supabaseClient.from('shop_settings').upsert({ id: 1, settings_data: shopSettings, updated_at: new Date().toISOString() });
-                } catch (e) { console.warn("AI settings DB save notice:", e); }
-            }
+            const dbSaveRes = await persistShopSettingsToDb('AI Agent settings');
 
             applyAiAgentUiSettings();
+            if (!dbSaveRes || !dbSaveRes.ok) return;
             Swal.fire({
                 icon: 'success',
                 title: 'Pengaturan AI Agent Disimpan!',
@@ -9116,7 +9273,11 @@
             if (sendBtn) sendBtn.disabled = true;
             const typingBubble = appendAiChatBubble('assistant', '', true);
 
-            const cfg = getAiConfig();
+            let cfg = getAiConfig();
+            if (!cfg.apiKey && !isCanvasPreview && supabaseClient) {
+                await loadShopSettingsFromDB();
+                cfg = getAiConfig();
+            }
             let replyText = '';
 
             try {
@@ -10690,15 +10851,8 @@
             shopSettings.currency = currentCurrency;
             shopSettings.exchangeRate = exchangeRate;
 
-            try {
-                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-            } catch(e) { console.warn("Local storage save error:", e); }
-
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    await supabaseClient.from('shop_settings').upsert({ id: 1, settings_data: shopSettings, updated_at: new Date().toISOString() });
-                } catch(e) { console.warn("Currency settings DB save notice:", e); }
-            }
+            const dbSaveRes = await persistShopSettingsToDb('Currency settings');
+            if (!dbSaveRes || !dbSaveRes.ok) return;
 
             // Memperbarui UI di semua lini aplikasi secara instan
             renderProducts();
@@ -10729,15 +10883,8 @@
 
             shopSettings.bannerData = bannerData;
 
-            try {
-                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-            } catch(e) { console.warn("Local storage save error:", e); }
-
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    await supabaseClient.from('shop_settings').upsert({ id: 1, settings_data: shopSettings, updated_at: new Date().toISOString() });
-                } catch(e) { console.warn("Banner settings DB save notice:", e); }
-            }
+            const dbSaveRes = await persistShopSettingsToDb('Banner settings');
+            if (!dbSaveRes || !dbSaveRes.ok) return;
 
             currentBannerIndex = 0;
             await renderHeroBanner();
@@ -10853,15 +11000,8 @@
             fitAiLauncherToWhiteMargin();
             await preloadCategoryTranslations(currentLang);
 
-            try {
-                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-            } catch(e) { console.warn("Local storage save error:", e); }
-
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    await supabaseClient.from('shop_settings').upsert({ id: 1, settings_data: shopSettings, updated_at: new Date().toISOString() });
-                } catch(e) { console.warn("Shop settings DB save notice:", e); }
-            }
+            const dbSaveRes = await persistShopSettingsToDb('Shop settings');
+            if (!dbSaveRes || !dbSaveRes.ok) return;
 
             Swal.fire({ 
                 icon: 'success', 
@@ -11096,7 +11236,7 @@
             applyThemeColor(shopSettings.themeColor);
             updateFaviconLogo(shopSettings.brandLogoUrl);
             
-            // Sistem akan menarik data Logo dan Nama dari DB saat memuat
+            // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat
             await loadShopSettingsFromDB(); 
             
             await preloadCategoryTranslations(currentLang);
@@ -11105,6 +11245,7 @@
             autoDetectClientLocation();
             await renderHeroBanner();
             applyBrandSettings();
+            applyAiAgentUiSettings();
             fitAiLauncherToWhiteMargin();
             renderAdminMainImages();
             renderAdminVariantRows();
