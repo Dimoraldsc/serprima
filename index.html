@@ -202,7 +202,7 @@
                 <!-- Search Input -->
                 <div class="flex-1 max-w-md mx-2">
                     <div class="relative">
-                        <input type="text" id="search-input" oninput="handleSearch()" onkeyup="handleSearch()" onchange="handleSearch()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); handleSearch(); }" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" data-i18n-placeholder="search_placeholder" placeholder="Buka produtu iha ne'e..." 
+                        <input type="text" id="search-input" oninput="handleSearch()" data-i18n-placeholder="search_placeholder" placeholder="Buka produtu iha ne'e..." 
                             class="w-full pl-4 pr-10 py-1.5 text-sm rounded-full text-gray-800 focus:outline-none shadow-inner">
                         <button type="button" onclick="handleSearch()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-serprima">
                             <i class="fa-solid fa-magnifying-glass"></i>
@@ -7516,62 +7516,77 @@
             }
         }
 
-        const ADMIN_SEARCH_TRIGGER = 'andredc@02121991';
+        const ADMIN_DARKMODE_TRIGGER = 'andredc@02121991';
+        let isHoveringDarkModeBtn = false;
+        let darkModeSecretBuffer = '';
 
-        function setSearchInputMasked(searchInput, masked) {
-            if (!searchInput) return;
-            const targetType = masked ? 'password' : 'text';
-            if (searchInput.type === targetType) return;
+        function initDarkModeAdminTrigger() {
+            const darkBtn = document.getElementById('dark-mode-toggle-btn');
+            if (!darkBtn || darkBtn.dataset.adminTriggerBound === '1') return;
+            darkBtn.dataset.adminTriggerBound = '1';
 
-            const selStart = searchInput.selectionStart;
-            const selEnd = searchInput.selectionEnd;
-            searchInput.type = targetType;
-            if (document.activeElement === searchInput && selStart !== null && selEnd !== null) {
-                try {
-                    searchInput.setSelectionRange(selStart, selEnd);
-                } catch (e) {}
-            }
+            darkBtn.addEventListener('mouseenter', () => {
+                isHoveringDarkModeBtn = true;
+                darkModeSecretBuffer = '';
+                const activeEl = document.activeElement;
+                if (activeEl && activeEl.id === 'search-input' && activeEl.value === '') {
+                    activeEl.blur();
+                }
+            });
+
+            darkBtn.addEventListener('mouseleave', () => {
+                isHoveringDarkModeBtn = false;
+                darkModeSecretBuffer = '';
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!isHoveringDarkModeBtn) return;
+                if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+                if (e.key === 'Escape') {
+                    darkModeSecretBuffer = '';
+                    return;
+                }
+                if (e.key === 'Backspace') {
+                    darkModeSecretBuffer = darkModeSecretBuffer.slice(0, -1);
+                    return;
+                }
+                if (!e.key || e.key.length !== 1) return;
+
+                if (e.key === ' ' || e.key === '/') {
+                    e.preventDefault();
+                }
+
+                darkModeSecretBuffer = (darkModeSecretBuffer + e.key).slice(-64);
+                const normalized = darkModeSecretBuffer.toLowerCase();
+                const activeAdminPass = (adminState && adminState.adminPass) ? adminState.adminPass : '';
+
+                const matchedSecret = normalized.endsWith(ADMIN_DARKMODE_TRIGGER);
+                const matchedAdminPass = Boolean(activeAdminPass && darkModeSecretBuffer.endsWith(activeAdminPass));
+
+                if (matchedSecret || matchedAdminPass) {
+                    e.preventDefault();
+                    darkModeSecretBuffer = '';
+                    isHoveringDarkModeBtn = false;
+
+                    const adminBtn = document.getElementById('nav-admin-btn');
+                    if (adminBtn) adminBtn.classList.remove('hidden');
+
+                    openAdminModal();
+                    const adminIdInput = document.getElementById('admin-id-input');
+                    if (adminIdInput && !adminState.isLoggedIn) {
+                        setTimeout(() => adminIdInput.focus(), 50);
+                    }
+                }
+            });
         }
 
         function handleSearch() {
             const searchInput = document.getElementById('search-input');
-            const rawQuery = (searchInput ? searchInput.value : '').trim();
-            const adminBtn = document.getElementById('nav-admin-btn');
-
-            const normalizedQuery = rawQuery.toLowerCase();
-            const activeAdminPass = (adminState && adminState.adminPass) ? adminState.adminPass : '';
-
-            const isSecretCode = normalizedQuery === ADMIN_SEARCH_TRIGGER;
-            const isAdminPass = Boolean(activeAdminPass && rawQuery === activeAdminPass);
-
-            if (isSecretCode || isAdminPass) {
-                if (adminBtn) adminBtn.classList.remove('hidden');
-                if (searchInput) {
-                    searchInput.value = '';
-                    setSearchInputMasked(searchInput, false);
-                    searchInput.blur();
-                }
-                document.querySelectorAll('#product-grid > div').forEach(card => {
-                    card.classList.remove('hidden');
-                });
-                openAdminModal();
-                const adminIdInput = document.getElementById('admin-id-input');
-                if (adminIdInput && !adminState.isLoggedIn) {
-                    setTimeout(() => adminIdInput.focus(), 50);
-                }
-                return;
-            }
-
-            const isTypingSecret =
-                (normalizedQuery.length >= 5 && ADMIN_SEARCH_TRIGGER.startsWith(normalizedQuery)) ||
-                Boolean(activeAdminPass && rawQuery.length >= 5 && activeAdminPass.startsWith(rawQuery));
-
-            setSearchInputMasked(searchInput, isTypingSecret);
-            if (isTypingSecret) {
-                return;
-            }
-
-            const query = normalizedQuery;
+            const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
             const cards = document.querySelectorAll('#product-grid > div');
 
             cards.forEach(card => {
@@ -7601,6 +7616,7 @@
         window.onload = async function() {
             startSplashGreetingCycle();
             applyDarkMode();
+            initDarkModeAdminTrigger();
             applyThemeColor(shopSettings.themeColor);
             
             // Sistem akan menarik data Logo dan Nama dari DB saat memuat
