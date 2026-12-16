@@ -2155,6 +2155,59 @@
                     </div>
                 </div>
 
+                <!-- ADMIN WA OTP VERIFICATION VIEW (Matching Frosted Glass Card) -->
+                <div id="admin-otp-view" class="relative z-10 w-full max-w-[390px] rounded-[24px] bg-white/[0.11] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)] px-7 sm:px-8 py-8 text-white hidden">
+                    <div class="text-center space-y-1.5 mb-5">
+                        <div class="w-12 h-12 mx-auto rounded-full bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-emerald-300 text-2xl shadow-inner mb-1">
+                            <i class="fa-brands fa-whatsapp"></i>
+                        </div>
+                        <h4 class="font-semibold text-white text-xl tracking-wide" data-i18n="admin_otp_title">Verifikasi OTP WhatsApp</h4>
+                        <p class="text-[11px] text-white/80 leading-relaxed">
+                            <span data-i18n="admin_otp_sub">Masukkan 6 digit kode OTP yang dikirim ke WhatsApp Admin:</span>
+                            <b id="admin-otp-phone-display" class="block text-emerald-300 text-xs font-extrabold tracking-wide mt-0.5">+67075536720</b>
+                        </p>
+                    </div>
+
+                    <div id="admin-otp-delivery-status" class="mb-4 rounded-2xl bg-emerald-950/45 border border-emerald-400/30 p-3 text-[11px] text-emerald-100 leading-relaxed text-center">
+                        Mengirim kode OTP ke WhatsApp +67075536720...
+                    </div>
+
+                    <div class="space-y-3.5">
+                        <a id="admin-otp-wa-send-btn" href="https://api.whatsapp.com/send?phone=67075536720" target="_blank" rel="noopener noreferrer"
+                            class="hidden w-full rounded-full bg-[#25D366] hover:bg-[#1EB956] text-white font-bold py-2.5 px-4 shadow-lg transition text-xs flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-base"></i>
+                            <span data-i18n="admin_otp_open_wa">Kirim OTP ke WA +67075536720</span>
+                        </a>
+
+                        <div>
+                            <label class="block text-[11px] font-semibold text-white/85 mb-1 text-center" data-i18n="admin_otp_input_lbl">Kode OTP (6 Digit)</label>
+                            <input type="text" id="admin-otp-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"
+                                onkeydown="handleAdminNavKey(event, 'submit-admin-otp')"
+                                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"
+                                class="w-full rounded-full bg-white/15 focus:bg-white/25 border border-white/30 focus:border-emerald-300 text-white placeholder-white/60 text-xl font-black tracking-[0.45em] text-center px-5 py-3 transition focus:outline-none">
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] text-white/75 px-2">
+                            <span id="admin-otp-timer-label">Berlaku: 05:00</span>
+                            <span id="admin-otp-attempts-label">Sisa percobaan: 5</span>
+                        </div>
+
+                        <button id="submit-admin-otp" type="button" onclick="verifyAdminOtp()" class="w-full rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold tracking-wider uppercase text-xs sm:text-sm py-3.5 shadow-[0_10px_25px_rgba(16,185,129,0.45)] transition cursor-pointer">
+                            <i class="fa-solid fa-shield-check mr-1"></i>
+                            <span data-i18n="admin_otp_verify_btn">VERIFIKASI &amp; MASUK</span>
+                        </button>
+
+                        <div class="flex items-center justify-between text-xs text-white/85 pt-1 px-1">
+                            <button id="admin-otp-resend-btn" type="button" onclick="resendAdminOtp()" class="hover:text-emerald-300 hover:underline transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" data-i18n="admin_otp_resend_btn">
+                                Kirim Ulang OTP
+                            </button>
+                            <button type="button" onclick="cancelAdminOtpStep()" class="hover:text-white hover:underline transition cursor-pointer" data-i18n="back_login_btn">
+                                Kembali ke Login
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- MASTER RESET VIEW (Matching Frosted Glass Card) -->
                 <div id="master-reset-view" class="relative z-10 w-full max-w-[390px] rounded-[24px] bg-white/[0.11] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)] px-7 sm:px-8 py-8 text-white hidden">
                     <div class="text-center space-y-1 mb-5">
@@ -2835,7 +2888,11 @@
                             <input type="text" id="admin-social-wa" value="https://wa.me/67074026697" class="w-full p-2 border rounded-lg">
                         </div>
                         <div>
-                            <label class="block font-semibold mb-1">Webhook WA Gateway Auto-Inbox (Opsional)</label>
+                            <label class="block font-semibold mb-1" data-i18n="admin_social_otp_wa_lbl">Nomor WA Verifikasi OTP Login Admin</label>
+                            <input type="text" id="admin-social-otp-wa" value="+67075536720" placeholder="+67075536720" class="w-full p-2 border rounded-lg font-bold text-emerald-700">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Webhook WA Gateway Auto-Inbox &amp; OTP (Opsional)</label>
                             <input type="text" id="admin-social-wa-webhook" placeholder="https://api.fonnte.com/send atau URL Webhook Anda" class="w-full p-2 border rounded-lg text-xs">
                         </div>
                         <div>
@@ -3853,6 +3910,7 @@
             copyrightText: '@Serprima Online Shop',
             systemCraftedText: 'Andre de Carvalho, M.T.I',
             socialWa: 'https://wa.me/+67074026697',
+            adminOtpWaPhone: '+67075536720',
             waWebhookUrl: '',
             socialFb: 'https://www.facebook.com/diariupost.tl',
             socialIg: 'https://instagram.com/Serprima',
@@ -4509,6 +4567,7 @@
             if (document.getElementById('footer-gdrive')) document.getElementById('footer-gdrive').href = shopSettings.socialGdrive || '#';
 
             if (document.getElementById('admin-social-wa')) document.getElementById('admin-social-wa').value = shopSettings.socialWa || 'https://wa.me/67074026697';
+            if (document.getElementById('admin-social-otp-wa')) document.getElementById('admin-social-otp-wa').value = shopSettings.adminOtpWaPhone || '+67075536720';
             if (document.getElementById('admin-social-wa-webhook')) document.getElementById('admin-social-wa-webhook').value = shopSettings.waWebhookUrl || '';
             if (document.getElementById('admin-social-fb')) document.getElementById('admin-social-fb').value = shopSettings.socialFb || '#';
             if (document.getElementById('admin-social-ig')) document.getElementById('admin-social-ig').value = shopSettings.socialIg || '#';
@@ -4750,6 +4809,13 @@
                 scroll_opt_parallax_desc: "Foto banner no kapa book ho kedalaman sinemátiku",
                 scroll_opt_both_title: "AOS + Parallax (Rua Hotu)",
                 scroll_opt_both_desc: "Kombinasaun animasaun mosu (AOS) + kedalaman Parallax",
+                admin_otp_title: "Verifikasaun OTP WhatsApp",
+                admin_otp_sub: "Hatama kódigu OTP 6 díjitu ne'ebé haruka ba WhatsApp Admin:",
+                admin_otp_open_wa: "Haruka Kódigu OTP ba WA +67075536720",
+                admin_otp_input_lbl: "Kódigu OTP (6 Díjitu)",
+                admin_otp_verify_btn: "VERIFIKA & TAMA ADMIN",
+                admin_otp_resend_btn: "Haruka Fali OTP",
+                admin_social_otp_wa_lbl: "Númeru WA Verifikasaun OTP Login Admin",
                 admin_orders_title: "Lista Pedidu & Relatóriu Vendas",
                 admin_btn_print_report: "Imprime Relatóriu",
                 admin_filter_label: "Filtru:",
@@ -5185,6 +5251,13 @@
                 scroll_opt_parallax_desc: "Foto banner & layer latar bergerak memberi efek kedalaman",
                 scroll_opt_both_title: "AOS + Parallax (Keduanya)",
                 scroll_opt_both_desc: "Gabungan animasi muncul saat skrol & kedalaman Parallax",
+                admin_otp_title: "Verifikasi OTP WhatsApp",
+                admin_otp_sub: "Masukkan 6 digit kode OTP yang dikirim ke WhatsApp Admin:",
+                admin_otp_open_wa: "Kirim Kode OTP ke WA +67075536720",
+                admin_otp_input_lbl: "Kode OTP (6 Digit)",
+                admin_otp_verify_btn: "VERIFIKASI & MASUK",
+                admin_otp_resend_btn: "Kirim Ulang OTP",
+                admin_social_otp_wa_lbl: "Nomor WA Verifikasi OTP Login Admin",
                 admin_orders_title: "Daftar Pesanan Masuk & Laporan Jualan",
                 admin_btn_print_report: "Cetak Laporan",
                 admin_filter_label: "Filter:",
@@ -5620,6 +5693,13 @@
                 scroll_opt_parallax_desc: "Banner imagery and layers glide with cinematic depth",
                 scroll_opt_both_title: "AOS + Parallax (Both)",
                 scroll_opt_both_desc: "Combined scroll-triggered reveals & multi-layer parallax depth",
+                admin_otp_title: "WhatsApp OTP Verification",
+                admin_otp_sub: "Enter the 6-digit OTP code sent to Admin WhatsApp:",
+                admin_otp_open_wa: "Send OTP Code to WA +67075536720",
+                admin_otp_input_lbl: "OTP Code (6 Digits)",
+                admin_otp_verify_btn: "VERIFY & LOGIN",
+                admin_otp_resend_btn: "Resend OTP",
+                admin_social_otp_wa_lbl: "Admin Login OTP WhatsApp Number",
                 admin_orders_title: "Incoming Orders & Sales Report",
                 admin_btn_print_report: "Print Report",
                 admin_filter_label: "Filter:",
@@ -6055,6 +6135,13 @@
                 scroll_opt_parallax_desc: "Imagens do banner e fundo movem-se com profundidade",
                 scroll_opt_both_title: "AOS + Parallax (Ambos)",
                 scroll_opt_both_desc: "Combinação de animação ao rolar (AOS) e profundidade Parallax",
+                admin_otp_title: "Verificação OTP WhatsApp",
+                admin_otp_sub: "Insira o código OTP de 6 dígitos enviado para o WhatsApp Admin:",
+                admin_otp_open_wa: "Enviar OTP para WA +67075536720",
+                admin_otp_input_lbl: "Código OTP (6 Dígitos)",
+                admin_otp_verify_btn: "VERIFICAR E ENTRAR",
+                admin_otp_resend_btn: "Reenviar OTP",
+                admin_social_otp_wa_lbl: "Número WA para OTP de Login Admin",
                 admin_orders_title: "Pedidos Recebidos e Relatório de Vendas",
                 admin_btn_print_report: "Imprimir Relatório",
                 admin_filter_label: "Filtro:",
@@ -11837,6 +11924,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     localStorage.setItem('serprima_admin_view_mode', 'dashboard');
                 } catch (e) {}
                 document.getElementById('admin-login-view').classList.add('hidden');
+                const otpViewDash = document.getElementById('admin-otp-view');
+                if (otpViewDash) otpViewDash.classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
                 
@@ -11864,6 +11953,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 setAdminModalFullscreen(false);
                 try { localStorage.setItem('serprima_admin_view_mode', 'login'); } catch (e) {}
                 document.getElementById('admin-login-view').classList.remove('hidden');
+                const otpView = document.getElementById('admin-otp-view');
+                if (otpView) otpView.classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.add('hidden');
             }
@@ -11920,6 +12011,287 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             return false;
         }
 
+        const DEFAULT_ADMIN_OTP_WA_PHONE = '+67075536720';
+        let pendingAdminOtpState = null;
+        let adminOtpCountdownTimer = null;
+
+        function getAdminOtpWaPhoneDigits() {
+            const raw = (typeof shopSettings !== 'undefined' && shopSettings.adminOtpWaPhone)
+                ? String(shopSettings.adminOtpWaPhone)
+                : DEFAULT_ADMIN_OTP_WA_PHONE;
+            const digits = raw.replace(/\D/g, '');
+            return digits.length >= 8 ? digits : '67075536720';
+        }
+
+        function generate6DigitOtpCode() {
+            try {
+                if (typeof window !== 'undefined' && window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                    const arr = new Uint32Array(1);
+                    window.crypto.getRandomValues(arr);
+                    return String(100000 + (arr[0] % 900000));
+                }
+            } catch (_) {}
+            return String(Math.floor(100000 + Math.random() * 900000));
+        }
+
+        function clearAdminOtpCountdown() {
+            if (adminOtpCountdownTimer) {
+                clearInterval(adminOtpCountdownTimer);
+                adminOtpCountdownTimer = null;
+            }
+        }
+
+        function updateAdminOtpUiState() {
+            const timerEl = document.getElementById('admin-otp-timer-label');
+            const attemptsEl = document.getElementById('admin-otp-attempts-label');
+            const resendBtn = document.getElementById('admin-otp-resend-btn');
+            const t = (typeof translations !== 'undefined' && translations[currentLang]) || (typeof translations !== 'undefined' && translations['tl']) || {};
+            if (!pendingAdminOtpState) return;
+
+            const remSec = Math.max(0, Math.ceil((pendingAdminOtpState.expiresAt - Date.now()) / 1000));
+            const mm = String(Math.floor(remSec / 60)).padStart(2, '0');
+            const ss = String(remSec % 60).padStart(2, '0');
+            if (timerEl) timerEl.innerText = remSec > 0 ? `Berlaku: ${mm}:${ss}` : 'Kode OTP Kadaluarsa';
+            if (attemptsEl) attemptsEl.innerText = `Sisa percobaan: ${pendingAdminOtpState.attemptsLeft}`;
+
+            if (resendBtn) {
+                const cdSec = Math.max(0, Math.ceil((pendingAdminOtpState.cooldownUntil - Date.now()) / 1000));
+                const baseLabel = t.admin_otp_resend_btn || 'Kirim Ulang OTP';
+                if (cdSec > 0) {
+                    resendBtn.disabled = true;
+                    resendBtn.innerText = `${baseLabel} (${cdSec}s)`;
+                } else {
+                    resendBtn.disabled = false;
+                    resendBtn.innerText = baseLabel;
+                }
+            }
+            if (remSec <= 0) {
+                clearAdminOtpCountdown();
+            }
+        }
+
+        async function dispatchAdminOtpToWhatsApp(otpCode, targetDigits) {
+            const displayPhone = `+${targetDigits}`;
+            const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima Store';
+            const otpMsg =
+                `🔐 *KODE OTP LOGIN ADMIN - ${brand}*\n` +
+                `------------------------------------\n` +
+                `📲 *Kode OTP Anda:* *${otpCode}*\n` +
+                `⏳ Berlaku selama *5 menit* (1x pakai).\n` +
+                `⚠️ Jangan bagikan kode OTP ini kepada siapapun.`;
+            const waUrl = `https://api.whatsapp.com/send?phone=${targetDigits}&text=${encodeURIComponent(otpMsg)}`;
+
+            const rawWebhook = (typeof shopSettings !== 'undefined' && shopSettings.waWebhookUrl)
+                ? String(shopSettings.waWebhookUrl).trim()
+                : '';
+
+            let webhookDelivered = false;
+            if (rawWebhook && /^https?:\/\//i.test(rawWebhook) && typeof fetch === 'function') {
+                const [webhookEndpoint, webhookToken] = rawWebhook.split('|').map(s => String(s || '').trim());
+                const reqHeaders = { 'Content-Type': 'application/json' };
+                if (webhookToken) reqHeaders['Authorization'] = webhookToken;
+                try {
+                    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                    const tmr = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+                    const resp = await fetch(webhookEndpoint, {
+                        method: 'POST',
+                        headers: reqHeaders,
+                        body: JSON.stringify({
+                            phone: displayPhone,
+                            target: targetDigits,
+                            otp_code: otpCode,
+                            type: 'admin_login_otp',
+                            message: otpMsg
+                        }),
+                        ...(ctrl ? { signal: ctrl.signal } : {})
+                    });
+                    if (tmr) clearTimeout(tmr);
+                    if (resp && resp.ok) webhookDelivered = true;
+                } catch (_) {}
+            }
+
+            return { webhookDelivered, waUrl, displayPhone };
+        }
+
+        async function startAdminOtpChallenge(rawId) {
+            const targetDigits = getAdminOtpWaPhoneDigits();
+            const displayPhone = `+${targetDigits}`;
+            const otpCode = generate6DigitOtpCode();
+            const now = Date.now();
+
+            pendingAdminOtpState = {
+                rawId: rawId || '',
+                code: otpCode,
+                targetDigits,
+                expiresAt: now + (5 * 60 * 1000),
+                cooldownUntil: now + (30 * 1000),
+                attemptsLeft: 5,
+                via: 'pending'
+            };
+
+            const loginView = document.getElementById('admin-login-view');
+            const masterView = document.getElementById('master-reset-view');
+            const otpView = document.getElementById('admin-otp-view');
+            const phoneDisplay = document.getElementById('admin-otp-phone-display');
+            const statusBox = document.getElementById('admin-otp-delivery-status');
+            const waSendBtn = document.getElementById('admin-otp-wa-send-btn');
+            const otpInput = document.getElementById('admin-otp-input');
+
+            if (loginView) loginView.classList.add('hidden');
+            if (masterView) masterView.classList.add('hidden');
+            if (otpView) otpView.classList.remove('hidden');
+            if (phoneDisplay) phoneDisplay.innerText = displayPhone;
+            if (otpInput) otpInput.value = '';
+            if (statusBox) {
+                statusBox.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i> Mengirim kode OTP ke WhatsApp <b>${displayPhone}</b>...`;
+            }
+            if (waSendBtn) waSendBtn.classList.add('hidden');
+
+            try { localStorage.setItem('serprima_admin_view_mode', 'otp'); } catch (_) {}
+
+            clearAdminOtpCountdown();
+            updateAdminOtpUiState();
+            adminOtpCountdownTimer = setInterval(updateAdminOtpUiState, 1000);
+
+            const delivery = await dispatchAdminOtpToWhatsApp(otpCode, targetDigits);
+            if (!pendingAdminOtpState) return;
+            pendingAdminOtpState.via = delivery.webhookDelivered ? 'webhook' : 'wa_link';
+
+            if (delivery.webhookDelivered) {
+                if (statusBox) {
+                    statusBox.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-300 mr-1"></i> Kode OTP 6 digit telah dikirim otomatis ke WhatsApp <b>${displayPhone}</b>. Silakan cek WhatsApp Anda.`;
+                }
+                if (waSendBtn) waSendBtn.classList.add('hidden');
+            } else {
+                if (waSendBtn) {
+                    waSendBtn.href = delivery.waUrl;
+                    waSendBtn.classList.remove('hidden');
+                    const span = waSendBtn.querySelector('span');
+                    if (span) span.innerText = `Kirim Kode OTP ke WA ${displayPhone}`;
+                }
+                if (statusBox) {
+                    statusBox.innerHTML = `<i class="fa-brands fa-whatsapp text-emerald-300 mr-1"></i> Klik tombol hijau di bawah untuk mengirim kode OTP ke WhatsApp <b>${displayPhone}</b>, lalu masukkan 6 digit kodenya di kolom ini.`;
+                }
+                if (typeof window !== 'undefined' && typeof window.open === 'function') {
+                    try { window.open(delivery.waUrl, '_blank'); } catch (_) {}
+                }
+            }
+
+            if (otpInput) setTimeout(() => otpInput.focus(), 60);
+        }
+
+        function completeAdminLoginSuccess() {
+            clearAdminOtpCountdown();
+            pendingAdminOtpState = null;
+            adminState.isLoggedIn = true;
+            try {
+                localStorage.setItem('serprima_admin_logged_in', 'true');
+                localStorage.setItem('serprima_admin_modal_open', 'true');
+                localStorage.setItem('serprima_admin_view_mode', 'dashboard');
+            } catch (e) {}
+            setAdminModalFullscreen(true);
+            document.getElementById('admin-login-view').classList.add('hidden');
+            const otpView = document.getElementById('admin-otp-view');
+            if (otpView) otpView.classList.add('hidden');
+            const otpInput = document.getElementById('admin-otp-input');
+            if (otpInput) otpInput.value = '';
+            document.getElementById('master-reset-view').classList.add('hidden');
+            document.getElementById('admin-dashboard-view').classList.remove('hidden');
+
+            updateAdminNameDisplay();
+
+            renderAdminProductList();
+            renderAdminMainImages();
+            renderAdminVariantRows();
+            renderAdminBannerImages();
+            renderAdminPaymentMethods();
+            renderAdminExpeditions();
+            renderAdminCategories();
+            if (typeof renderEcommerceThemePresetCards === 'function') renderEcommerceThemePresetCards();
+            populateAiAdminFields();
+            loadAdminOrders();
+            if (!window.__dbHasShopSettingsRow && localStorage.getItem('serprima_shop_settings')) {
+                persistShopSettingsToDb('Sync Admin settings', { silent: true }).then(r => {
+                    if (r && r.ok) window.__dbHasShopSettingsRow = true;
+                }).catch(() => {});
+            } else if (!shopSettings.adminAuth || !shopSettings.adminAuth.adminPass) {
+                ensureAdminAuthSyncedInShopSettings(true);
+                persistShopSettingsToDb('Sync Admin Auth', { silent: true }).catch(() => {});
+            }
+            try {
+                const savedTab = localStorage.getItem('serprima_admin_active_tab');
+                if (savedTab) switchAdminTab(savedTab);
+            } catch (e) {}
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Login & OTP Terverifikasi!',
+                    text: 'Selamat datang di Panel Admin Serprima',
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 2200
+                });
+            }
+        }
+
+        function verifyAdminOtp() {
+            const otpInput = document.getElementById('admin-otp-input');
+            const entered = String(otpInput ? otpInput.value : '').replace(/\D/g, '').trim();
+            if (!pendingAdminOtpState) {
+                Swal.fire({ icon: 'warning', title: 'Sesi OTP Tidak Ditemukan', text: 'Silakan login ulang terlebih dahulu.' });
+                cancelAdminOtpStep();
+                return;
+            }
+            if (Date.now() > pendingAdminOtpState.expiresAt) {
+                Swal.fire({ icon: 'warning', title: 'Kode OTP Kadaluarsa', text: 'Waktu OTP (5 menit) habis. Klik "Kirim Ulang OTP" untuk kode baru.' });
+                return;
+            }
+            if (pendingAdminOtpState.attemptsLeft <= 0) {
+                Swal.fire({ icon: 'error', title: 'Percobaan Habis', text: 'Terlalu banyak percobaan salah. Silakan klik "Kirim Ulang OTP" atau login ulang.' });
+                return;
+            }
+            if (!entered || entered.length !== 6) {
+                Swal.fire({ icon: 'warning', title: 'OTP Tidak Lengkap', text: 'Masukkan 6 digit angka kode OTP.' });
+                return;
+            }
+            if (entered === pendingAdminOtpState.code) {
+                completeAdminLoginSuccess();
+                return;
+            }
+            pendingAdminOtpState.attemptsLeft -= 1;
+            updateAdminOtpUiState();
+            if (otpInput) otpInput.value = '';
+            Swal.fire({
+                icon: 'error',
+                title: 'Kode OTP Salah',
+                text: pendingAdminOtpState.attemptsLeft > 0
+                    ? `Kode OTP tidak cocok! Sisa percobaan: ${pendingAdminOtpState.attemptsLeft}`
+                    : 'Percobaan OTP habis. Klik "Kirim Ulang OTP" untuk membuat kode baru.'
+            });
+        }
+
+        async function resendAdminOtp() {
+            if (!pendingAdminOtpState) {
+                cancelAdminOtpStep();
+                return;
+            }
+            if (Date.now() < pendingAdminOtpState.cooldownUntil) return;
+            await startAdminOtpChallenge(pendingAdminOtpState.rawId);
+        }
+
+        function cancelAdminOtpStep() {
+            clearAdminOtpCountdown();
+            pendingAdminOtpState = null;
+            const otpInput = document.getElementById('admin-otp-input');
+            if (otpInput) otpInput.value = '';
+            const otpView = document.getElementById('admin-otp-view');
+            if (otpView) otpView.classList.add('hidden');
+            const loginView = document.getElementById('admin-login-view');
+            if (loginView) loginView.classList.remove('hidden');
+            try { localStorage.setItem('serprima_admin_view_mode', 'login'); } catch (_) {}
+        }
+
         async function submitAdminLogin() {
             const idEl = document.getElementById('admin-id-input');
             const passEl = document.getElementById('admin-pass-input');
@@ -11945,50 +12317,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
 
             if (isAuthorized) {
-                adminState.isLoggedIn = true;
-                try {
-                    localStorage.setItem('serprima_admin_logged_in', 'true');
-                    localStorage.setItem('serprima_admin_modal_open', 'true');
-                    localStorage.setItem('serprima_admin_view_mode', 'dashboard');
-                } catch (e) {}
-                setAdminModalFullscreen(true);
-                document.getElementById('admin-login-view').classList.add('hidden');
-                document.getElementById('master-reset-view').classList.add('hidden');
-                document.getElementById('admin-dashboard-view').classList.remove('hidden');
-
-                updateAdminNameDisplay();
-
-                renderAdminProductList();
-                renderAdminMainImages();
-                renderAdminVariantRows();
-                renderAdminBannerImages();
-                renderAdminPaymentMethods();
-                renderAdminExpeditions();
-                renderAdminCategories();
-                if (typeof renderEcommerceThemePresetCards === 'function') renderEcommerceThemePresetCards();
-                populateAiAdminFields();
-                loadAdminOrders();
-                if (!window.__dbHasShopSettingsRow && localStorage.getItem('serprima_shop_settings')) {
-                    persistShopSettingsToDb('Sync Admin settings', { silent: true }).then(r => {
-                        if (r && r.ok) window.__dbHasShopSettingsRow = true;
-                    }).catch(() => {});
-                } else if (!shopSettings.adminAuth || !shopSettings.adminAuth.adminPass) {
-                    ensureAdminAuthSyncedInShopSettings(true);
-                    persistShopSettingsToDb('Sync Admin Auth', { silent: true }).catch(() => {});
-                }
-                try {
-                    const savedTab = localStorage.getItem('serprima_admin_active_tab');
-                    if (savedTab) switchAdminTab(savedTab);
-                } catch (e) {}
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Login Berhasil!',
-                    text: 'Selamat datang di Panel Admin Serprima',
-                    toast: true,
-                    position: 'bottom-end',
-                    showConfirmButton: false,
-                    timer: 2000
-                });
+                await startAdminOtpChallenge(rawId);
             } else {
                 Swal.fire({
                     icon: 'error',
@@ -11999,6 +12328,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function logoutAdmin() {
+            clearAdminOtpCountdown();
+            pendingAdminOtpState = null;
             adminState.isLoggedIn = false;
             try {
                 localStorage.removeItem('serprima_admin_logged_in');
@@ -12009,9 +12340,13 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             setAdminModalFullscreen(false);
             const idInput = document.getElementById('admin-id-input');
             const passInput = document.getElementById('admin-pass-input');
+            const otpInput = document.getElementById('admin-otp-input');
             if (idInput) idInput.value = '';
             if (passInput) passInput.value = '';
+            if (otpInput) otpInput.value = '';
             document.getElementById('admin-dashboard-view').classList.add('hidden');
+            const otpView = document.getElementById('admin-otp-view');
+            if (otpView) otpView.classList.add('hidden');
             document.getElementById('master-reset-view').classList.add('hidden');
             document.getElementById('admin-login-view').classList.add('hidden');
             const adminBtn = document.getElementById('nav-admin-btn');
@@ -14993,6 +15328,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             shopSettings.systemCraftedText = document.getElementById('admin-footer-crafted-text').value;
 
             shopSettings.socialWa = document.getElementById('admin-social-wa').value;
+            const rawOtpWaInput = (document.getElementById('admin-social-otp-wa')?.value || '').trim();
+            shopSettings.adminOtpWaPhone = rawOtpWaInput || '+67075536720';
             shopSettings.waWebhookUrl = document.getElementById('admin-social-wa-webhook')?.value.trim() || '';
             shopSettings.socialFb = document.getElementById('admin-social-fb').value;
             shopSettings.socialIg = document.getElementById('admin-social-ig').value;
