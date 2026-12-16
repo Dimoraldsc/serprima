@@ -327,6 +327,12 @@
                         const el = document.getElementById(id);
                         if (el && logoUrl) el.setAttribute('href', logoUrl);
                     });
+
+                    // Jika reload saat berada di Panel Admin yang sudah login, sembunyikan dashboard utama produk sejak awal
+                    if (localStorage.getItem('serprima_admin_logged_in') === 'true' && localStorage.getItem('serprima_admin_modal_open') === 'true') {
+                        const appCont = document.getElementById('app-container');
+                        if (appCont) appCont.classList.add('hidden');
+                    }
                 } catch (e) {}
             })();
         </script>
@@ -8034,6 +8040,9 @@
         function closeAdminModal() {
             document.getElementById('admin-modal').classList.add('hidden');
             try { localStorage.setItem('serprima_admin_modal_open', 'false'); } catch (e) {}
+            const appCont = document.getElementById('app-container');
+            if (appCont) appCont.classList.remove('hidden');
+            if (typeof fitAiLauncherToWhiteMargin === 'function') setTimeout(fitAiLauncherToWhiteMargin, 50);
         }
 
         function submitAdminLogin() {
@@ -11075,11 +11084,10 @@
             }
 
             if (shouldRestoreAdminModal && adminState.isLoggedIn) {
-                const splash = document.getElementById('splash-screen');
-                if (splash) splash.classList.add('hidden');
-            } else {
-                startSplashGreetingCycle();
+                const appCont = document.getElementById('app-container');
+                if (appCont) appCont.classList.add('hidden');
             }
+            startSplashGreetingCycle();
 
             applyDarkMode();
             purgeExpiredUnpaidOrders();
@@ -11125,19 +11133,18 @@
                 openAiSupportChat();
             }
 
-            // Efek Animasi Menghilangkan Splash Screen setelah semua data siap
-            if (!(shouldRestoreAdminModal && adminState.isLoggedIn)) {
-                setTimeout(() => {
-                    const splash = document.getElementById('splash-screen');
-                    if (splash) {
-                        splash.style.opacity = '0';
-                        if (splashGreetingInterval) clearInterval(splashGreetingInterval);
-                        setTimeout(() => {
-                            splash.classList.add('hidden');
-                        }, 700); // Waktu tunggu agar efek transisi pudar (fade-out) selesai
-                    }
-                }, 2500); // Memberikan durasi tayang yang pas untuk rotasi ucapan berbagai bahasa
-            }
+            // Efek Animasi Menghilangkan Splash Screen setelah welcome screen selesai (Admin Panel tetap langsung tampil tanpa dashboard utama produk)
+            const splashDelayMs = (shouldRestoreAdminModal && adminState.isLoggedIn) ? 1400 : 2500;
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.style.opacity = '0';
+                    if (splashGreetingInterval) clearInterval(splashGreetingInterval);
+                    setTimeout(() => {
+                        splash.classList.add('hidden');
+                    }, 700);
+                }
+            }, splashDelayMs);
         };
     </script>
 </body>
