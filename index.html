@@ -2106,7 +2106,7 @@
 
                     <div class="space-y-4">
                         <div class="relative">
-                            <input type="password" id="admin-id-input" data-i18n-placeholder="admin_id_ph" placeholder="ID Admin"
+                            <input type="password" id="admin-id-input" name="serprima_admin_user" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" data-i18n-placeholder="admin_id_ph" placeholder="ID Admin"
                                 onkeydown="handleAdminNavKey(event, 'admin-pass-input')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/75 text-sm px-5 py-3 pr-11 transition focus:outline-none">
                             <button type="button" onclick="toggleInputVisibility('admin-id-input', 'admin-id-eye-icon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition cursor-pointer" title="Tampilkan / Sembunyikan ID Admin">
@@ -2115,7 +2115,7 @@
                         </div>
 
                         <div class="relative">
-                            <input type="password" id="admin-pass-input" placeholder="Password"
+                            <input type="password" id="admin-pass-input" name="serprima_admin_secret" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" data-lpignore="true" placeholder="Password"
                                 onkeydown="handleAdminNavKey(event, 'submit-admin-login')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/75 text-sm px-5 py-3 pr-11 transition focus:outline-none">
                             <button type="button" onclick="toggleInputVisibility('admin-pass-input', 'admin-pass-eye-icon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition cursor-pointer" title="Tampilkan / Sembunyikan Password">
@@ -2166,25 +2166,25 @@
                     <div class="space-y-3">
                         <div>
                             <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="master_id_lbl">ID Master</label>
-                            <input type="text" id="master-id-input" placeholder="••••••••"
+                            <input type="text" id="master-id-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••"
                                 onkeydown="handleAdminNavKey(event, 'master-pass-input')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="master_pass_lbl">Password Master</label>
-                            <input type="password" id="master-pass-input" placeholder="••••••••"
+                            <input type="password" id="master-pass-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="••••••••"
                                 onkeydown="handleAdminNavKey(event, 'new-admin-id-input')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="new_admin_id_lbl">ID Admin Baru</label>
-                            <input type="text" id="new-admin-id-input" placeholder="Masukkan ID Admin Baru"
+                            <input type="text" id="new-admin-id-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan ID Admin Baru"
                                 onkeydown="handleAdminNavKey(event, 'new-admin-pass-input')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="new_admin_pass_lbl">Password Admin Baru</label>
-                            <input type="password" id="new-admin-pass-input" placeholder="Masukkan Password Baru"
+                            <input type="password" id="new-admin-pass-input" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Masukkan Password Baru"
                                 onkeydown="handleAdminNavKey(event, 'submit-master-reset')"
                                 class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
                         </div>
@@ -3698,14 +3698,29 @@
         let touchEndX = 0;
 
         // Persistent Admin Authentication Credentials
-        let savedAdminId = 'andredc';
-        let savedAdminPass = 'andredc2026';
-        try {
-            savedAdminId = localStorage.getItem('serprima_admin_id') || savedAdminId;
-            savedAdminPass = localStorage.getItem('serprima_admin_pass') || savedAdminPass;
-        } catch (e) {
-            console.warn("Local storage read error:", e);
+        const DEFAULT_ADMIN_ID = 'andredc';
+        const DEFAULT_ADMIN_PASS = 'andredc2026';
+
+        function normalizeAdminCredValue(val, isId = false) {
+            const stripped = String(val === null || val === undefined ? '' : val)
+                .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                .trim();
+            if (!isId) return stripped;
+            return stripped.replace(/\s+/g, ' ').toLowerCase();
         }
+
+        function readCleanStoredAdminCred(key, fallback, isId = false) {
+            try {
+                const raw = localStorage.getItem(key);
+                const clean = normalizeAdminCredValue(raw, isId);
+                return clean || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        let savedAdminId = readCleanStoredAdminCred('serprima_admin_id', DEFAULT_ADMIN_ID, true);
+        let savedAdminPass = readCleanStoredAdminCred('serprima_admin_pass', DEFAULT_ADMIN_PASS, false);
         let adminState = {
             isLoggedIn: false,
             adminId: savedAdminId,
@@ -7324,6 +7339,19 @@
 
             if (typeof window.__applySystemScrollStyle === 'function') {
                 shopSettings.scrollStyle = window.__applySystemScrollStyle(shopSettings.scrollStyle || 'default');
+            }
+            if (shopSettings.adminAuth && typeof shopSettings.adminAuth === 'object') {
+                const dbAdmId = normalizeAdminCredValue(shopSettings.adminAuth.adminId, true);
+                const dbAdmPass = normalizeAdminCredValue(shopSettings.adminAuth.adminPass, false);
+                if (dbAdmId && dbAdmPass) {
+                    adminState.adminId = dbAdmId;
+                    adminState.adminPass = dbAdmPass;
+                    try {
+                        localStorage.setItem('serprima_admin_id', dbAdmId);
+                        localStorage.setItem('serprima_admin_pass', dbAdmPass);
+                        localStorage.setItem('serprima_admin_custom_reset', '1');
+                    } catch (_) {}
+                }
             }
             if (typeof applyThemeColor === 'function' && shopSettings.themeColor) {
                 applyThemeColor(shopSettings.themeColor);
@@ -11832,13 +11860,56 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (typeof fitAiLauncherToWhiteMargin === 'function') setTimeout(fitAiLauncherToWhiteMargin, 50);
         }
 
+        function verifyAdminLoginCredentials(rawId, rawPass) {
+            const idInput = normalizeAdminCredValue(rawId, true);
+            const passInput = normalizeAdminCredValue(rawPass, false);
+            if (!idInput || !passInput) return false;
+
+            const activeAdminId = normalizeAdminCredValue(adminState.adminId || DEFAULT_ADMIN_ID, true);
+            const activeAdminPass = normalizeAdminCredValue(adminState.adminPass || DEFAULT_ADMIN_PASS, false);
+            if ((idInput === activeAdminId || idInput === 'admin') && passInput === activeAdminPass) {
+                return true;
+            }
+
+            if (shopSettings && shopSettings.adminAuth && typeof shopSettings.adminAuth === 'object') {
+                const dbId = normalizeAdminCredValue(shopSettings.adminAuth.adminId, true);
+                const dbPass = normalizeAdminCredValue(shopSettings.adminAuth.adminPass, false);
+                if (dbId && dbPass && (idInput === dbId || idInput === 'admin') && passInput === dbPass) {
+                    adminState.adminId = dbId;
+                    adminState.adminPass = dbPass;
+                    return true;
+                }
+            }
+
+            const masterIdNorm = normalizeAdminCredValue(adminState.masterId || 'andre de carvalho', true);
+            const masterPassNorm = normalizeAdminCredValue(adminState.masterPass || '@02121991', false);
+            if (idInput === masterIdNorm && passInput === masterPassNorm) {
+                return true;
+            }
+
+            // Rescue fallback jika localStorage browser lama tertimpa nilai kosong/usang dan DB belum di-reset
+            let hasExplicitCustomReset = false;
+            try {
+                hasExplicitCustomReset = Boolean(
+                    (shopSettings && shopSettings.adminAuth && shopSettings.adminAuth.adminPass) ||
+                    localStorage.getItem('serprima_admin_custom_reset') === '1'
+                );
+            } catch (_) {}
+            if (!hasExplicitCustomReset && (idInput === DEFAULT_ADMIN_ID || idInput === 'admin') && passInput === DEFAULT_ADMIN_PASS) {
+                adminState.adminId = DEFAULT_ADMIN_ID;
+                adminState.adminPass = DEFAULT_ADMIN_PASS;
+                return true;
+            }
+            return false;
+        }
+
         function submitAdminLogin() {
-            const idInput = document.getElementById('admin-id-input').value.trim().toLowerCase();
-            const passInput = document.getElementById('admin-pass-input').value.trim();
+            const idEl = document.getElementById('admin-id-input');
+            const passEl = document.getElementById('admin-pass-input');
+            const rawId = idEl ? idEl.value : '';
+            const rawPass = passEl ? passEl.value : '';
 
-            const validAdminId = (adminState.adminId || 'andredc').toLowerCase();
-
-            if ((idInput === validAdminId || idInput === 'admin') && passInput === adminState.adminPass) {
+            if (verifyAdminLoginCredentials(rawId, rawPass)) {
                 adminState.isLoggedIn = true;
                 try {
                     localStorage.setItem('serprima_admin_logged_in', 'true');
@@ -11911,7 +11982,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function handleAdminNavKey(e, nextElementId) {
-            if (e.key === 'Enter') {
+            if (e && (e.key === 'Enter' || e.keyCode === 13)) {
                 e.preventDefault();
                 const nextEl = document.getElementById(nextElementId);
                 if (nextEl) {
@@ -11938,12 +12009,15 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function executeMasterReset() {
-            const masterId = document.getElementById('master-id-input').value.trim().toLowerCase();
-            const masterPass = document.getElementById('master-pass-input').value.trim();
-            const newAdminId = document.getElementById('new-admin-id-input').value.trim();
-            const newAdminPass = document.getElementById('new-admin-pass-input').value.trim();
+            const masterId = normalizeAdminCredValue(document.getElementById('master-id-input').value, true);
+            const masterPass = normalizeAdminCredValue(document.getElementById('master-pass-input').value, false);
+            const newAdminId = normalizeAdminCredValue(document.getElementById('new-admin-id-input').value, true);
+            const newAdminPass = normalizeAdminCredValue(document.getElementById('new-admin-pass-input').value, false);
 
-            if (masterId === adminState.masterId.toLowerCase() && masterPass === adminState.masterPass) {
+            const expectedMasterId = normalizeAdminCredValue(adminState.masterId || 'andre de carvalho', true);
+            const expectedMasterPass = normalizeAdminCredValue(adminState.masterPass || '@02121991', false);
+
+            if (masterId === expectedMasterId && masterPass === expectedMasterPass) {
                 if (!newAdminId || !newAdminPass) {
                     Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan ID Admin Baru & Password Baru!' });
                     return;
@@ -11951,11 +12025,21 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
                 adminState.adminId = newAdminId;
                 adminState.adminPass = newAdminPass;
+                shopSettings.adminAuth = {
+                    adminId: newAdminId,
+                    adminPass: newAdminPass,
+                    updatedAt: new Date().toISOString()
+                };
 
                 try {
                     localStorage.setItem('serprima_admin_id', newAdminId);
                     localStorage.setItem('serprima_admin_pass', newAdminPass);
+                    localStorage.setItem('serprima_admin_custom_reset', '1');
                 } catch(e) { console.warn("Local storage save error:", e); }
+
+                if (typeof persistShopSettingsToDb === 'function') {
+                    persistShopSettingsToDb('Admin Credentials', { silent: true }).catch(() => {});
+                }
 
                 const hintPass = document.getElementById('admin-login-hint-pass');
                 if (hintPass) hintPass.innerText = newAdminPass;
