@@ -1373,9 +1373,22 @@
                                 <button type="button" onclick="searchManualLocationPoints()" class="bg-slate-800 hover:bg-black text-white font-bold px-3 py-1.5 rounded-lg text-[11px] cursor-pointer shrink-0">Cari</button>
                             </div>
                             <div id="cart-loc-results-list" class="hidden max-h-36 overflow-y-auto custom-scrollbar divide-y divide-slate-100 border border-slate-200 rounded-lg bg-slate-50"></div>
-                            <div class="space-y-1">
-                                <div id="cart-mini-leaflet-map" class="w-full h-36 rounded-lg border border-slate-200 bg-slate-100 overflow-hidden z-10"></div>
-                                <p class="text-[10px] text-slate-400 italic text-center">Klik peta atau geser pin biru untuk menyesuaikan titik lokasi tepat Anda.</p>
+                            <div class="space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                    <span class="text-[10px] font-bold text-slate-600"><i class="fa-solid fa-hand-pointer text-blue-600 mr-1"></i>Klik / geser pin di Peta Google Maps:</span>
+                                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[10px] font-bold" id="cart-map-layer-switch">
+                                        <button type="button" data-map-layer="gmap_hybrid" onclick="switchCartMapLayer('gmap_hybrid')" class="px-2 py-0.5 rounded-md bg-blue-600 text-white cursor-pointer">Google Satelit</button>
+                                        <button type="button" data-map-layer="gmap_street" onclick="switchCartMapLayer('gmap_street')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">Google Maps</button>
+                                        <button type="button" data-map-layer="osm" onclick="switchCartMapLayer('osm')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer">OSM</button>
+                                    </div>
+                                </div>
+                                <div id="cart-mini-leaflet-map" class="w-full h-52 sm:h-56 rounded-lg border border-slate-300 bg-slate-100 overflow-hidden z-10 shadow-inner"></div>
+                                <div class="flex items-center justify-between gap-2 pt-0.5">
+                                    <p class="text-[10px] text-slate-500">Tap atap/gedung di peta agar titik kurir 100% pas.</p>
+                                    <button type="button" onclick="confirmCartMapPinDone()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-lg cursor-pointer shrink-0">
+                                        <i class="fa-solid fa-check mr-1"></i> Pakai Titik Ini
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -6058,10 +6071,27 @@
                 }
             };
 
-            // 1. BigDataCloud Reverse Geocode (Cepat, bebas CORS rate-limit, akurat untuk kota/distrik/negara)
+            // 1. Photon Komoot (Cepat, detail POI/toko/bangunan + jalan)
+            // 2. OpenStreetMap Nominatim (Detail alamat jalan/kelurahan resmi)
+            // 3. BigDataCloud (Cepat & reliabel untuk kota/distrik/negara)
             const langMap = { tl: 'id', id: 'id', en: 'en', pt: 'pt' };
             const locLang = langMap[currentLang] || 'id';
-            const bdc = await fetchJsonFast(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${numLat}&longitude=${numLng}&localityLanguage=${locLang}`, 3800);
+            const [photon, nom, bdc] = await Promise.all([
+                fetchJsonFast(`https://photon.komoot.io/reverse?lat=${numLat}&lon=${numLng}`, 3800),
+                fetchJsonFast(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=18&lat=${numLat}&lon=${numLng}&accept-language=${locLang}`, 4500),
+                fetchJsonFast(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${numLat}&longitude=${numLng}&localityLanguage=${locLang}`, 3800)
+            ]);
+
+            let photonAddr = '';
+            const pFeat = photon && Array.isArray(photon.features) ? photon.features[0]?.properties : null;
+            if (pFeat) {
+                const pParts = [pFeat.name, pFeat.street, pFeat.district || pFeat.locality, pFeat.city || pFeat.county, pFeat.country]
+                    .map(s => String(s || '').trim()).filter(Boolean);
+                const dedupP = [];
+                pParts.forEach(p => { if (!dedupP.includes(p)) dedupP.push(p); });
+                photonAddr = dedupP.join(', ');
+            }
+
             let bdcAddr = '';
             if (bdc) {
                 const admParts = [];
@@ -6072,11 +6102,10 @@
                 bdcAddr = admParts.filter(Boolean).join(', ');
             }
 
-            // 2. OpenStreetMap Nominatim (Detail nama jalan & lingkungan)
-            const nom = await fetchJsonFast(`https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&zoom=18&lat=${numLat}&lon=${numLng}&accept-language=${locLang}`, 4500);
             const nomAddr = nom ? formatAddressParts(nom.address, nom.display_name) : '';
-
-            const finalAddr = nomAddr || bdcAddr || '';
+            const finalAddr = (nomAddr && pFeat?.name && !nomAddr.toLowerCase().includes(String(pFeat.name).toLowerCase()))
+                ? `${pFeat.name}, ${nomAddr}`
+                : (nomAddr || photonAddr || bdcAddr || '');
             if (finalAddr) clientLocationAddressName = finalAddr;
             return finalAddr;
         }
@@ -8461,6 +8490,32 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
         let cartMiniLeafletMap = null;
         let cartMiniLeafletMarker = null;
+        let cartMiniTileLayer = null;
+        let activeCartMapLayerKey = 'gmap_hybrid';
+
+        const CART_MAP_TILES = {
+            gmap_hybrid: {
+                url: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+                attr: '&copy; Google Maps Satellite'
+            },
+            gmap_street: {
+                url: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+                attr: '&copy; Google Maps'
+            },
+            osm: {
+                url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                attr: '&copy; OpenStreetMap'
+            }
+        };
+
+        function calcGeoDistanceKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
 
         function parseGoogleMapsCoordinates(rawInput) {
             const txt = String(rawInput || '').trim();
@@ -8468,19 +8523,52 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             const isValidPair = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
 
-            // Format 1: @lat,lng (Google Maps share/browser URL)
+            // Prioritas 1: Exact dropped/selected place pin !3d<lat>!4d<lng> dalam URL Google Maps place
+            const pin3d4d = txt.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+            if (pin3d4d) {
+                const lat = parseFloat(pin3d4d[1]), lng = parseFloat(pin3d4d[2]);
+                if (isValidPair(lat, lng)) return { lat, lng, isExactPin: true };
+            }
+            // Prioritas 2: Explicit query/ll/destination parameter atau /dir/.../lat,lng
+            const queryParam = txt.match(/(?:[?&](?:q|query|ll|destination)=|\/dir\/[^/]*\/)(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/i);
+            if (queryParam) {
+                const lat = parseFloat(queryParam[1]), lng = parseFloat(queryParam[2]);
+                if (isValidPair(lat, lng)) return { lat, lng };
+            }
+            // Prioritas 3: Viewport @lat,lng (Google Maps URL bar)
             const atMatch = txt.match(/@(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
             if (atMatch) {
                 const lat = parseFloat(atMatch[1]), lng = parseFloat(atMatch[2]);
                 if (isValidPair(lat, lng)) return { lat, lng };
             }
-            // Format 2: ?q=lat,lng | query=lat,lng | ll=lat,lng | /dir/.../lat,lng | raw "lat, lng"
+            // Prioritas 4: Koordinat angka langsung "lat, lng"
             const pairMatch = txt.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
             if (pairMatch) {
                 const lat = parseFloat(pairMatch[1]), lng = parseFloat(pairMatch[2]);
                 if (isValidPair(lat, lng)) return { lat, lng };
             }
             return null;
+        }
+
+        function switchCartMapLayer(layerKey) {
+            if (!CART_MAP_TILES[layerKey]) return;
+            activeCartMapLayerKey = layerKey;
+            document.querySelectorAll('#cart-map-layer-switch button[data-map-layer]').forEach(btn => {
+                const k = btn.getAttribute('data-map-layer');
+                btn.className = k === layerKey
+                    ? 'px-2 py-0.5 rounded-md bg-blue-600 text-white cursor-pointer'
+                    : 'px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer';
+            });
+            if (cartMiniLeafletMap && typeof L !== 'undefined') {
+                if (cartMiniTileLayer) cartMiniLeafletMap.removeLayer(cartMiniTileLayer);
+                const spec = CART_MAP_TILES[layerKey];
+                cartMiniTileLayer = L.tileLayer(spec.url, { attribution: spec.attr, maxZoom: 20 }).addTo(cartMiniLeafletMap);
+            }
+        }
+
+        function confirmCartMapPinDone() {
+            const box = document.getElementById('cart-location-picker-box');
+            if (box) box.classList.add('hidden');
         }
 
         function updateCartMiniLeafletPin(lat, lng) {
@@ -8490,19 +8578,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             const coords = [Number(lat) || -8.556856, Number(lng) || 125.560314];
             if (!cartMiniLeafletMap) {
-                cartMiniLeafletMap = L.map(mapEl, { zoomControl: true }).setView(coords, 15);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap',
-                    maxZoom: 19
+                cartMiniLeafletMap = L.map(mapEl, { zoomControl: true }).setView(coords, 17);
+                const spec = CART_MAP_TILES[activeCartMapLayerKey] || CART_MAP_TILES.gmap_hybrid;
+                cartMiniTileLayer = L.tileLayer(spec.url, {
+                    attribution: spec.attr,
+                    maxZoom: 20
                 }).addTo(cartMiniLeafletMap);
                 cartMiniLeafletMarker = L.marker(coords, { draggable: true }).addTo(cartMiniLeafletMap);
 
                 const syncMovedPin = async (newLat, newLng) => {
-                    applyLockedClientCoordinates(newLat, newLng, { label: 'Pin Peta', updateMap: false });
+                    applyLockedClientCoordinates(newLat, newLng, { label: 'Pin Google Maps', updateMap: false });
                     const addr = await fetchAddressName(newLat, newLng);
                     applyLockedClientCoordinates(newLat, newLng, {
-                        label: 'Pin Peta',
-                        address: addr || `${newLat.toFixed(5)}, ${newLng.toFixed(5)}`,
+                        label: 'Pin Google Maps',
+                        address: addr || `Koordinat: ${newLat.toFixed(6)}, ${newLng.toFixed(6)}`,
                         forceFillAddress: true,
                         updateMap: false
                     });
@@ -8519,7 +8608,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     }
                 });
             } else {
-                cartMiniLeafletMap.setView(coords, Math.max(14, cartMiniLeafletMap.getZoom() || 15));
+                cartMiniLeafletMap.setView(coords, Math.max(16, cartMiniLeafletMap.getZoom() || 17));
                 if (cartMiniLeafletMarker) cartMiniLeafletMarker.setLatLng(coords);
             }
             setTimeout(() => { try { cartMiniLeafletMap.invalidateSize(); } catch (e) {} }, 120);
@@ -8544,7 +8633,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const lng = document.getElementById('buyer-lng')?.value || '125.560314';
             const url = queryText
                 ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryText)}`
-                : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+                : `https://www.google.com/maps/@${encodeURIComponent(`${lat},${lng}`)},17z`;
             window.open(url, '_blank', 'noopener');
         }
 
@@ -8564,6 +8653,15 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (!inputEl || !listEl) return;
             const q = inputEl.value.trim();
 
+            if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(q)) {
+                listEl.classList.remove('hidden');
+                listEl.innerHTML = `<div class="p-3 text-[11px] bg-amber-50 text-amber-900 space-y-1.5">
+                    <div class="font-bold"><i class="fa-solid fa-circle-info mr-1"></i> Link Pendek Google Maps Terdeteksi</div>
+                    <div>Buka link tersebut di browser hingga muncul koordinat <code>@lat,lng</code> pada URL, lalu paste URL panjangnya — <b>atau langsung klik/tap lokasi Anda di Peta Google Satelit di bawah!</b></div>
+                </div>`;
+                return;
+            }
+
             const directCoords = parseGoogleMapsCoordinates(q);
             if (directCoords) {
                 applyLockedClientCoordinates(directCoords.lat, directCoords.lng, { label: 'Link Google Maps' });
@@ -8578,49 +8676,96 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
 
             listEl.classList.remove('hidden');
-            listEl.innerHTML = '<div class="p-2.5 text-[11px] text-slate-500 text-center"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Mencari titik lokasi terdaftar...</div>';
+            listEl.innerHTML = '<div class="p-2.5 text-[11px] text-slate-500 text-center"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Mencari titik lokasi akurat di Google/OSM...</div>';
 
+            const refLat = parseFloat(document.getElementById('buyer-lat')?.value || '-8.556856');
+            const refLng = parseFloat(document.getElementById('buyer-lng')?.value || '125.560314');
             const qLower = q.toLowerCase();
-            const localMatches = KNOWN_TIMOR_PLACES.filter(p => !qLower || p.name.toLowerCase().includes(qLower) || p.addr.toLowerCase().includes(qLower)).slice(0, 6);
+            const localMatches = KNOWN_TIMOR_PLACES
+                .filter(p => !qLower || p.name.toLowerCase().includes(qLower) || p.addr.toLowerCase().includes(qLower))
+                .map(p => ({ ...p, distKm: calcGeoDistanceKm(refLat, refLng, p.lat, p.lng), source: 'Dili/TL' }))
+                .slice(0, 6);
+
+            const fetchSearchJson = async (url) => {
+                const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                const tmr = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+                try {
+                    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+                    return (res && res.ok) ? await res.json() : null;
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (tmr) clearTimeout(tmr);
+                }
+            };
 
             let remoteMatches = [];
             if (q.length >= 2) {
-                try {
-                    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-                    const tmr = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
-                    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`, ctrl ? { signal: ctrl.signal } : {});
-                    if (tmr) clearTimeout(tmr);
-                    if (res && res.ok) {
-                        const rows = await res.json();
-                        if (Array.isArray(rows)) {
-                            remoteMatches = rows.map(r => ({
-                                name: r.name || (r.display_name ? r.display_name.split(',')[0] : 'Lokasi'),
-                                addr: formatAddressParts(r.address, r.display_name),
-                                lat: parseFloat(r.lat),
-                                lng: parseFloat(r.lon)
-                            })).filter(r => Number.isFinite(r.lat) && Number.isFinite(r.lng));
-                        }
-                    }
-                } catch (e) {}
+                const vbMinLon = (refLng - 1.5).toFixed(4);
+                const vbMinLat = (refLat - 1.5).toFixed(4);
+                const vbMaxLon = (refLng + 1.5).toFixed(4);
+                const vbMaxLat = (refLat + 1.5).toFixed(4);
+                const [photonData, nomData] = await Promise.all([
+                    fetchSearchJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${refLat}&lon=${refLng}&limit=7`),
+                    fetchSearchJson(`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&viewbox=${vbMinLon},${vbMaxLat},${vbMaxLon},${vbMinLat}&q=${encodeURIComponent(q)}`)
+                ]);
+
+                if (photonData && Array.isArray(photonData.features)) {
+                    photonData.features.forEach(ft => {
+                        const coords = ft?.geometry?.coordinates;
+                        const pr = ft?.properties || {};
+                        if (!Array.isArray(coords) || coords.length < 2) return;
+                        const lng = parseFloat(coords[0]), lat = parseFloat(coords[1]);
+                        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                        const addrParts = [pr.street, pr.district || pr.locality, pr.city || pr.county, pr.country].filter(Boolean);
+                        const name = pr.name || addrParts[0] || 'Lokasi';
+                        remoteMatches.push({
+                            name,
+                            addr: [...new Set([name, ...addrParts])].join(', '),
+                            lat,
+                            lng,
+                            distKm: calcGeoDistanceKm(refLat, refLng, lat, lng),
+                            source: pr.osm_value || 'POI'
+                        });
+                    });
+                }
+
+                if (Array.isArray(nomData)) {
+                    nomData.forEach(r => {
+                        const lat = parseFloat(r.lat), lng = parseFloat(r.lon);
+                        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+                        remoteMatches.push({
+                            name: r.name || (r.display_name ? r.display_name.split(',')[0] : 'Lokasi'),
+                            addr: formatAddressParts(r.address, r.display_name),
+                            lat,
+                            lng,
+                            distKm: calcGeoDistanceKm(refLat, refLng, lat, lng),
+                            source: 'Peta'
+                        });
+                    });
+                }
             }
 
-            const combined = [...remoteMatches];
-            localMatches.forEach(lm => {
-                if (!combined.some(c => Math.abs(c.lat - lm.lat) < 0.002 && Math.abs(c.lng - lm.lng) < 0.002)) {
-                    combined.push(lm);
+            const combined = [];
+            const pushUnique = (item) => {
+                if (!combined.some(c => Math.abs(c.lat - item.lat) < 0.0012 && Math.abs(c.lng - item.lng) < 0.0012)) {
+                    combined.push(item);
                 }
-            });
+            };
+            remoteMatches.sort((a, b) => a.distKm - b.distKm).forEach(pushUnique);
+            localMatches.forEach(pushUnique);
 
             if (combined.length === 0) {
                 listEl.innerHTML = `<div class="p-3 text-center text-[11px] text-slate-500 space-y-1.5">
-                    <div>Lokasi tidak ditemukan. Coba kata kunci lain atau klik <b>Buka Google Maps</b> lalu paste link lokasinya di sini.</div>
+                    <div>Lokasi belum ditemukan. Klik langsung titik gedung/jalan Anda di <b>Peta Google Satelit</b> di bawah, atau klik <b>Buka Google Maps</b> lalu paste link lokasinya.</div>
                 </div>`;
                 return;
             }
 
-            listEl.innerHTML = combined.slice(0, 8).map((loc, idx) => {
+            listEl.innerHTML = combined.slice(0, 10).map(loc => {
                 const safeAddr = String(loc.addr || loc.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
                 const safeName = String(loc.name || '').replace(/</g, '&lt;');
+                const distLabel = Number.isFinite(loc.distKm) ? `${loc.distKm < 1 ? `${Math.round(loc.distKm * 1000)}m` : `${loc.distKm.toFixed(1)} km`}` : '';
                 return `
                     <button type="button" onclick="selectManualLocationPoint(${loc.lat}, ${loc.lng}, '${safeAddr}')"
                         class="w-full text-left px-2.5 py-2 hover:bg-blue-50 flex items-start justify-between gap-2 transition cursor-pointer">
@@ -8628,7 +8773,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                             <div class="font-bold text-[11px] text-slate-900 truncate"><i class="fa-solid fa-location-dot text-red-500 mr-1"></i>${safeName}</div>
                             <div class="text-[10px] text-slate-500 truncate">${String(loc.addr || '').replace(/</g, '&lt;')}</div>
                         </div>
-                        <span class="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded shrink-0">Pilih</span>
+                        <div class="flex flex-col items-end shrink-0 gap-0.5">
+                            <span class="text-[9px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">Pilih</span>
+                            ${distLabel ? `<span class="text-[9px] text-slate-400 font-semibold">${distLabel}</span>` : ''}
+                        </div>
                     </button>
                 `;
             }).join('');
@@ -8636,7 +8784,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
         function selectManualLocationPoint(lat, lng, fullAddress) {
             applyLockedClientCoordinates(lat, lng, {
-                label: 'Dipilih Manual',
+                label: 'Titik Terpilih',
                 address: fullAddress,
                 forceFillAddress: true,
                 updateMap: true
@@ -8650,14 +8798,21 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         function getBuyerGPS() {
             const t = translations[currentLang] || translations['tl'];
             const btnText = document.getElementById('gps-btn-text');
-            if (btnText) btnText.innerText = t.gps_detecting || "Deteksi Lokasi GPS Akurat...";
+            if (btnText) btnText.innerText = t.gps_detecting || "Kalibrasi GPS Satelit...";
 
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
-                    title: t.gps_swal_title || 'Mencari Sinyal GPS Terkuat...',
-                    html: t.gps_swal_html || 'Sistem sedang memindai GPS untuk mengunci posisi <b>persis Anda berada sekarang</b>.<br><br><b class="text-red-600">TIP:</b> Aktifkan Lokasi/GPS perangkat. Anda juga bisa pakai <b>Cari Lokasi / Google Maps</b> bila di dalam gedung.',
+                    title: t.gps_swal_title || 'Mengunci Sinyal GPS Satelit HP...',
+                    html: `<div id="gps-live-meter" class="text-xs text-slate-600 space-y-2">${t.gps_swal_html || 'Menunggu sinyal GPS paling presisi (<b>&lt; 20m</b>). Pastikan GPS HP menyala.<br><span class="text-[11px] text-slate-400">Memindai satelit &amp; sensor lokasi...</span>'}</div>`,
                     allowOutsideClick: false,
+                    showCancelButton: true,
+                    cancelButtonText: 'Pilih di Peta Google Maps',
                     didOpen: () => { Swal.showLoading(); }
+                }).then((res) => {
+                    if (res && res.dismiss === Swal.DismissReason.cancel) {
+                        const box = document.getElementById('cart-location-picker-box');
+                        if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
+                    }
                 });
             }
 
@@ -8665,20 +8820,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 let watchId = null;
                 let bestPosition = null;
                 let timeoutId = null;
-                let earlyGoodTimer = null;
+                let sampleCount = 0;
                 let resolvedOnce = false;
+                const startedAt = Date.now();
 
                 const finishWithPosition = async (pos) => {
                     if (resolvedOnce) return;
                     resolvedOnce = true;
                     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
                     if (timeoutId) clearTimeout(timeoutId);
-                    if (earlyGoodTimer) clearTimeout(earlyGoodTimer);
 
                     if (pos && pos.coords) {
                         const lat = pos.coords.latitude;
                         const lng = pos.coords.longitude;
-                        const accuracy = pos.coords.accuracy;
+                        const accuracy = Number(pos.coords.accuracy || 0);
 
                         applyLockedClientCoordinates(lat, lng, { accuracy, label: 'GPS Akurat' });
                         const addressName = await fetchAddressName(lat, lng);
@@ -8690,72 +8845,88 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                             forceFillAddress: true
                         });
 
+                        if (accuracy > 35) {
+                            const box = document.getElementById('cart-location-picker-box');
+                            if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
+                        }
+
                         if (btnText) btnText.innerHTML = (t.gps_locked_btn || 'Lokasi Akurat Dikunci') + ' <i class="fa-solid fa-check text-green-600 ml-1"></i>';
 
                         if (typeof Swal !== 'undefined') {
-                            const accStr = Math.round(accuracy || 0);
+                            const accStr = Math.round(accuracy);
                             const mapsPin = buildGoogleMapsPinUrl(lat, lng);
+                            const indoorTip = accuracy > 35
+                                ? `<div class="mt-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[11px]">Akurasi ±${accStr}m (sinyal dalam ruangan). Peta Google Satelit sudah dibuka di bawah — silakan tap/geser pin biru bila ingin pas tepat di atap rumah Anda.</div>`
+                                : '';
                             let finalHtml = (t.gps_locked_html || `Akurasi Radius: <b>±${accStr} meter</b><br><br>{addr}`)
                                 .replace('{acc}', accStr)
-                                .replace('{addr}', `${finalAddr}<br><a href="${mapsPin}" target="_blank" rel="noopener" class="inline-block mt-2 text-blue-600 underline font-bold text-xs">Buka Titik di Google Maps</a>`);
+                                .replace('{addr}', `${finalAddr}${indoorTip}<br><a href="${mapsPin}" target="_blank" rel="noopener" class="inline-block mt-2 text-blue-600 underline font-bold text-xs">Buka Titik di Google Maps</a>`);
                             Swal.fire({
-                                icon: 'success',
-                                title: t.gps_locked_title || 'Lokasi Akurat Terkunci!',
+                                icon: accuracy <= 45 ? 'success' : 'info',
+                                title: t.gps_locked_title || (accuracy <= 45 ? 'Lokasi Presisi Terkunci!' : 'Lokasi Terdeteksi (Bisa Sesuaikan Pin)'),
                                 html: finalHtml,
                                 confirmButtonColor: '#16a34a'
                             });
                         }
                     } else {
-                        // Fallback ke getCurrentPosition standar (Wi-Fi/Jaringan) jika watchPosition tidak sempat mengunci
                         navigator.geolocation.getCurrentPosition(
                             (fallbackPos) => {
                                 resolvedOnce = false;
                                 finishWithPosition(fallbackPos);
                             },
                             () => {
-                                if (btnText) btnText.innerText = t.gps_failed_btn || "Gagal GPS — Gunakan Cari Lokasi";
+                                if (btnText) btnText.innerText = t.gps_failed_btn || "Gagal GPS — Pilih di Peta Maps";
                                 const box = document.getElementById('cart-location-picker-box');
                                 if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
                                 if (typeof Swal !== 'undefined') {
                                     Swal.fire({
                                         icon: 'warning',
                                         title: t.gps_failed_title || 'Sinyal GPS Tidak Tersedia',
-                                        html: t.gps_failed_html || 'Izin lokasi ditolak atau sinyal GPS lemah.<br><br>Silakan gunakan kolom <b>Cari Lokasi / Google Maps</b> di bawah untuk memilih titik lokasi Anda secara manual.',
+                                        html: t.gps_failed_html || 'Izin GPS ditolak atau sinyal lemah.<br><br>Silakan klik langsung lokasi Anda di <b>Peta Google Satelit</b> atau cari nama tempat di bawah.',
                                         confirmButtonColor: '#2563eb'
                                     });
                                 }
                             },
-                            { enableHighAccuracy: false, maximumAge: 60000, timeout: 4500 }
+                            { enableHighAccuracy: true, maximumAge: 0, timeout: 6000 }
                         );
                     }
                 };
 
                 watchId = navigator.geolocation.watchPosition(
                     (position) => {
-                        if (resolvedOnce) return;
+                        if (resolvedOnce || !position || !position.coords) return;
+                        sampleCount += 1;
+                        const posAgeMs = position.timestamp ? (startedAt - position.timestamp) : 0;
+                        if (sampleCount === 1 && posAgeMs > 15000 && position.coords.accuracy > 50) {
+                            return;
+                        }
                         if (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy) {
                             bestPosition = position;
                         }
-                        if (bestPosition.coords.accuracy <= 35) {
+                        const curAcc = Math.round(bestPosition.coords.accuracy || 0);
+                        if (btnText) btnText.innerText = `Kalibrasi GPS (±${curAcc}m)...`;
+                        const meterEl = document.getElementById('gps-live-meter');
+                        if (meterEl) {
+                            meterEl.innerHTML = `Menyempurnakan sinyal GPS (Sampel #${sampleCount})...<br>Akurasi terbaik saat ini: <b class="text-blue-600">±${curAcc} meter</b>`;
+                        }
+                        if (bestPosition.coords.accuracy <= 18 || (sampleCount >= 2 && bestPosition.coords.accuracy <= 25)) {
                             finishWithPosition(bestPosition);
-                        } else if (!earlyGoodTimer && bestPosition.coords.accuracy <= 180) {
-                            earlyGoodTimer = setTimeout(() => {
-                                if (!resolvedOnce && bestPosition) finishWithPosition(bestPosition);
-                            }, 2200);
                         }
                     },
                     (error) => {
                         console.warn("GPS Watch Error:", error);
-                        if (!resolvedOnce) {
+                        if (!resolvedOnce && bestPosition) {
                             finishWithPosition(bestPosition);
+                        } else if (!resolvedOnce && error && error.code === 1) {
+                            finishWithPosition(null);
                         }
                     },
-                    { enableHighAccuracy: true, maximumAge: 0, timeout: 9000 }
+                    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
                 );
 
                 timeoutId = setTimeout(() => {
                     if (!resolvedOnce) finishWithPosition(bestPosition);
-                }, 6500);
+                }, 8500);
 
             } else {
                 const box = document.getElementById('cart-location-picker-box');
