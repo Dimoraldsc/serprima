@@ -415,10 +415,10 @@
                         <i class="fa-solid fa-robot"></i>
                     </div>
                     <div class="min-w-0">
-                        <h4 id="ai-chat-header-title" class="font-bold text-sm leading-tight truncate">Asisten Portal</h4>
+                        <h4 id="ai-chat-header-title" class="font-bold text-sm leading-tight truncate" data-i18n="ai_portal_name">Asisten Portal</h4>
                         <p class="text-[11px] text-blue-100 flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-                            <span>Online 24/7</span>
+                            <span id="ai-chat-online-24-7" data-i18n="ai_online_24_7">Online 24/7</span>
                         </p>
                     </div>
                 </div>
@@ -432,21 +432,21 @@
 
             <!-- Messages Container -->
             <div id="ai-chat-messages" class="p-3.5 bg-slate-50 flex-1 overflow-y-auto custom-scrollbar space-y-2.5 min-h-[230px] max-h-[360px]">
-                <div class="bg-white border border-slate-100 rounded-2xl rounded-tl-sm p-3 text-xs text-slate-700 shadow-sm leading-relaxed" id="ai-chat-welcome-bubble">
+                <div class="bg-white border border-slate-100 rounded-2xl rounded-tl-sm p-3 text-xs text-slate-700 shadow-sm leading-relaxed" id="ai-chat-welcome-bubble" data-i18n="ai_welcome_msg">
                     Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?
                 </div>
                 <!-- Quick Prompts -->
                 <div id="ai-quick-prompts" class="flex flex-wrap gap-1.5 pt-1">
-                    <button type="button" onclick="sendQuickAiPrompt('Daftar semua barang yang tersedia dan harganya')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_products">
+                    <button type="button" onclick="sendLocalizedAiPrompt('ai_p_products')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_products">
                         📦 Semua Barang
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara order dan bayar di toko ini?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_order">
+                    <button type="button" onclick="sendLocalizedAiPrompt('ai_p_order')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_order">
                         🛒 Cara Order
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Metode pembayaran dan pengiriman apa saja yang tersedia?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_payment">
+                    <button type="button" onclick="sendLocalizedAiPrompt('ai_p_payment')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_payment">
                         💳 Pembayaran & Kirim
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara cek status pesanan saya?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_track">
+                    <button type="button" onclick="sendLocalizedAiPrompt('ai_p_track')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_track">
                         🚚 Lacak Pesanan
                     </button>
                 </div>
@@ -2484,6 +2484,9 @@
                 proof_required_warn: "Favór anexa foto komprovativo pagamentu uluk!",
                 courier_label: "Hili Métodu Enviu / Kurir",
                 btn_checkout: "Korsia via WhatsApp (Direct Checkout)",
+                ai_portal_name: "Asistente Portal",
+                ai_online_24_7: "Ativu 24/7",
+                ai_welcome_msg: "Olá! Ha'u Asistente Portal, prontu ajuda 24/7. Iha buat ruma ne'ebé ha'u bele ajuda?",
                 ai_launcher_title: "Presiza Ajuda?",
                 ai_launcher_sub: "Chat ho asistente AI, prontu 24/7.",
                 ai_status_online: "Ativu",
@@ -2492,6 +2495,10 @@
                 ai_q_order: "🛒 Oinsá Kompra",
                 ai_q_payment: "💳 Pagamentu & Enviu",
                 ai_q_track: "🚚 Rastreia Pedidu",
+                ai_p_products: "Lista produtu hotu ne'ebé iha ho nia presu",
+                ai_p_order: "Oinsá atu halo pedidu no selu iha loja ida-ne'e?",
+                ai_p_payment: "Métodu pagamentu no enviu saida de'it mak disponível?",
+                ai_p_track: "Oinsá atu haree estadu ha'u-nia pedidu?",
                 ai_input_placeholder: "Hakerek Ita-nia pergunta...",
                 track_title: "Rastreia Pedidu (Tracking Live)",
                 track_placeholder: "Kartaun Pedidu / Kode Order (#SERP-...)",
@@ -2763,6 +2770,9 @@
                 proof_required_warn: "Silakan unggah foto bukti pembayaran terlebih dahulu!",
                 courier_label: "Pilih Ekspedisi / Kurir",
                 btn_checkout: "Pesan via WhatsApp (Direct Checkout)",
+                ai_portal_name: "Asisten Portal",
+                ai_online_24_7: "Online 24/7",
+                ai_welcome_msg: "Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?",
                 ai_launcher_title: "Butuh bantuan?",
                 ai_launcher_sub: "Chat asisten AI, siap 24/7.",
                 ai_status_online: "Online",
@@ -2771,6 +2781,10 @@
                 ai_q_order: "🛒 Cara Order",
                 ai_q_payment: "💳 Pembayaran & Kirim",
                 ai_q_track: "🚚 Lacak Pesanan",
+                ai_p_products: "Daftar semua barang yang tersedia dan harganya",
+                ai_p_order: "Bagaimana cara order dan bayar di toko ini?",
+                ai_p_payment: "Metode pembayaran dan pengiriman apa saja yang tersedia?",
+                ai_p_track: "Bagaimana cara cek status pesanan saya?",
                 ai_input_placeholder: "Tulis pertanyaan Anda...",
                 track_title: "Lacak Pesanan (Live Tracking)",
                 track_placeholder: "Kode Pesanan (#SERP-...)",
@@ -3042,6 +3056,9 @@
                 proof_required_warn: "Please upload your payment proof photo first!",
                 courier_label: "Select Courier",
                 btn_checkout: "Order via WhatsApp (Direct Checkout)",
+                ai_portal_name: "Portal Assistant",
+                ai_online_24_7: "Online 24/7",
+                ai_welcome_msg: "Hello! I'm Portal Assistant, ready to help 24/7. How can I help you?",
                 ai_launcher_title: "Need help?",
                 ai_launcher_sub: "Chat with AI assistant, 24/7.",
                 ai_status_online: "Online",
@@ -3050,6 +3067,10 @@
                 ai_q_order: "🛒 How to Order",
                 ai_q_payment: "💳 Payment & Shipping",
                 ai_q_track: "🚚 Track Order",
+                ai_p_products: "List all available products and their prices",
+                ai_p_order: "How do I order and pay in this store?",
+                ai_p_payment: "What payment and shipping methods are available?",
+                ai_p_track: "How can I check my order status?",
                 ai_input_placeholder: "Type your question...",
                 track_title: "Track Order (Live Tracking)",
                 track_placeholder: "Order Code (#SERP-...)",
@@ -3321,6 +3342,9 @@
                 proof_required_warn: "Por favor, anexe a foto do comprovativo de pagamento primeiro!",
                 courier_label: "Selecionar Transportadora",
                 btn_checkout: "Encomendar via WhatsApp (Direct Checkout)",
+                ai_portal_name: "Assistente Portal",
+                ai_online_24_7: "Online 24/7",
+                ai_welcome_msg: "Olá! Sou o Assistente Portal, pronto para ajudar 24/7. Em que posso ajudar?",
                 ai_launcher_title: "Precisa de ajuda?",
                 ai_launcher_sub: "Chat com assistente IA, 24/7.",
                 ai_status_online: "Em linha",
@@ -3329,6 +3353,10 @@
                 ai_q_order: "🛒 Como Pedir",
                 ai_q_payment: "💳 Pagamento e Envio",
                 ai_q_track: "🚚 Rastrear Pedido",
+                ai_p_products: "Lista de todos os produtos disponíveis e os seus preços",
+                ai_p_order: "Como fazer um pedido e pagar nesta loja?",
+                ai_p_payment: "Quais métodos de pagamento e envio estão disponíveis?",
+                ai_p_track: "Como posso verificar o estado do meu pedido?",
                 ai_input_placeholder: "Escreva a sua dúvida...",
                 track_title: "Rastrear Pedido (Ao Vivo)",
                 track_placeholder: "Código do Pedido (#SERP-...)",
@@ -7950,17 +7978,34 @@
 
         function applyAiAgentUiSettings() {
             const cfg = getAiConfig();
+            const t = translations[currentLang] || translations['tl'];
             const widget = document.getElementById('ai-support-widget');
             if (widget) {
                 if (cfg.enabled === false) widget.classList.add('hidden');
                 else widget.classList.remove('hidden');
             }
+            const rawName = String(cfg.agentName || '').trim();
+            const isDefaultName = !rawName || rawName === 'Asisten Portal' || rawName === 'Asistente Portal' || rawName === 'Portal Assistant' || rawName === 'Assistente Portal';
+            const displayAgentName = isDefaultName ? (t.ai_portal_name || 'Asisten Portal') : rawName;
+
+            const rawWelcome = String(cfg.welcomeMessage || '').trim();
+            const isDefaultWelcome = !rawWelcome || rawWelcome === 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?';
+            const displayWelcomeMsg = isDefaultWelcome ? (t.ai_welcome_msg || 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?') : rawWelcome;
+
             const headerTitle = document.getElementById('ai-chat-header-title');
-            if (headerTitle) headerTitle.innerText = cfg.agentName || 'Asisten Portal';
+            if (headerTitle) headerTitle.innerText = displayAgentName;
+            const onlineBadge = document.getElementById('ai-chat-online-24-7');
+            if (onlineBadge) onlineBadge.innerText = t.ai_online_24_7 || 'Online 24/7';
             const welcomeBubble = document.getElementById('ai-chat-welcome-bubble');
-            if (welcomeBubble) welcomeBubble.innerText = cfg.welcomeMessage || 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?';
+            if (welcomeBubble) welcomeBubble.innerText = displayWelcomeMsg;
             const pillLabel = document.getElementById('ai-pill-label');
-            if (pillLabel) pillLabel.innerText = cfg.agentName || 'Chat AI';
+            if (pillLabel) pillLabel.innerText = isDefaultName ? (t.ai_chat_cta || 'Chat AI') : rawName;
+        }
+
+        function sendLocalizedAiPrompt(promptKey) {
+            const t = translations[currentLang] || translations['tl'];
+            const promptText = t[promptKey] || promptKey;
+            sendQuickAiPrompt(promptText);
         }
 
         async function saveAiAgentSettings() {
@@ -10128,6 +10173,7 @@
             renderClientCategories();
             renderProducts();
             renderHeroBanner();
+            if (typeof applyAiAgentUiSettings === 'function') applyAiAgentUiSettings();
 
             // Re-render Admin Tables secara Real-Time jika Admin sedang login
             if (adminState && adminState.isLoggedIn) {
