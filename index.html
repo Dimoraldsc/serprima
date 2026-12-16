@@ -5472,21 +5472,28 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     headers['Authorization'] = `Bearer ${apiKeyVal}`;
                 }
 
-                let resp = await fetch(url, {
-                    method,
-                    headers,
-                    body: JSON.stringify(payloadObj)
-                });
+                const fetchWith20sTimeout = async (reqHeaders) => {
+                    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+                    try {
+                        return await fetch(url, {
+                            method,
+                            headers: reqHeaders,
+                            body: JSON.stringify(payloadObj),
+                            ...(ctrl ? { signal: ctrl.signal } : {})
+                        });
+                    } finally {
+                        if (timer) clearTimeout(timer);
+                    }
+                };
+
+                let resp = await fetchWith20sTimeout(headers);
                 let rawText = await resp.text().catch(() => '');
 
                 if (resp && resp.status >= 500 && headers['Authorization'] && rawText.includes('PGRST300')) {
                     const retryHeaders = { ...headers };
                     delete retryHeaders['Authorization'];
-                    resp = await fetch(url, {
-                        method,
-                        headers: retryHeaders,
-                        body: JSON.stringify(payloadObj)
-                    });
+                    resp = await fetchWith20sTimeout(retryHeaders);
                     rawText = await resp.text().catch(() => '');
                 }
 
@@ -5570,8 +5577,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
                 const syncOutcome = await runWithStartupTimeout(
                     dbSyncTask,
-                    6000,
-                    { ok: false, timeout: true, error: new Error('Koneksi ke database timeout (> 6 detik).') }
+                    20000,
+                    { ok: false, timeout: true, error: new Error('Koneksi ke database timeout (> 20 detik).') }
                 );
 
                 if (syncOutcome && syncOutcome.ok) {
