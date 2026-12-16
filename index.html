@@ -1006,7 +1006,7 @@
                         <div id="direct-qris-order-code-box" class="bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
                                 <div class="text-[8px] font-extrabold text-indigo-700 uppercase tracking-wider">KODE ORDER ANDA (SALIN &amp; CATAT UNTUK LACAK)</div>
-                                <div id="direct-qris-generated-code" class="font-black text-sm text-indigo-900 tracking-wide select-all leading-tight">#SERP-0000</div>
+                                <div id="direct-qris-generated-code" onclick="copyOrderIdValue(this.innerText, this)" class="font-black text-sm text-indigo-900 tracking-wide select-all leading-tight cursor-pointer hover:underline inline-flex items-center gap-1" title="Klik untuk salin Kode Order">#SERP-0000</div>
                             </div>
                             <button type="button" onclick="copyTextField('direct-qris-generated-code')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-md shadow-sm transition cursor-pointer shrink-0 flex items-center gap-1">
                                 <i class="fa-regular fa-copy"></i> <span>Salin</span>
@@ -1156,7 +1156,10 @@
                         <div class="flex justify-between items-center text-xs">
                             <span class="text-gray-500" data-i18n="order_code_lbl">Kode Pedidu:</span>
                             <div class="flex items-center gap-2">
-                                <span id="track-order-code" class="font-black text-serprima text-sm">#SERP-1001</span>
+                                <button type="button" onclick="copyOrderIdValue(document.getElementById('track-order-code')?.innerText, this)" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 transition cursor-pointer" title="Klik untuk salin Order ID">
+                                    <span id="track-order-code" class="font-black text-serprima text-sm">#SERP-1001</span>
+                                    <i class="fa-regular fa-copy text-[11px] text-gray-500"></i>
+                                </button>
                                 <button onclick="searchOrderTracking(true)" class="bg-gray-200 hover:bg-gray-300 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded-md transition flex items-center gap-1 cursor-pointer" title="Segarkan Status">
                                     <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="refresh_btn">Segarkan</span>
                                 </button>
@@ -2478,16 +2481,50 @@
             onPaymentMethodChange(mode);
         }
 
+        function copyOrderIdValue(rawText, triggerEl = null) {
+            const textVal = String(rawText || '').trim();
+            if (!textVal) return;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textVal).catch(() => {
+                    fallbackCopyOrderText(textVal);
+                });
+            } else {
+                fallbackCopyOrderText(textVal);
+            }
+
+            if (triggerEl && triggerEl.classList) {
+                triggerEl.classList.add('ring-2', 'ring-emerald-400');
+                setTimeout(() => {
+                    try { triggerEl.classList.remove('ring-2', 'ring-emerald-400'); } catch (e) {}
+                }, 700);
+            }
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: 'Order ID Disalin!', text: textVal, toast: true, position: 'bottom-end', timer: 1600, showConfirmButton: false });
+            }
+        }
+
+        function fallbackCopyOrderText(textVal) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = textVal;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                if (typeof document.execCommand === 'function') {
+                    document.execCommand('copy');
+                }
+                document.body.removeChild(ta);
+            } catch (e) {}
+        }
+
         function copyTextField(elementId) {
             const el = document.getElementById(elementId);
             if (!el) return;
-            const textVal = el.innerText.trim();
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(textVal).catch(() => {});
-            }
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'success', title: 'Disalin!', text: textVal, toast: true, position: 'bottom-end', timer: 1600, showConfirmButton: false });
-            }
+            copyOrderIdValue(el.innerText, el);
         }
 
         function downloadCheckoutQr() {
@@ -7407,7 +7444,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             Swal.fire({
                 icon: 'success',
                 title: initialStatus === 'Dikonfirmasi' ? 'Pembayaran QRIS Terverifikasi!' : 'Bukti QRIS Terkirim!',
-                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-indigo-700 text-base">${orderCode}</b></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan dikonfirmasi & diteruskan ke WhatsApp Admin (+67074026697).' : 'Bukti terkirim ke Admin WhatsApp (+67074026697). Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
+                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-bold text-indigo-700 text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan dikonfirmasi & diteruskan ke WhatsApp Admin (+67074026697).' : 'Bukti terkirim ke Admin WhatsApp (+67074026697). Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
                 confirmButtonText: 'Lacak Order Sekarang',
                 confirmButtonColor: '#4f46e5',
                 showDenyButton: true,
@@ -7541,7 +7578,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             Swal.fire({
                 icon: 'success',
                 title: t.swal_order_success || 'Pedidu Ne\'e Rejista Ona!',
-                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-serprima text-base">${orderCode}</b></p><p class="text-xs text-gray-600">${initialOrderStatus === 'Menunggu Konfirmasi' ? 'Bukti pembayaran telah dikirim. Menunggu konfirmasi admin, simpan nomor order Anda untuk lacak status produk.' : 'Simpan nomor order Anda untuk melacak status pengiriman.'}</p></div>`,
+                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-serprima text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-gray-600">${initialOrderStatus === 'Menunggu Konfirmasi' ? 'Bukti pembayaran telah dikirim. Menunggu konfirmasi admin, simpan nomor order Anda untuk lacak status produk.' : 'Simpan nomor order Anda untuk melacak status pengiriman.'}</p></div>`,
                 confirmButtonText: t.swal_btn_send_wa || 'Kirim via WhatsApp',
                 confirmButtonColor: '#16a34a',
                 showDenyButton: true,
@@ -9983,10 +10020,16 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     : (st === 'Dikirim' || st === 'Envia' || st === 'Menunggu Konfirmasi'
                         ? 'bg-amber-500'
                         : (unpaidOrder ? 'bg-red-500' : 'bg-blue-500'));
+                const displayOrderCode = String(o.order_code || '#SERP-1001').replace(/'/g, '');
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-[#F8FAFF] transition-colors border-b border-[#EEF2F9]";
                 tr.innerHTML = `
-                    <td class="p-2.5 font-bold text-[#3B66E0]">${o.order_code || '#SERP-1001'}</td>
+                    <td class="p-2.5 font-bold text-[#3B66E0]">
+                        <button type="button" onclick="copyOrderIdValue('${displayOrderCode}', this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50/70 hover:bg-blue-100 text-[#3B66E0] border border-blue-200/80 transition cursor-pointer font-bold text-xs" title="Klik untuk salin Order ID">
+                            <span>${displayOrderCode}</span>
+                            <i class="fa-regular fa-copy text-[10px] opacity-75"></i>
+                        </button>
+                    </td>
                     <td class="p-2.5">
                         <div class="font-bold text-gray-800">${o.buyer_name}</div>
                         <div class="text-[10px] text-gray-500 line-clamp-1" title="${o.buyer_address}">${o.buyer_address}</div>
