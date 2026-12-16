@@ -1759,10 +1759,32 @@
                         </div>
                     </div>
 
+                    <!-- BULK SELECTION & DELETE ACTION BAR -->
+                    <div id="admin-orders-bulk-bar" class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-[#E5EBF5] px-3 py-2 rounded-xl text-xs">
+                        <label class="inline-flex items-center gap-2 font-bold text-[#172B69] cursor-pointer select-none">
+                            <input type="checkbox" id="admin-orders-select-all-bar-cb" onchange="toggleSelectAllAdminOrders(this.checked)" class="w-4 h-4 rounded accent-red-600 cursor-pointer">
+                            <span data-i18n="admin_orders_select_all">Pilih Semua</span>
+                            <span id="admin-orders-selected-count" class="text-[11px] font-extrabold text-slate-500">(0 dipilih)</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="admin-orders-delete-selected-btn" onclick="deleteSelectedAdminOrders()" disabled class="bg-red-600 hover:bg-red-700 disabled:bg-red-200 disabled:text-red-400 disabled:cursor-not-allowed text-white font-bold px-3 py-1.5 rounded-lg text-[11px] shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>Hapus Terpilih</span>
+                            </button>
+                            <button type="button" id="admin-orders-delete-all-btn" onclick="deleteAllAdminOrders()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 disabled:opacity-40 disabled:cursor-not-allowed font-bold px-3 py-1.5 rounded-lg text-[11px] transition inline-flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-trash-can-arrow-up"></i>
+                                <span>Hapus Semua</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left border border-[#E5EBF5] rounded-xl overflow-hidden">
                             <thead class="bg-[#EEF3FB] text-[#172B69] font-bold">
                                 <tr>
+                                    <th class="p-2.5 border-b border-[#DCE5F5] text-center w-10">
+                                        <input type="checkbox" id="admin-orders-select-all-cb" onchange="toggleSelectAllAdminOrders(this.checked)" class="w-4 h-4 rounded accent-red-600 cursor-pointer" title="Tandai Semua">
+                                    </th>
                                     <th class="p-2.5 border-b border-[#DCE5F5]">Order ID</th>
                                     <th class="p-2.5 border-b border-[#DCE5F5]" data-i18n="admin_order_col_client">Pelanggan &amp; Alamat</th>
                                     <th class="p-2.5 border-b border-[#DCE5F5]" data-i18n="admin_order_col_pay">Pembayaran &amp; Kurir</th>
@@ -10432,10 +10454,13 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (countEl) countEl.innerText = `${filteredOrders.length} / ${globalOrders.length}`;
             if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
 
+            lastFilteredAdminOrders = filteredOrders;
+
             if (filteredOrders.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-400">
+                tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-gray-400">
                     <i class="fa-solid fa-clipboard-list text-3xl mb-2"></i><br>${t.admin_order_empty || 'Belum ada pesanan masuk untuk filter ini.'}
                 </td></tr>`;
+                syncAdminOrderSelectionUi();
                 return;
             }
 
@@ -10477,9 +10502,14 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         ? 'bg-amber-500'
                         : (unpaidOrder ? 'bg-red-500' : 'bg-blue-500'));
                 const displayOrderCode = String(o.order_code || '#SERP-1001').replace(/'/g, '');
+                const orderSelectionKey = getAdminOrderSelectionKey(o);
+                const isSelectedRow = selectedAdminOrderKeys.has(orderSelectionKey);
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-[#F8FAFF] transition-colors border-b border-[#EEF2F9]";
+                tr.className = `${isSelectedRow ? 'bg-red-50/50' : 'hover:bg-[#F8FAFF]'} transition-colors border-b border-[#EEF2F9]`;
                 tr.innerHTML = `
+                    <td class="p-2.5 text-center">
+                        <input type="checkbox" ${isSelectedRow ? 'checked' : ''} data-order-key="${orderSelectionKey.replace(/"/g, '&quot;')}" onchange="toggleAdminOrderRowSelection(this.dataset.orderKey, this.checked)" class="admin-order-row-cb w-4 h-4 rounded accent-red-600 cursor-pointer" title="Tandai Order ${displayOrderCode}">
+                    </td>
                     <td class="p-2.5 font-bold text-[#3B66E0]">
                         <button type="button" onclick="copyOrderIdValue('${displayOrderCode}', this)" class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-blue-50/70 hover:bg-blue-100 text-[#3B66E0] border border-blue-200/80 transition cursor-pointer font-bold text-xs" title="Klik untuk salin Order ID">
                             <span>${displayOrderCode}</span>
@@ -10540,12 +10570,228 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 </tr>`;
                 tbody.appendChild(tr);
             });
+            syncAdminOrderSelectionUi();
+        }
+
+        const selectedAdminOrderKeys = new Set();
+        let lastFilteredAdminOrders = [];
+
+        function getAdminOrderSelectionKey(orderObj) {
+            if (!orderObj) return '';
+            const normCode = normalizeOrderCodeQuery(orderObj.order_code || '');
+            if (normCode) return normCode;
+            return (orderObj.id !== undefined && orderObj.id !== null) ? `ID:${String(orderObj.id).trim()}` : '';
+        }
+
+        function syncAdminOrderSelectionUi() {
+            const visibleKeys = lastFilteredAdminOrders.map(getAdminOrderSelectionKey).filter(Boolean);
+            const selectedVisible = visibleKeys.filter(k => selectedAdminOrderKeys.has(k));
+            const allSelected = visibleKeys.length > 0 && selectedVisible.length === visibleKeys.length;
+
+            const selectAllHeader = document.getElementById('admin-orders-select-all-cb');
+            const selectAllBar = document.getElementById('admin-orders-select-all-bar-cb');
+            if (selectAllHeader) {
+                selectAllHeader.checked = allSelected;
+                selectAllHeader.indeterminate = selectedVisible.length > 0 && !allSelected;
+            }
+            if (selectAllBar) {
+                selectAllBar.checked = allSelected;
+                selectAllBar.indeterminate = selectedVisible.length > 0 && !allSelected;
+            }
+
+            const countLbl = document.getElementById('admin-orders-selected-count');
+            if (countLbl) countLbl.innerText = `(${selectedVisible.length} dipilih)`;
+
+            const delSelectedBtn = document.getElementById('admin-orders-delete-selected-btn');
+            if (delSelectedBtn) {
+                delSelectedBtn.disabled = selectedVisible.length === 0;
+                const spanEl = delSelectedBtn.querySelector('span');
+                if (spanEl) spanEl.innerText = selectedVisible.length > 0 ? `Hapus Terpilih (${selectedVisible.length})` : 'Hapus Terpilih';
+            }
+
+            const delAllBtn = document.getElementById('admin-orders-delete-all-btn');
+            if (delAllBtn) {
+                delAllBtn.disabled = visibleKeys.length === 0;
+                const spanEl = delAllBtn.querySelector('span');
+                if (spanEl) spanEl.innerText = visibleKeys.length > 0 ? `Hapus Semua (${visibleKeys.length})` : 'Hapus Semua';
+            }
+        }
+
+        function toggleAdminOrderRowSelection(orderKey, isChecked) {
+            if (!orderKey) return;
+            if (isChecked) selectedAdminOrderKeys.add(orderKey);
+            else selectedAdminOrderKeys.delete(orderKey);
+
+            document.querySelectorAll('.admin-order-row-cb').forEach(cb => {
+                if (cb.dataset && cb.dataset.orderKey === orderKey) {
+                    const row = cb.closest('tr');
+                    if (row) {
+                        row.classList.toggle('bg-red-50/50', Boolean(isChecked));
+                        row.classList.toggle('hover:bg-[#F8FAFF]', !isChecked);
+                    }
+                }
+            });
+            syncAdminOrderSelectionUi();
+        }
+
+        function toggleSelectAllAdminOrders(isChecked) {
+            const checked = Boolean(isChecked);
+            lastFilteredAdminOrders.forEach(o => {
+                const k = getAdminOrderSelectionKey(o);
+                if (!k) return;
+                if (checked) selectedAdminOrderKeys.add(k);
+                else selectedAdminOrderKeys.delete(k);
+            });
+            document.querySelectorAll('.admin-order-row-cb').forEach(cb => {
+                cb.checked = checked;
+                const row = cb.closest('tr');
+                if (row) {
+                    row.classList.toggle('bg-red-50/50', checked);
+                    row.classList.toggle('hover:bg-[#F8FAFF]', !checked);
+                }
+            });
+            syncAdminOrderSelectionUi();
+        }
+
+        async function executeOrdersBatchDelete(orderTargets = []) {
+            if (!Array.isArray(orderTargets) || orderTargets.length === 0) return { ok: true, count: 0 };
+
+            const dbIds = [];
+            const orderCodes = [];
+            orderTargets.forEach(t => {
+                if (!t) return;
+                const idStr = (t.id !== undefined && t.id !== null) ? String(t.id).trim() : '';
+                if (idStr && !idStr.startsWith('LOCAL-')) dbIds.push(idStr);
+                const normCode = normalizeOrderCodeQuery(t.order_code || '');
+                if (normCode) {
+                    orderCodes.push(normCode);
+                    const noHash = normCode.replace(/^#/, '');
+                    if (noHash && noHash !== normCode) orderCodes.push(noHash);
+                }
+            });
+
+            if (!isCanvasPreview && (typeof supabaseUrl !== 'undefined' && supabaseUrl && !supabaseUrl.includes('GANTI-DENGAN'))) {
+                const baseApiUrl = String(supabaseUrl).replace(/\/+$/, '');
+                const ordersRestBase = `${baseApiUrl}/rest/v1/orders`;
+                const uniqueIds = [...new Set(dbIds)];
+                const uniqueCodes = [...new Set(orderCodes)];
+                let anyOk = false;
+                let lastErr = null;
+                let lastStatus = null;
+
+                if (uniqueIds.length > 0) {
+                    const idFilter = uniqueIds.length === 1
+                        ? `id=eq.${encodeURIComponent(uniqueIds[0])}`
+                        : `id=in.(${uniqueIds.map(v => encodeURIComponent(v)).join(',')})`;
+                    const resById = await directPostgrestRequest('DELETE', `${ordersRestBase}?${idFilter}`, null, 'return=representation', 20000);
+                    if (resById.ok) {
+                        anyOk = true;
+                    } else {
+                        lastErr = resById.error;
+                        lastStatus = resById.status;
+                    }
+                }
+
+                if (uniqueCodes.length > 0) {
+                    const codeFilter = uniqueCodes.length === 1
+                        ? `order_code=eq.${encodeURIComponent(uniqueCodes[0])}`
+                        : `order_code=in.(${uniqueCodes.map(v => encodeURIComponent(v)).join(',')})`;
+                    const resByCode = await directPostgrestRequest('DELETE', `${ordersRestBase}?${codeFilter}`, null, 'return=representation', 20000);
+                    if (resByCode.ok) {
+                        anyOk = true;
+                    } else if (!anyOk) {
+                        lastErr = resByCode.error || lastErr;
+                        lastStatus = resByCode.status || lastStatus;
+                    }
+                }
+
+                if (!anyOk && lastErr) {
+                    const formatted = buildFormattedDbError(lastErr, lastStatus);
+                    Swal.fire({ icon: 'error', title: `Gagal Menghapus${formatted.status ? ` (HTTP ${formatted.status})` : ''}`, text: formatted.summary });
+                    return { ok: false, error: lastErr };
+                }
+            }
+
+            orderTargets.forEach(t => {
+                const key = getAdminOrderSelectionKey(t);
+                if (key) selectedAdminOrderKeys.delete(key);
+                markOrderAsDeleted(t.id, t.order_code);
+                purgeOrderLocally(t.id, t.order_code);
+            });
+
+            renderAdminOrdersTable();
+            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
+            return { ok: true, count: orderTargets.length };
+        }
+
+        async function deleteSelectedAdminOrders() {
+            const targets = lastFilteredAdminOrders.filter(o => selectedAdminOrderKeys.has(getAdminOrderSelectionKey(o)));
+            if (targets.length === 0) {
+                Swal.fire({ icon: 'info', title: 'Belum Ada yang Dipilih', text: 'Centang minimal 1 pesanan yang ingin dihapus.' });
+                return;
+            }
+            const confirmDelete = await Swal.fire({
+                title: `Hapus ${targets.length} Pesanan Terpilih?`,
+                html: `Sebanyak <b>${targets.length}</b> data pesanan yang ditandai akan <b>dihapus secara permanen</b> dari Database &amp; Laporan Jualan.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e53e3e',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: `Ya, Hapus (${targets.length})!`,
+                cancelButtonText: 'Batal'
+            });
+            if (!confirmDelete.isConfirmed) return;
+
+            const res = await executeOrdersBatchDelete(targets);
+            if (res.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: `${res.count} Pesanan Dihapus`,
+                    text: 'Pesanan yang ditandai berhasil dihapus dari sistem.',
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 2200,
+                    showConfirmButton: false
+                });
+            }
+        }
+
+        async function deleteAllAdminOrders() {
+            const targets = [...lastFilteredAdminOrders];
+            if (targets.length === 0) {
+                Swal.fire({ icon: 'info', title: 'Daftar Kosong', text: 'Tidak ada pesanan pada tampilan saat ini.' });
+                return;
+            }
+            const confirmDelete = await Swal.fire({
+                title: `Hapus Semua (${targets.length}) Pesanan?`,
+                html: `Seluruh <b>${targets.length}</b> pesanan yang tampil di Daftar Pesanan Masuk &amp; Laporan Jualan akan <b>dihapus secara permanen</b>.<br>Tindakan ini tidak bisa dibatalkan.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#e53e3e',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: `Ya, Hapus Semua (${targets.length})!`,
+                cancelButtonText: 'Batal'
+            });
+            if (!confirmDelete.isConfirmed) return;
+
+            const res = await executeOrdersBatchDelete(targets);
+            if (res.ok) {
+                Swal.fire({
+                    icon: 'success',
+                    title: `${res.count} Pesanan Dihapus`,
+                    text: 'Semua pesanan pada daftar berhasil dihapus dari sistem.',
+                    toast: true,
+                    position: 'bottom-end',
+                    timer: 2200,
+                    showConfirmButton: false
+                });
+            }
         }
 
         async function deleteAdminOrder(orderId) {
             const confirmDelete = await Swal.fire({
                 title: 'Hapus Pesanan?',
-                html: "Data pesanan ini akan <b>dihapus secara permanen</b> dari Database Supabase.<br>Tindakan ini tidak bisa dibatalkan.",
+                html: "Data pesanan ini akan <b>dihapus secara permanen</b> dari Database.<br>Tindakan ini tidak bisa dibatalkan.",
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#e53e3e',
@@ -10562,53 +10808,13 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 o => o && (String(o.id ?? '') === lookupStr || normalizeOrderCodeQuery(o.order_code) === normLookupCode)
             ) || getLocalStoredOrders().find(
                 o => o && (String(o.id ?? '') === lookupStr || normalizeOrderCodeQuery(o.order_code) === normLookupCode)
-            );
+            ) || {
+                id: !lookupStr.startsWith('#') ? lookupStr : null,
+                order_code: lookupStr.startsWith('#') ? normLookupCode : ''
+            };
 
-            const dbRowId = (targetOrder && targetOrder.id !== undefined && targetOrder.id !== null)
-                ? String(targetOrder.id).trim()
-                : (!lookupStr.startsWith('#') ? lookupStr : '');
-            const orderCodeToDelete = (targetOrder && targetOrder.order_code)
-                ? normalizeOrderCodeQuery(targetOrder.order_code)
-                : (lookupStr.startsWith('#') ? normLookupCode : '');
-
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    let deletedInDb = false;
-                    let lastErr = null;
-
-                    if (dbRowId && !dbRowId.startsWith('LOCAL-')) {
-                        const { data: delByIdData, error: delByIdErr } = await supabaseClient
-                            .from('orders')
-                            .delete()
-                            .eq('id', dbRowId)
-                            .select();
-                        if (!delByIdErr && Array.isArray(delByIdData) && delByIdData.length > 0) {
-                            deletedInDb = true;
-                        } else if (delByIdErr) {
-                            lastErr = delByIdErr;
-                        }
-                    }
-
-                    if (!deletedInDb && orderCodeToDelete) {
-                        const { error: delByCodeErr } = await supabaseClient
-                            .from('orders')
-                            .delete()
-                            .eq('order_code', orderCodeToDelete);
-                        if (delByCodeErr) lastErr = delByCodeErr;
-                    }
-
-                    if (lastErr && !deletedInDb) throw lastErr;
-                } catch(e) { 
-                    console.warn("Delete order error:", e); 
-                    Swal.fire({ icon: 'error', title: 'Gagal Menghapus', text: e.message });
-                    return;
-                }
-            }
-
-            markOrderAsDeleted(dbRowId || orderId, orderCodeToDelete || lookupStr);
-            purgeOrderLocally(dbRowId || orderId, orderCodeToDelete || lookupStr);
-            renderAdminOrdersTable();
-            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
+            const res = await executeOrdersBatchDelete([targetOrder]);
+            if (!res.ok) return;
 
             Swal.fire({ 
                 icon: 'success', 
