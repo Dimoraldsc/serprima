@@ -2806,6 +2806,15 @@
                 admin_order_col_pay: "Pagamentu & Kurir",
                 admin_order_col_update: "Atualiza Estadu",
                 admin_order_col_act: "Asaun",
+                status_unpaid_qris: "Hein Pagamentu QRIS",
+                status_pending_confirm: "Hein Konfirmasaun Admin",
+                status_confirmed: "Konfirmadu",
+                track_msg_unpaid: "⏳ Kódigu pedidu rejistadu ona. Hein pagamentu no verifikasaun QRIS Ita-nia.",
+                track_msg_pending_confirm: "⏳ Komprovativu pagamentu simu ona, hein konfirmasaun husi Admin.",
+                track_msg_confirmed: "✅ Pagamentu konfirmadu ona husi Admin. Produtu sei prepara kedas.",
+                track_msg_processing: "📦 Pagamentu verifikadu no pedidu iha prosesu nia laran.",
+                track_msg_shipped: "🚚 Pagamentu konfirmadu. Produtu iha dalan ba Ita-nia enderesu.",
+                track_msg_arrived: "✅ Pedidu kompletu no simu ona.",
                 admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
                 admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
                 admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
@@ -3150,6 +3159,15 @@
                 admin_order_col_pay: "Pembayaran & Kurir",
                 admin_order_col_update: "Update Status",
                 admin_order_col_act: "Aksi",
+                status_unpaid_qris: "Menunggu Pembayaran QRIS",
+                status_pending_confirm: "Menunggu Konfirmasi",
+                status_confirmed: "Dikonfirmasi",
+                track_msg_unpaid: "⏳ Kode order tercatat. Menunggu pembayaran & verifikasi QRIS Anda.",
+                track_msg_pending_confirm: "⏳ Bukti pembayaran diterima, menunggu konfirmasi Admin.",
+                track_msg_confirmed: "✅ Pembayaran telah dikonfirmasi Admin. Produk segera disiapkan.",
+                track_msg_processing: "📦 Pembayaran terverifikasi & pesanan sedang diproses.",
+                track_msg_shipped: "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.",
+                track_msg_arrived: "✅ Pesanan telah selesai & diterima.",
                 admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
                 admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
                 admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
@@ -3494,6 +3512,15 @@
                 admin_order_col_pay: "Payment & Courier",
                 admin_order_col_update: "Update Status",
                 admin_order_col_act: "Actions",
+                status_unpaid_qris: "Awaiting QRIS Payment",
+                status_pending_confirm: "Awaiting Confirmation",
+                status_confirmed: "Confirmed",
+                track_msg_unpaid: "⏳ Order code recorded. Awaiting your QRIS payment & verification.",
+                track_msg_pending_confirm: "⏳ Payment proof received, awaiting Admin confirmation.",
+                track_msg_confirmed: "✅ Payment confirmed by Admin. Your items are being prepared.",
+                track_msg_processing: "📦 Payment verified & your order is being processed.",
+                track_msg_shipped: "🚚 Payment confirmed. Your order is on the way to your address.",
+                track_msg_arrived: "✅ Order completed & delivered.",
                 admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
                 admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
                 admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
@@ -3838,6 +3865,15 @@
                 admin_order_col_pay: "Pagamento e Envio",
                 admin_order_col_update: "Atualizar Estado",
                 admin_order_col_act: "Ações",
+                status_unpaid_qris: "Aguardando Pagamento QRIS",
+                status_pending_confirm: "Aguardando Confirmação",
+                status_confirmed: "Confirmado",
+                track_msg_unpaid: "⏳ Código do pedido registado. Aguardando pagamento e verificação QRIS.",
+                track_msg_pending_confirm: "⏳ Comprovativo de pagamento recebido, aguardando confirmação do Admin.",
+                track_msg_confirmed: "✅ Pagamento confirmado pelo Admin. O seu pedido está a ser preparado.",
+                track_msg_processing: "📦 Pagamento verificado e pedido em processamento.",
+                track_msg_shipped: "🚚 Pagamento confirmado. O seu pedido está a caminho.",
+                track_msg_arrived: "✅ Pedido concluído e entregue.",
                 admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
                 admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
                 admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
@@ -7123,6 +7159,95 @@
             return cleaned.startsWith('#') ? cleaned : (cleaned.startsWith('SERP-') ? `#${cleaned}` : cleaned);
         }
 
+        function getLocalizedOrderStatus(rawStatus, lang = currentLang) {
+            const t = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : (typeof translations !== 'undefined' ? translations['tl'] : {});
+            const st = String(rawStatus || 'Diproses').trim();
+            if (st === 'Selesai' || st === "To'o Ona" || st === 'Arrived' || st === 'Entregue') {
+                return t.step_arrived || st;
+            }
+            if (st === 'Dikirim' || st === 'Envia' || st === 'Shipped' || st === 'Enviado') {
+                return t.step_shipped || st;
+            }
+            if (st === 'Menunggu Pembayaran QRIS' || st === 'Belum Bayar' || st === 'Menunggu Pembayaran' || st === 'Unpaid') {
+                return t.status_unpaid_qris || st;
+            }
+            if (st === 'Menunggu Konfirmasi') {
+                return t.status_pending_confirm || st;
+            }
+            if (st === 'Dikonfirmasi') {
+                return t.status_confirmed || st;
+            }
+            return t.step_process || st;
+        }
+
+        function getLocalizedTrackingBanner(rawStatus, lang = currentLang) {
+            const t = (typeof translations !== 'undefined' && translations[lang]) ? translations[lang] : (typeof translations !== 'undefined' ? translations['tl'] : {});
+            const st = String(rawStatus || 'Diproses').trim();
+            if (st === 'Selesai' || st === "To'o Ona" || st === 'Arrived' || st === 'Entregue') {
+                return t.track_msg_arrived || "✅ Pesanan telah selesai & diterima.";
+            }
+            if (st === 'Dikirim' || st === 'Envia' || st === 'Shipped' || st === 'Enviado') {
+                return t.track_msg_shipped || "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.";
+            }
+            if (st === 'Menunggu Pembayaran QRIS' || st === 'Belum Bayar' || st === 'Menunggu Pembayaran' || st === 'Unpaid') {
+                return t.track_msg_unpaid || "⏳ Kode order tercatat. Menunggu pembayaran & verifikasi QRIS Anda.";
+            }
+            if (st === 'Menunggu Konfirmasi') {
+                return t.track_msg_pending_confirm || "⏳ Bukti pembayaran diterima, menunggu konfirmasi Admin.";
+            }
+            if (st === 'Dikonfirmasi') {
+                return t.track_msg_confirmed || "✅ Pembayaran telah dikonfirmasi Admin. Produk segera disiapkan.";
+            }
+            return t.track_msg_processing || "📦 Pembayaran terverifikasi & pesanan sedang diproses.";
+        }
+
+        function renderTrackedOrderStatusUi(status) {
+            const badge = document.getElementById('track-status-badge');
+            const confirmBanner = document.getElementById('track-confirm-banner');
+            const confirmText = document.getElementById('track-confirm-text');
+            if (!badge) return;
+            const st = String(status || 'Diproses').trim();
+            badge.innerText = getLocalizedOrderStatus(st, currentLang);
+
+            if (st === 'Selesai' || st === "To'o Ona" || st === 'Arrived' || st === 'Entregue') {
+                badge.className = "bg-green-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-50 text-green-800 border border-green-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            } else if (st === 'Dikirim' || st === 'Envia' || st === 'Shipped' || st === 'Enviado') {
+                badge.className = "bg-amber-500 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            } else if (st === 'Menunggu Pembayaran QRIS' || st === 'Belum Bayar' || st === 'Menunggu Pembayaran' || st === 'Unpaid') {
+                badge.className = "bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            } else if (st === 'Menunggu Konfirmasi') {
+                badge.className = "bg-amber-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            } else if (st === 'Dikonfirmasi') {
+                badge.className = "bg-emerald-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            } else {
+                badge.className = "bg-blue-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
+                if (confirmBanner && confirmText) {
+                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1.5";
+                    confirmText.innerText = getLocalizedTrackingBanner(st, currentLang);
+                }
+            }
+        }
+
         async function searchOrderTracking(isRefresh = false) {
             const rawInput = document.getElementById('tracking-code-input').value.trim().toUpperCase();
             if (!rawInput) {
@@ -7194,49 +7319,8 @@
                 }
             }
 
-            const badge = document.getElementById('track-status-badge');
-            const confirmBanner = document.getElementById('track-confirm-banner');
-            const confirmText = document.getElementById('track-confirm-text');
             const status = foundOrder.status || 'Diproses';
-            badge.innerText = status;
-
-            if (status === 'Selesai' || status === "To'o Ona") {
-                badge.className = "bg-green-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-green-50 text-green-800 border border-green-200 flex items-center gap-1.5";
-                    confirmText.innerText = "✅ Pesanan telah selesai & diterima.";
-                }
-            } else if (status === 'Dikirim' || status === 'Envia') {
-                badge.className = "bg-amber-500 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
-                    confirmText.innerText = "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.";
-                }
-            } else if (status === 'Menunggu Pembayaran QRIS') {
-                badge.className = "bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1.5";
-                    confirmText.innerText = "⏳ Kode order tercatat. Menunggu pembayaran & verifikasi QRIS Anda.";
-                }
-            } else if (status === 'Menunggu Konfirmasi') {
-                badge.className = "bg-amber-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1.5";
-                    confirmText.innerText = "⏳ Bukti pembayaran diterima, menunggu konfirmasi Admin.";
-                }
-            } else if (status === 'Dikonfirmasi') {
-                badge.className = "bg-emerald-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1.5";
-                    confirmText.innerText = "✅ Pembayaran telah dikonfirmasi Admin. Produk segera disiapkan.";
-                }
-            } else {
-                badge.className = "bg-blue-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-full shadow-sm";
-                if (confirmBanner && confirmText) {
-                    confirmBanner.className = "text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1.5";
-                    confirmText.innerText = "📦 Pembayaran terverifikasi & pesanan sedang diproses.";
-                }
-            }
+            renderTrackedOrderStatusUi(status);
 
             // Render daftar produk pesanan
             const itemsBox = document.getElementById('track-items-container');
@@ -7455,14 +7539,7 @@
             let total = 0;
             const items = order.items || [];
 
-            let statusDisplay = order.status || 'Diproses';
-            if (statusDisplay === 'Diproses') {
-                statusDisplay = (translations[lang] && translations[lang].step_process) || statusDisplay;
-            } else if (statusDisplay === 'Dikirim' || statusDisplay === 'Envia') {
-                statusDisplay = (translations[lang] && translations[lang].step_shipped) || statusDisplay;
-            } else if (statusDisplay === 'Selesai' || statusDisplay === "To'o Ona") {
-                statusDisplay = (translations[lang] && translations[lang].step_arrived) || statusDisplay;
-            }
+            const statusDisplay = getLocalizedOrderStatus(order.status || 'Diproses', lang);
 
             // Mencegah kode Base64 gambar ikut tercetak di Invoice
             let safePaymentMethod = order.payment_method || 'COD';
@@ -9243,9 +9320,9 @@
                 return;
             }
 
-            const labelUnpaid = "Belum Bayar";
-            const labelPending = "Menunggu Konfirmasi";
-            const labelConfirmed = "Dikonfirmasi";
+            const labelUnpaid = t.status_unpaid_qris || "Belum Bayar";
+            const labelPending = t.status_pending_confirm || "Menunggu Konfirmasi";
+            const labelConfirmed = t.status_confirmed || "Dikonfirmasi";
             const labelProcess = t.step_process || "Diproses";
             const labelShipped = t.step_shipped || "Dikirim";
             const labelArrived = t.step_arrived || "Selesai";
@@ -9496,6 +9573,7 @@
                 }
 
                 totalOmset += parseFloat(o.total_price) || 0;
+                const localizedReportStatus = getLocalizedOrderStatus(o.status || 'Diproses', currentLang);
                 rowsHtml += `
                     <tr>
                         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: center;">${i+1}</td>
@@ -9506,7 +9584,7 @@
                             <span style="font-size:10px; color:#64748b;">${safePaymentMethod}</span>
                         </td>
                         <td style="padding: 8px; border-bottom: 1px solid #ddd;">
-                            <span style="font-size:10px; font-weight:bold; padding: 2px 6px; border-radius: 4px; background: #f1f5f9;">${o.status}</span>
+                            <span style="font-size:10px; font-weight:bold; padding: 2px 6px; border-radius: 4px; background: #f1f5f9;">${localizedReportStatus}</span>
                         </td>
                         <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: right; font-weight: bold;">${formatPrice(o.total_price)}</td>
                     </tr>
@@ -10801,6 +10879,9 @@
             renderProducts();
             renderHeroBanner();
             if (typeof applyAiAgentUiSettings === 'function') applyAiAgentUiSettings();
+            if (activeTrackedOrder && typeof renderTrackedOrderStatusUi === 'function') {
+                renderTrackedOrderStatusUi(activeTrackedOrder.status || 'Diproses');
+            }
             const footerTitleEl = document.getElementById('footer-brand-title');
             if (footerTitleEl && typeof getLocalizedFooterBrandTitle === 'function') {
                 footerTitleEl.innerText = getLocalizedFooterBrandTitle();
