@@ -2486,6 +2486,7 @@
                 btn_checkout: "Korsia via WhatsApp (Direct Checkout)",
                 ai_portal_name: "Asistente Portal",
                 ai_online_24_7: "Ativu 24/7",
+                ai_typing: "Hakerek hela...",
                 ai_welcome_msg: "Olá! Ha'u Asistente Portal, prontu ajuda 24/7. Iha buat ruma ne'ebé ha'u bele ajuda?",
                 ai_launcher_title: "Presiza Ajuda?",
                 ai_launcher_sub: "Chat ho asistente AI, prontu 24/7.",
@@ -2772,6 +2773,7 @@
                 btn_checkout: "Pesan via WhatsApp (Direct Checkout)",
                 ai_portal_name: "Asisten Portal",
                 ai_online_24_7: "Online 24/7",
+                ai_typing: "Mengetik...",
                 ai_welcome_msg: "Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?",
                 ai_launcher_title: "Butuh bantuan?",
                 ai_launcher_sub: "Chat asisten AI, siap 24/7.",
@@ -3058,6 +3060,7 @@
                 btn_checkout: "Order via WhatsApp (Direct Checkout)",
                 ai_portal_name: "Portal Assistant",
                 ai_online_24_7: "Online 24/7",
+                ai_typing: "Typing...",
                 ai_welcome_msg: "Hello! I'm Portal Assistant, ready to help 24/7. How can I help you?",
                 ai_launcher_title: "Need help?",
                 ai_launcher_sub: "Chat with AI assistant, 24/7.",
@@ -3344,6 +3347,7 @@
                 btn_checkout: "Encomendar via WhatsApp (Direct Checkout)",
                 ai_portal_name: "Assistente Portal",
                 ai_online_24_7: "Online 24/7",
+                ai_typing: "A escrever...",
                 ai_welcome_msg: "Olá! Sou o Assistente Portal, pronto para ajudar 24/7. Em que posso ajudar?",
                 ai_launcher_title: "Precisa de ajuda?",
                 ai_launcher_sub: "Chat com assistente IA, 24/7.",
@@ -8394,7 +8398,9 @@
                 bubble.className = 'mr-auto max-w-[90%] bg-white border border-slate-100 text-slate-700 rounded-2xl rounded-tl-sm px-3 py-2.5 text-xs shadow-sm whitespace-pre-line break-words leading-relaxed';
             }
             if (isTyping) {
-                bubble.innerHTML = '<span class="inline-flex items-center gap-1.5 text-slate-400"><i class="fa-solid fa-circle-notch fa-spin"></i> Mengetik...</span>';
+                const t = translations[currentLang] || translations['tl'];
+                const typingLabel = t.ai_typing || 'Mengetik...';
+                bubble.innerHTML = `<span class="inline-flex items-center gap-1.5 text-slate-400"><i class="fa-solid fa-circle-notch fa-spin"></i> <span data-i18n="ai_typing">${typingLabel}</span></span>`;
             } else {
                 bubble.innerText = text;
             }
