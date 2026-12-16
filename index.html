@@ -1261,21 +1261,23 @@
                     <h2 id="modal-product-title" class="text-xl font-bold text-gray-900 leading-snug">
                         Loading title...
                     </h2>
-                    <div class="flex items-center justify-between mt-2">
-                        <div class="flex flex-col">
-                            <div class="flex items-center gap-2">
-                                <span id="modal-product-price" class="text-2xl font-black text-serprima">$ 0.00</span>
-                                <span id="modal-product-discount-badge" class="bg-red-100 text-red-600 text-[11px] font-bold px-1.5 py-0.5 rounded shadow-sm hidden">-0%</span>
+                    <div class="flex items-start justify-between gap-3 mt-2.5 flex-wrap">
+                        <div class="flex flex-col min-w-0">
+                            <div class="flex items-center gap-2 flex-nowrap">
+                                <span id="modal-product-price" class="text-2xl sm:text-[26px] font-black text-serprima whitespace-nowrap leading-none tracking-tight">$&nbsp;0.00</span>
+                                <span id="modal-product-discount-badge" class="bg-red-100 text-red-600 text-[11px] font-bold px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap shrink-0 hidden">-0%</span>
                             </div>
-                            <span id="modal-product-original-price" class="text-sm text-gray-400 line-through hidden"></span>
+                            <span id="modal-product-original-price" class="text-xs sm:text-sm text-gray-400 line-through whitespace-nowrap mt-1 hidden"></span>
                         </div>
-                        <div class="text-xs text-gray-500 flex items-center gap-1">
-                            <i class="fa-solid fa-star text-yellow-400"></i>
-                            <span id="modal-product-rating">4.8</span>
-                            <span>|</span>
-                            <span id="modal-product-sold">120 Terjual</span>
+                        <div class="flex flex-col items-end gap-1.5 ml-auto shrink-0">
+                            <div class="text-xs text-gray-500 flex items-center gap-1 whitespace-nowrap">
+                                <i class="fa-solid fa-star text-yellow-400"></i>
+                                <span id="modal-product-rating">4.8</span>
+                                <span>|</span>
+                                <span id="modal-product-sold">120 Terjual</span>
+                            </div>
+                            <div id="modal-stock-display" class="hidden justify-end whitespace-nowrap"></div>
                         </div>
-                        <div id="modal-stock-display" class="hidden mt-1 justify-end"></div>
                     </div>
                 </div>
 
@@ -6429,10 +6431,10 @@
         function formatPrice(amount) {
             const num = parseFloat(amount) || 0;
             if (currentCurrency === 'USD') {
-                return '$ ' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return '$\u00A0' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             } else {
                 const idrVal = num * (exchangeRate || 15500);
-                return 'Rp ' + Math.round(idrVal).toLocaleString('id-ID');
+                return 'Rp\u00A0' + Math.round(idrVal).toLocaleString('id-ID');
             }
         }
 
@@ -7892,8 +7894,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     ? `<span class="absolute top-2.5 left-2.5 bg-[#D96B52] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>`
                     : '';
                 const priceDisplay = p.original_price > p.price
-                    ? `<div class="flex items-baseline gap-1.5 flex-wrap"><span class="font-extrabold text-[#12372A] text-sm sm:text-base">${formatPrice(p.price)}</span><span class="text-[11px] text-slate-400 line-through">${formatPrice(p.original_price)}</span></div>`
-                    : `<span class="font-extrabold text-[#12372A] text-sm sm:text-base">${formatPrice(p.price)}</span>`;
+                    ? `<div class="flex items-baseline gap-1.5 flex-wrap"><span class="font-extrabold text-[#12372A] text-sm sm:text-base whitespace-nowrap">${formatPrice(p.price)}</span><span class="text-[11px] text-slate-400 line-through whitespace-nowrap">${formatPrice(p.original_price)}</span></div>`
+                    : `<span class="font-extrabold text-[#12372A] text-sm sm:text-base whitespace-nowrap">${formatPrice(p.price)}</span>`;
 
                 const imgOverlay = isOutOfStock ? `<div class="absolute inset-0 bg-white/70 flex items-center justify-center z-10 backdrop-blur-[1px]"><span class="bg-[#D96B52] text-white font-black text-xs px-3 py-1.5 rounded-full shadow-lg uppercase tracking-wider">${outOfStockTooltip}</span></div>` : '';
                 
@@ -8257,10 +8259,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 stockDisplay.classList.remove('hidden');
                 stockDisplay.classList.add('flex');
                 if (product.stock > 0) {
-                    stockDisplay.className = "flex justify-end mt-1 text-[11px] font-extrabold text-orange-600 bg-orange-50 px-2 py-0.5 rounded border border-orange-100 items-center gap-1 w-max ml-auto";
+                    stockDisplay.className = "flex justify-end text-[11px] font-extrabold text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-100 items-center gap-1 whitespace-nowrap shrink-0";
                     stockDisplay.innerHTML = `<i class="fa-solid fa-box-open"></i> ${translations[currentLang]?.stock_left || 'Sisa Stok: '} ${product.stock}`;
                 } else {
-                    stockDisplay.className = "flex justify-end mt-1 text-[11px] font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 items-center gap-1 w-max ml-auto";
+                    stockDisplay.className = "flex justify-end text-[11px] font-extrabold text-red-600 bg-red-50 px-2.5 py-0.5 rounded-full border border-red-100 items-center gap-1 whitespace-nowrap shrink-0";
                     stockDisplay.innerHTML = `<i class="fa-solid fa-ban"></i> ${translations[currentLang]?.stock_empty || 'Stok Kosong'}`;
                 }
             } else {
