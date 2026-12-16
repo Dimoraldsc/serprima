@@ -29,9 +29,30 @@ $$;
 CREATE TABLE IF NOT EXISTS public.shop_settings (
     id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
     settings_data jsonb NOT NULL DEFAULT '{}'::jsonb,
+    store_name text DEFAULT 'Serprima Unipessoal, Lda',
+    ai_enabled boolean NOT NULL DEFAULT true,
+    ai_provider text DEFAULT 'sumopod',
+    ai_model text DEFAULT 'gpt-4o-mini',
+    ai_api_key text DEFAULT '',
+    ai_persona text DEFAULT 'Asisten Portal',
+    ai_instructions text DEFAULT '',
+    data jsonb DEFAULT '{}'::jsonb,
+    settings jsonb DEFAULT '{}'::jsonb,
+    ai_settings jsonb DEFAULT '{}'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS store_name text DEFAULT 'Serprima Unipessoal, Lda';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_provider text DEFAULT 'sumopod';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_model text DEFAULT 'gpt-4o-mini';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_api_key text DEFAULT '';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_persona text DEFAULT 'Asisten Portal';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_instructions text DEFAULT '';
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS data jsonb DEFAULT '{}'::jsonb;
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS settings jsonb DEFAULT '{}'::jsonb;
+ALTER TABLE public.shop_settings ADD COLUMN IF NOT EXISTS ai_settings jsonb DEFAULT '{}'::jsonb;
 
 DROP TRIGGER IF EXISTS trg_shop_settings_updated_at ON public.shop_settings;
 CREATE TRIGGER trg_shop_settings_updated_at

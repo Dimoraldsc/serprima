@@ -2178,16 +2178,30 @@
                         }
 
                         const resp = await fetch(input, { ...baseInit, headers: cleanHeadersObj });
-                        if (resp && resp.status >= 500 && (cleanHeadersObj.Authorization || cleanHeadersObj.authorization)) {
-                            const txt = typeof resp.clone === 'function'
-                                ? await resp.clone().text().catch(() => '')
-                                : '';
-                            if (txt.includes('PGRST300')) {
-                                const noAuthHeaders = { ...cleanHeadersObj };
-                                delete noAuthHeaders.Authorization;
-                                delete noAuthHeaders.authorization;
-                                return await fetch(input, { ...baseInit, headers: noAuthHeaders });
-                            }
+                        if (resp && !resp.ok && typeof resp.clone === 'function') {
+                            try {
+                                const errBodyTxt = await resp.clone().text().catch(() => '');
+                                let parsedErr = null;
+                                try { parsedErr = errBodyTxt ? JSON.parse(errBodyTxt) : null; } catch (e) {}
+                                window.__lastDbHttpDebug = {
+                                    url: String(input),
+                                    method: String(baseInit.method || 'GET').toUpperCase(),
+                                    status: resp.status,
+                                    statusText: resp.statusText || '',
+                                    code: parsedErr?.code || '',
+                                    message: parsedErr?.message || errBodyTxt || resp.statusText || '',
+                                    details: parsedErr?.details || '',
+                                    hint: parsedErr?.hint || ''
+                                };
+                                if (resp.status >= 500 && (cleanHeadersObj.Authorization || cleanHeadersObj.authorization) && errBodyTxt.includes('PGRST300')) {
+                                    const noAuthHeaders = { ...cleanHeadersObj };
+                                    delete noAuthHeaders.Authorization;
+                                    delete noAuthHeaders.authorization;
+                                    return await fetch(input, { ...baseInit, headers: noAuthHeaders });
+                                }
+                            } catch (dbgErr) {}
+                        } else if (resp && resp.ok) {
+                            window.__lastDbHttpDebug = null;
                         }
                         return resp;
                     };
@@ -5376,6 +5390,51 @@ ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Allow public orders access" ON public.orders;
 CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);`;
 
+        function buildFormattedDbError(errObj, httpStatus) {
+            const dbg = (typeof window !== 'undefined' && window.__lastDbHttpDebug) ? window.__lastDbHttpDebug : null;
+            const st = httpStatus || errObj?.status || (dbg && dbg.status) || '';
+            const code = errObj?.code || (dbg && dbg.code) || '';
+            const msg = errObj?.message || (dbg && dbg.message) || 'Unknown database error';
+            const details = errObj?.details || (dbg && dbg.details) || '';
+            const hint = errObj?.hint || (dbg && dbg.hint) || '';
+            const parts = [];
+            if (st) parts.push(`HTTP ${st}`);
+            if (code) parts.push(`Code: ${code}`);
+            if (msg) parts.push(msg);
+            if (details) parts.push(`Details: ${details}`);
+            if (hint) parts.push(`Hint: ${hint}`);
+            return {
+                status: st,
+                code,
+                message: msg,
+                details,
+                hint,
+                summary: parts.join(' | ')
+            };
+        }
+
+        function buildShopSettingsDbPayload(nowIso, includeExtendedCols = true) {
+            const ai = (shopSettings && shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object') ? shopSettings.aiAgent : {};
+            const base = {
+                settings_data: shopSettings,
+                updated_at: nowIso
+            };
+            if (!includeExtendedCols) return base;
+            return {
+                ...base,
+                store_name: String(shopSettings.brandName || 'Serprima Unipessoal, Lda'),
+                ai_enabled: ai.enabled !== false,
+                ai_provider: String(ai.provider || 'sumopod'),
+                ai_model: String(ai.model || 'gpt-4o-mini'),
+                ai_api_key: String(ai.apiKey || ''),
+                ai_persona: String(ai.agentName || 'Asisten Portal'),
+                ai_instructions: String(ai.customInstructions || ''),
+                data: shopSettings,
+                settings: shopSettings,
+                ai_settings: ai
+            };
+        }
+
         async function persistShopSettingsToDb(contextLabel = 'Shop settings', options = {}) {
             try {
                 localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
@@ -5389,39 +5448,65 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const nowIso = new Date().toISOString();
             const targetId = activeShopSettingsRowId || 1;
             let lastError = null;
+            let lastStatus = null;
+            if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
+
+            const trySavePayload = async (useExtended) => {
+                const writeBody = buildShopSettingsDbPayload(nowIso, useExtended);
+
+                const { data: updatedRows, error: updateError, status: updateStatus } = await supabaseClient
+                    .from('shop_settings')
+                    .update(writeBody)
+                    .eq('id', targetId)
+                    .select();
+
+                if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
+                    activeShopSettingsRowId = updatedRows[0].id || targetId;
+                    window.__dbHasShopSettingsRow = true;
+                    return { ok: true, data: updatedRows[0], status: updateStatus };
+                }
+                if (updateError) {
+                    lastError = updateError;
+                    lastStatus = updateStatus || updateError.status || lastStatus;
+                    if (useExtended && String(updateError.code || '') === 'PGRST204') {
+                        return { retryCoreOnly: true };
+                    }
+                }
+
+                const { data: upsertedRows, error: upsertError, status: upsertStatus } = await supabaseClient
+                    .from('shop_settings')
+                    .upsert({ id: targetId, ...writeBody }, { onConflict: 'id' })
+                    .select();
+
+                if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
+                    if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
+                        activeShopSettingsRowId = upsertedRows[0].id;
+                    }
+                    window.__dbHasShopSettingsRow = true;
+                    return { ok: true, data: upsertedRows?.[0] || null, status: upsertStatus };
+                }
+                if (upsertError) {
+                    lastError = upsertError;
+                    lastStatus = upsertStatus || upsertError.status || lastStatus;
+                    if (useExtended && String(upsertError.code || '') === 'PGRST204') {
+                        return { retryCoreOnly: true };
+                    }
+                }
+                if (!lastError && Array.isArray(upsertedRows) && upsertedRows.length === 0) {
+                    lastStatus = upsertStatus || lastStatus;
+                    lastError = new Error('Database tidak mengembalikan baris tersimpan (periksa izin SELECT / RLS tabel shop_settings).');
+                }
+                return null;
+            };
 
             try {
                 const dbSyncTask = (async () => {
-                    const { data: updatedRows, error: updateError } = await supabaseClient
-                        .from('shop_settings')
-                        .update({ settings_data: shopSettings, updated_at: nowIso })
-                        .eq('id', targetId)
-                        .select();
-
-                    if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
-                        activeShopSettingsRowId = updatedRows[0].id || targetId;
-                        window.__dbHasShopSettingsRow = true;
-                        return { ok: true, data: updatedRows[0] };
+                    let attempt = await trySavePayload(true);
+                    if (attempt && attempt.retryCoreOnly) {
+                        lastError = null;
+                        attempt = await trySavePayload(false);
                     }
-                    if (updateError) lastError = updateError;
-
-                    const { data: upsertedRows, error: upsertError } = await supabaseClient
-                        .from('shop_settings')
-                        .upsert({ id: targetId, settings_data: shopSettings, updated_at: nowIso }, { onConflict: 'id' })
-                        .select();
-
-                    if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
-                        if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
-                            activeShopSettingsRowId = upsertedRows[0].id;
-                        }
-                        window.__dbHasShopSettingsRow = true;
-                        return { ok: true, data: upsertedRows?.[0] || null };
-                    }
-                    if (upsertError) lastError = upsertError;
-                    if (!lastError && Array.isArray(upsertedRows) && upsertedRows.length === 0) {
-                        lastError = new Error('Database tidak mengembalikan baris tersimpan (periksa izin SELECT / RLS tabel shop_settings).');
-                    }
-                    return null;
+                    return attempt;
                 })();
 
                 const syncOutcome = await runWithStartupTimeout(
@@ -5440,17 +5525,19 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 lastError = e;
             }
 
-            console.warn(`${contextLabel} DB save failed:`, lastError);
+            const formattedErr = buildFormattedDbError(lastError, lastStatus);
+            console.warn(`${contextLabel} DB save failed:`, formattedErr, lastError);
+
             if (!options.silent && typeof Swal !== 'undefined') {
-                const errMsg = String(lastError?.message || '');
-                const isRls = errMsg.toLowerCase().includes('row-level security') || String(lastError?.code || '') === '42501';
+                const errMsgLower = String(formattedErr.message || '').toLowerCase();
+                const isRls = errMsgLower.includes('row-level security') || String(formattedErr.code || '') === '42501';
                 if (isRls) {
                     const res = await Swal.fire({
                         icon: 'warning',
-                        title: 'Database Supabase Membutuhkan Izin RLS!',
+                        title: `Database Menolak Izin RLS (${formattedErr.status ? `HTTP ${formattedErr.status}` : '42501'})`,
                         html: `<div class="text-left text-xs space-y-2">
-                            <p>${contextLabel} sudah tersimpan di perangkat ini, namun Supabase menolak simpan ke tabel <b>shop_settings</b> (<code>${errMsg}</code>).</p>
-                            <p class="font-semibold text-gray-700">Klik <b>Copy SQL Fix</b> lalu jalankan sekali di <b>Supabase Dashboard → SQL Editor</b> agar semua device langsung sinkron:</p>
+                            <p>${contextLabel} tersimpan lokal, namun database menolak: <code>${formattedErr.summary}</code></p>
+                            <p class="font-semibold text-gray-700">Klik <b>Copy SQL Fix</b> lalu jalankan di database Anda:</p>
                             <pre class="bg-gray-100 p-2 rounded text-[10px] overflow-x-auto select-all border">${SUPABASE_SHOP_SETTINGS_RLS_SQL.replace(/</g, '&lt;')}</pre>
                         </div>`,
                         showCancelButton: true,
@@ -5461,26 +5548,19 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     if (res.isConfirmed && navigator.clipboard && navigator.clipboard.writeText) {
                         try {
                             await navigator.clipboard.writeText(SUPABASE_SHOP_SETTINGS_RLS_SQL);
-                            Swal.fire({ icon: 'success', title: 'SQL Disalin!', text: 'Paste & Run di Supabase SQL Editor.', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
+                            Swal.fire({ icon: 'success', title: 'SQL Disalin!', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
                         } catch (copyErr) {}
                     }
                 } else {
-                    const isMissingTable = String(lastError?.code || '') === '42P01' || errMsg.includes('does not exist');
-                    const isFetchFail = errMsg.toLowerCase().includes('failed to fetch');
-                    const hintMsg = isMissingTable
-                        ? `${contextLabel} tersimpan di perangkat ini, namun tabel "shop_settings" belum dibuat di database server (${errMsg}). Jalankan 01_schema.sql / init_dokploy_full.sql di PostgreSQL server Anda.`
-                        : (isFetchFail
-                            ? `${contextLabel} tersimpan di perangkat ini, namun koneksi/CORS ke API database gagal (${errMsg}). Pastikan server ${supabaseUrl} aktif dan CORS mengizinkan header Supabase.`
-                            : `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${errMsg || 'periksa koneksi database'}).`);
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Tersimpan Lokal, Gagal Sinkron Database!',
-                        text: hintMsg,
+                        title: `Tersimpan Lokal, Gagal Sinkron Database${formattedErr.status ? ` (HTTP ${formattedErr.status})` : ''}!`,
+                        text: `${contextLabel} tersimpan di perangkat ini, namun server mengembalikan: ${formattedErr.summary}`,
                         confirmButtonColor: '#ef4444'
                     });
                 }
             }
-            return { ok: false, error: lastError };
+            return { ok: false, error: lastError, formattedError: formattedErr };
         }
 
         async function loadShopSettingsFromDB() {
@@ -5552,18 +5632,36 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         }
                     }
 
-                    const rawDbSettings = dbRow ? parseShopSettingsRawData(dbRow.settings_data) : null;
-                    if (dbRow && rawDbSettings) {
+                    const rawJsonCandidate = dbRow
+                        ? (parseShopSettingsRawData(dbRow.settings_data)
+                            || parseShopSettingsRawData(dbRow.data)
+                            || parseShopSettingsRawData(dbRow.settings)
+                            || (dbRow.store_name || dbRow.ai_settings || dbRow.ai_provider || dbRow.ai_api_key ? {} : null))
+                        : null;
+                    if (dbRow && rawJsonCandidate) {
                         window.__dbHasShopSettingsRow = true;
                         activeShopSettingsRowId = dbRow.id || 1;
-                        const dbNormalized = normalizeShopSettingsPayload(rawDbSettings);
+                        const dbNormalized = normalizeShopSettingsPayload(rawJsonCandidate);
+                        if (dbRow.store_name && !dbNormalized.brandName) dbNormalized.brandName = dbRow.store_name;
                         const prevAi = (shopSettings.aiAgent && typeof shopSettings.aiAgent === 'object') ? shopSettings.aiAgent : {};
-                        const dbAi = (dbNormalized.aiAgent && typeof dbNormalized.aiAgent === 'object') ? dbNormalized.aiAgent : null;
+                        const rowAiObj = parseShopSettingsRawData(dbRow.ai_settings) || {};
+                        const relAi = {};
+                        if (dbRow.ai_enabled !== undefined && dbRow.ai_enabled !== null) relAi.enabled = Boolean(dbRow.ai_enabled);
+                        if (dbRow.ai_provider) relAi.provider = dbRow.ai_provider;
+                        if (dbRow.ai_model) relAi.model = dbRow.ai_model;
+                        if (dbRow.ai_api_key) relAi.apiKey = dbRow.ai_api_key;
+                        if (dbRow.ai_persona) relAi.agentName = dbRow.ai_persona;
+                        if (dbRow.ai_instructions !== undefined && dbRow.ai_instructions !== null && dbRow.ai_instructions !== '') relAi.customInstructions = dbRow.ai_instructions;
+                        const dbAi = {
+                            ...rowAiObj,
+                            ...relAi,
+                            ...((dbNormalized.aiAgent && typeof dbNormalized.aiAgent === 'object') ? dbNormalized.aiAgent : {})
+                        };
 
                         shopSettings = {
                             ...shopSettings,
                             ...dbNormalized,
-                            aiAgent: dbAi
+                            aiAgent: Object.keys(dbAi).length > 0
                                 ? { ...defaultAiAgent, ...prevAi, ...dbAi }
                                 : { ...defaultAiAgent, ...prevAi }
                         };
@@ -9539,7 +9637,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         });
                     }
                 } else {
-                    const errDetail = dbSaveRes?.error?.message || 'Gagal sinkron ke database';
+                    const errDetail = dbSaveRes?.formattedError?.summary || dbSaveRes?.error?.message || 'Gagal sinkron ke database';
                     if (statusBox) {
                         statusBox.className = 'text-xs font-semibold rounded-xl px-3 py-2 border mt-2 bg-amber-50 text-amber-800 border-amber-200';
                         statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Tersimpan di perangkat ini, namun sinkron Database gagal: ${errDetail}`;
