@@ -543,3 +543,16 @@ BEGIN
         GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO web_anon;
     END IF;
 END $$;
+
+-- RLS Policies untuk Supabase (anon & authenticated)
+ALTER TABLE public.shop_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public shop_settings access" ON public.shop_settings;
+CREATE POLICY "Allow public shop_settings access" ON public.shop_settings FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public products access" ON public.products;
+CREATE POLICY "Allow public products access" ON public.products FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public orders access" ON public.orders;
+CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);

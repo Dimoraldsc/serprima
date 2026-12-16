@@ -5232,7 +5232,19 @@
             }
         }
 
-        async function persistShopSettingsToDb(contextLabel = 'Shop settings') {
+        const SUPABASE_SHOP_SETTINGS_RLS_SQL = `ALTER TABLE public.shop_settings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public shop_settings access" ON public.shop_settings;
+CREATE POLICY "Allow public shop_settings access" ON public.shop_settings FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public products access" ON public.products;
+CREATE POLICY "Allow public products access" ON public.products FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow public orders access" ON public.orders;
+CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);`;
+
+        async function persistShopSettingsToDb(contextLabel = 'Shop settings', options = {}) {
             try {
                 localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
                 localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
@@ -5255,6 +5267,7 @@
 
                 if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
                     activeShopSettingsRowId = updatedRows[0].id || targetId;
+                    window.__dbHasShopSettingsRow = true;
                     return { ok: true, data: updatedRows[0] };
                 }
                 if (updateError) lastError = updateError;
@@ -5268,6 +5281,7 @@
                     if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
                         activeShopSettingsRowId = upsertedRows[0].id;
                     }
+                    window.__dbHasShopSettingsRow = true;
                     return { ok: true, data: upsertedRows?.[0] || null };
                 }
                 if (upsertError) lastError = upsertError;
@@ -5276,13 +5290,37 @@
             }
 
             console.warn(`${contextLabel} DB save failed:`, lastError);
-            if (typeof Swal !== 'undefined') {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Tersimpan Lokal, Gagal Sinkron Database!',
-                    text: `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${lastError?.message || 'periksa RLS / koneksi Supabase'}). Device lain belum bisa melihat perubahan.`,
-                    confirmButtonColor: '#ef4444'
-                });
+            if (!options.silent && typeof Swal !== 'undefined') {
+                const errMsg = String(lastError?.message || '');
+                const isRls = errMsg.toLowerCase().includes('row-level security') || String(lastError?.code || '') === '42501';
+                if (isRls) {
+                    const res = await Swal.fire({
+                        icon: 'warning',
+                        title: 'Database Supabase Membutuhkan Izin RLS!',
+                        html: `<div class="text-left text-xs space-y-2">
+                            <p>${contextLabel} sudah tersimpan di perangkat ini, namun Supabase menolak simpan ke tabel <b>shop_settings</b> (<code>${errMsg}</code>).</p>
+                            <p class="font-semibold text-gray-700">Klik <b>Copy SQL Fix</b> lalu jalankan sekali di <b>Supabase Dashboard → SQL Editor</b> agar semua device langsung sinkron:</p>
+                            <pre class="bg-gray-100 p-2 rounded text-[10px] overflow-x-auto select-all border">${SUPABASE_SHOP_SETTINGS_RLS_SQL.replace(/</g, '&lt;')}</pre>
+                        </div>`,
+                        showCancelButton: true,
+                        confirmButtonText: 'Copy SQL Fix',
+                        cancelButtonText: 'Tutup',
+                        confirmButtonColor: '#2563eb'
+                    });
+                    if (res.isConfirmed && navigator.clipboard && navigator.clipboard.writeText) {
+                        try {
+                            await navigator.clipboard.writeText(SUPABASE_SHOP_SETTINGS_RLS_SQL);
+                            Swal.fire({ icon: 'success', title: 'SQL Disalin!', text: 'Paste & Run di Supabase SQL Editor.', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
+                        } catch (copyErr) {}
+                    }
+                } else {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Tersimpan Lokal, Gagal Sinkron Database!',
+                        text: `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${errMsg || 'periksa koneksi Supabase'}).`,
+                        confirmButtonColor: '#ef4444'
+                    });
+                }
             }
             return { ok: false, error: lastError };
         }
@@ -8512,7 +8550,7 @@
                 populateAiAdminFields();
                 loadAdminOrders();
                 if (!window.__dbHasShopSettingsRow && localStorage.getItem('serprima_shop_settings')) {
-                    persistShopSettingsToDb('Sync Admin settings').then(r => {
+                    persistShopSettingsToDb('Sync Admin settings', { silent: true }).then(r => {
                         if (r && r.ok) window.__dbHasShopSettingsRow = true;
                     }).catch(() => {});
                 }
@@ -11553,7 +11591,7 @@
             // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat
             const hasDbSettings = await loadShopSettingsFromDB();
             if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
-                persistShopSettingsToDb('Auto-sync Admin settings').catch(() => {});
+                persistShopSettingsToDb('Auto-sync Admin settings', { silent: true }).catch(() => {});
             } 
             
             await preloadCategoryTranslations(currentLang);
