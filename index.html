@@ -5462,9 +5462,6 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
 
             const directPostgrestRequest = async (method, url, payloadObj, preferHeader) => {
-                const execFetch = (typeof window !== 'undefined' && typeof window.__serprimaCompatibleFetch === 'function')
-                    ? window.__serprimaCompatibleFetch
-                    : fetch;
                 const headers = {
                     'apikey': apiKeyVal,
                     'Content-Type': 'application/json',
@@ -5475,13 +5472,24 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     headers['Authorization'] = `Bearer ${apiKeyVal}`;
                 }
 
-                const resp = await execFetch(url, {
+                let resp = await fetch(url, {
                     method,
                     headers,
                     body: JSON.stringify(payloadObj)
                 });
+                let rawText = await resp.text().catch(() => '');
 
-                const rawText = await resp.text().catch(() => '');
+                if (resp && resp.status >= 500 && headers['Authorization'] && rawText.includes('PGRST300')) {
+                    const retryHeaders = { ...headers };
+                    delete retryHeaders['Authorization'];
+                    resp = await fetch(url, {
+                        method,
+                        headers: retryHeaders,
+                        body: JSON.stringify(payloadObj)
+                    });
+                    rawText = await resp.text().catch(() => '');
+                }
+
                 let parsedJson = null;
                 try { parsedJson = rawText ? JSON.parse(rawText) : null; } catch (e) {}
 
@@ -5501,6 +5509,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     return { ok: false, status: resp.status, rows: null, error: errObj };
                 }
 
+                if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
                 const rows = Array.isArray(parsedJson) ? parsedJson : (parsedJson && typeof parsedJson === 'object' ? [parsedJson] : []);
                 return { ok: true, status: resp.status, rows, error: null };
             };
