@@ -2105,7 +2105,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t">
-                        <button type="button" onclick="saveAiAgentSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow flex items-center gap-2 cursor-pointer transition">
+                        <button type="button" id="admin-ai-save-btn" onclick="saveAiAgentSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow flex items-center gap-2 cursor-pointer transition">
                             <i class="fa-solid fa-floppy-disk"></i>
                             <span data-i18n="admin_ai_save_btn">Simpan Pengaturan AI Agent</span>
                         </button>
@@ -2114,6 +2114,7 @@
                             <span data-i18n="admin_ai_test_btn">Tes Koneksi API</span>
                         </button>
                     </div>
+                    <div id="admin-ai-save-status" class="hidden text-xs font-semibold rounded-xl px-3 py-2 border mt-2"></div>
                 </div>
                     </div>
                 </div>
@@ -5390,32 +5391,51 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             let lastError = null;
 
             try {
-                const { data: updatedRows, error: updateError } = await supabaseClient
-                    .from('shop_settings')
-                    .update({ settings_data: shopSettings, updated_at: nowIso })
-                    .eq('id', targetId)
-                    .select();
+                const dbSyncTask = (async () => {
+                    const { data: updatedRows, error: updateError } = await supabaseClient
+                        .from('shop_settings')
+                        .update({ settings_data: shopSettings, updated_at: nowIso })
+                        .eq('id', targetId)
+                        .select();
 
-                if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
-                    activeShopSettingsRowId = updatedRows[0].id || targetId;
-                    window.__dbHasShopSettingsRow = true;
-                    return { ok: true, data: updatedRows[0] };
-                }
-                if (updateError) lastError = updateError;
-
-                const { data: upsertedRows, error: upsertError } = await supabaseClient
-                    .from('shop_settings')
-                    .upsert({ id: targetId, settings_data: shopSettings, updated_at: nowIso }, { onConflict: 'id' })
-                    .select();
-
-                if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
-                    if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
-                        activeShopSettingsRowId = upsertedRows[0].id;
+                    if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
+                        activeShopSettingsRowId = updatedRows[0].id || targetId;
+                        window.__dbHasShopSettingsRow = true;
+                        return { ok: true, data: updatedRows[0] };
                     }
-                    window.__dbHasShopSettingsRow = true;
-                    return { ok: true, data: upsertedRows?.[0] || null };
+                    if (updateError) lastError = updateError;
+
+                    const { data: upsertedRows, error: upsertError } = await supabaseClient
+                        .from('shop_settings')
+                        .upsert({ id: targetId, settings_data: shopSettings, updated_at: nowIso }, { onConflict: 'id' })
+                        .select();
+
+                    if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
+                        if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
+                            activeShopSettingsRowId = upsertedRows[0].id;
+                        }
+                        window.__dbHasShopSettingsRow = true;
+                        return { ok: true, data: upsertedRows?.[0] || null };
+                    }
+                    if (upsertError) lastError = upsertError;
+                    if (!lastError && Array.isArray(upsertedRows) && upsertedRows.length === 0) {
+                        lastError = new Error('Database tidak mengembalikan baris tersimpan (periksa izin SELECT / RLS tabel shop_settings).');
+                    }
+                    return null;
+                })();
+
+                const syncOutcome = await runWithStartupTimeout(
+                    dbSyncTask,
+                    6000,
+                    { ok: false, timeout: true, error: new Error('Koneksi ke database timeout (> 6 detik).') }
+                );
+
+                if (syncOutcome && syncOutcome.ok) {
+                    return syncOutcome;
                 }
-                if (upsertError) lastError = upsertError;
+                if (syncOutcome && syncOutcome.error) {
+                    lastError = syncOutcome.error;
+                }
             } catch (e) {
                 lastError = e;
             }
@@ -9454,49 +9474,96 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         async function saveAiAgentSettings() {
-            const provider = document.getElementById('admin-ai-provider')?.value || 'sumopod';
-            const rawApiKey = (document.getElementById('admin-ai-api-key')?.value || '').trim();
-            const resolved = resolveAiEndpointConfig({
-                provider,
-                format: document.getElementById('admin-ai-format')?.value,
-                apiKey: rawApiKey,
-                endpoint: document.getElementById('admin-ai-endpoint')?.value,
-                model: document.getElementById('admin-ai-model')?.value
-            });
+            const saveBtn = document.getElementById('admin-ai-save-btn');
+            const statusBox = document.getElementById('admin-ai-save-status');
+            const originalBtnHtml = saveBtn ? saveBtn.innerHTML : '';
 
-            const savedEndpoint = (resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint)
-                || (document.getElementById('admin-ai-endpoint')?.value || '').trim();
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Menyimpan...</span>';
+            }
+            if (statusBox) {
+                statusBox.className = 'text-xs font-semibold rounded-xl px-3 py-2 border mt-2 bg-blue-50 text-blue-700 border-blue-200';
+                statusBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Menyimpan konfigurasi AI Agent ke perangkat & database...';
+            }
 
-            shopSettings.aiAgent = {
-                enabled: Boolean(document.getElementById('admin-ai-enabled')?.checked),
-                provider: resolved.provider,
-                format: resolved.format,
-                apiKey: rawApiKey,
-                endpoint: savedEndpoint,
-                model: resolved.model,
-                agentName: (document.getElementById('admin-ai-name')?.value || '').trim() || 'Asisten Portal',
-                welcomeMessage: (document.getElementById('admin-ai-welcome')?.value || '').trim() || 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?',
-                customInstructions: (document.getElementById('admin-ai-instructions')?.value || '').trim()
-            };
+            try {
+                const provider = document.getElementById('admin-ai-provider')?.value || 'sumopod';
+                const rawApiKey = (document.getElementById('admin-ai-api-key')?.value || '').trim();
+                const resolved = resolveAiEndpointConfig({
+                    provider,
+                    format: document.getElementById('admin-ai-format')?.value,
+                    apiKey: rawApiKey,
+                    endpoint: document.getElementById('admin-ai-endpoint')?.value,
+                    model: document.getElementById('admin-ai-model')?.value
+                });
 
-            if (document.getElementById('admin-ai-provider')) document.getElementById('admin-ai-provider').value = shopSettings.aiAgent.provider;
-            if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = shopSettings.aiAgent.format;
-            if (document.getElementById('admin-ai-endpoint')) document.getElementById('admin-ai-endpoint').value = shopSettings.aiAgent.endpoint;
-            if (document.getElementById('admin-ai-model')) document.getElementById('admin-ai-model').value = shopSettings.aiAgent.model;
+                const savedEndpoint = (resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint)
+                    || (document.getElementById('admin-ai-endpoint')?.value || '').trim();
 
-            const dbSaveRes = await persistShopSettingsToDb('AI Agent settings');
+                shopSettings.aiAgent = {
+                    enabled: Boolean(document.getElementById('admin-ai-enabled')?.checked),
+                    provider: resolved.provider,
+                    format: resolved.format,
+                    apiKey: rawApiKey,
+                    endpoint: savedEndpoint,
+                    model: resolved.model,
+                    agentName: (document.getElementById('admin-ai-name')?.value || '').trim() || 'Asisten Portal',
+                    welcomeMessage: (document.getElementById('admin-ai-welcome')?.value || '').trim() || 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?',
+                    customInstructions: (document.getElementById('admin-ai-instructions')?.value || '').trim()
+                };
 
-            applyAiAgentUiSettings();
-            if (!dbSaveRes || !dbSaveRes.ok) return;
-            Swal.fire({
-                icon: 'success',
-                title: 'Pengaturan AI Agent Disimpan!',
-                text: `Provider: ${shopSettings.aiAgent.provider.toUpperCase()} | Model: ${shopSettings.aiAgent.model || 'Custom'}`,
-                toast: true,
-                position: 'bottom-end',
-                timer: 2500,
-                showConfirmButton: false
-            });
+                if (document.getElementById('admin-ai-provider')) document.getElementById('admin-ai-provider').value = shopSettings.aiAgent.provider;
+                if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = shopSettings.aiAgent.format;
+                if (document.getElementById('admin-ai-endpoint')) document.getElementById('admin-ai-endpoint').value = shopSettings.aiAgent.endpoint;
+                if (document.getElementById('admin-ai-model')) document.getElementById('admin-ai-model').value = shopSettings.aiAgent.model;
+
+                const dbSaveRes = await persistShopSettingsToDb('AI Agent settings');
+
+                applyAiAgentUiSettings();
+
+                const providerLabel = String(shopSettings.aiAgent.provider || 'custom').toUpperCase();
+                const modelLabel = shopSettings.aiAgent.model || 'Custom';
+
+                if (dbSaveRes && dbSaveRes.ok) {
+                    if (statusBox) {
+                        statusBox.className = 'text-xs font-semibold rounded-xl px-3 py-2 border mt-2 bg-emerald-50 text-emerald-800 border-emerald-200';
+                        statusBox.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> Pengaturan AI Agent berhasil disimpan (${providerLabel} • ${modelLabel})${dbSaveRes.localOnly ? ' [Mode Lokal]' : ' & disinkronkan ke Database!'}`;
+                    }
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Pengaturan AI Agent Disimpan!',
+                            text: `Provider: ${providerLabel} | Model: ${modelLabel}${dbSaveRes.localOnly ? ' (Mode Lokal)' : ' • Tersinkron ke Database'}`,
+                            confirmButtonColor: '#2563eb'
+                        });
+                    }
+                } else {
+                    const errDetail = dbSaveRes?.error?.message || 'Gagal sinkron ke database';
+                    if (statusBox) {
+                        statusBox.className = 'text-xs font-semibold rounded-xl px-3 py-2 border mt-2 bg-amber-50 text-amber-800 border-amber-200';
+                        statusBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Tersimpan di perangkat ini, namun sinkron Database gagal: ${errDetail}`;
+                    }
+                }
+            } catch (err) {
+                console.error('saveAiAgentSettings error:', err);
+                if (statusBox) {
+                    statusBox.className = 'text-xs font-semibold rounded-xl px-3 py-2 border mt-2 bg-red-50 text-red-700 border-red-200';
+                    statusBox.innerHTML = `<i class="fa-solid fa-circle-xmark mr-1.5"></i> Gagal menyimpan pengaturan AI Agent: ${err?.message || err}`;
+                }
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Menyimpan AI Agent',
+                        text: err?.message || 'Terjadi kesalahan saat menyimpan pengaturan AI Agent.'
+                    });
+                }
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerHTML = originalBtnHtml || '<i class="fa-solid fa-floppy-disk"></i> <span>Simpan Pengaturan AI Agent</span>';
+                }
+            }
         }
 
         async function testAiAgentConnection() {
