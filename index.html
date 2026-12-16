@@ -1033,19 +1033,19 @@
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-32 sm:pb-28 space-y-7">
 
             <!-- HERO BANNER EDITORIAL CAROUSEL SLIDER (ViVA Style) -->
-            <div id="hero-banner-container" class="relative rounded-3xl overflow-hidden shadow-md border border-[#E6E3D8] bg-[#EAE7DC] text-[#12372A] h-64 sm:h-80 md:h-[340px] w-full flex items-center transition-colors duration-300">
+            <div id="hero-banner-container" class="relative rounded-3xl overflow-hidden shadow-md border border-[#E6E3D8] bg-[#EAE7DC] text-[#12372A] h-[390px] sm:h-[420px] md:h-[340px] w-full flex items-center transition-colors duration-300">
                 <div id="banner-slides-wrapper" class="w-full h-full relative">
                     <!-- Slides populated dynamically -->
                 </div>
 
-                <button onclick="prevBannerSlide()" class="absolute left-3 top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
-                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                <button onclick="prevBannerSlide()" class="absolute left-4 md:left-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-left text-[11px] md:text-xs"></i>
                 </button>
-                <button onclick="nextBannerSlide()" class="absolute right-3 top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-9 h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
-                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                <button onclick="nextBannerSlide()" class="absolute right-4 md:right-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                    <i class="fa-solid fa-chevron-right text-[11px] md:text-xs"></i>
                 </button>
 
-                <div id="banner-dots-container" class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+                <div id="banner-dots-container" class="absolute bottom-2.5 md:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
                     <!-- Dots generated dynamically -->
                 </div>
             </div>
@@ -6505,36 +6505,38 @@
                 const slide = document.createElement('div');
                 slide.className = `absolute inset-0 transition-opacity duration-700 ease-in-out flex items-center ${idx === currentBannerIndex ? 'opacity-100 z-10 pointer-events-auto' : 'opacity-0 z-0 pointer-events-none'}`;
                 slide.innerHTML = `
-                    <div class="hero-banner-slide-inner w-full h-full grid grid-cols-1 md:grid-cols-12 items-center bg-gradient-to-br from-[#EFECE1] via-[#E8E6DB] to-[#DCE4DC]">
-                        <div class="md:col-span-7 p-6 sm:p-10 z-10 space-y-2.5 sm:space-y-3.5 text-[#12372A]">
-                            <span class="bg-[#12372A] text-amber-300 font-extrabold text-[10px] uppercase tracking-wider px-3 py-1 rounded-full shadow-sm inline-block">
-                                ${displayTag}
-                            </span>
-                            <h1 class="font-editorial text-2xl sm:text-4xl lg:text-[42px] font-bold leading-tight text-[#12372A]">
-                                ${displayTitle}
-                            </h1>
-                            <p class="text-[#3C5047] text-xs sm:text-sm line-clamp-2 max-w-md font-medium">
-                                ${displaySub}
-                            </p>
-                            <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                                <button onclick="scrollToCatalog()" class="bg-[#12372A] hover:bg-[#0D2B20] text-white font-bold px-5 py-2.5 rounded-full shadow-md transition text-xs cursor-pointer flex items-center gap-2">
-                                    <span>${btnShopText}</span>
-                                    <i class="fa-solid fa-arrow-right text-[11px]"></i>
-                                </button>
-                                <button onclick="openTrackingModal()" class="bg-white/90 hover:bg-white border border-[#CFCBC0] text-[#12372A] font-bold px-4 py-2.5 rounded-full transition text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
-                                    <i class="fa-solid fa-box-open"></i> ${btnTrackText}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="hidden md:flex md:col-span-5 h-full relative items-center justify-center p-4">
+                    <div class="hero-banner-slide-inner w-full h-full flex flex-col md:grid md:grid-cols-12 md:items-center bg-gradient-to-br from-[#EFECE1] via-[#E8E6DB] to-[#DCE4DC]">
+                        <div class="order-1 md:order-2 flex md:col-span-5 h-[170px] sm:h-[195px] md:h-full w-full shrink-0 relative items-center justify-center p-2.5 pb-0 md:p-4 md:pr-6">
                             <div class="w-full h-full rounded-2xl overflow-hidden shadow-inner border border-white/60 relative bg-white/40">
                                 <img src="${imgUrl}" 
                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
                                     alt="Promo Banner" class="w-full h-full object-cover">
-                                <div class="absolute top-3 right-3 bg-[#12372A] text-white rounded-xl px-3 py-2 text-center shadow-lg border border-white/20">
-                                    <div class="text-[9px] font-bold uppercase tracking-wider text-amber-300">SPECIAL</div>
-                                    <div class="text-sm font-black leading-none">PROMO</div>
+                                <div class="absolute top-2.5 right-2.5 md:top-3 md:right-3 bg-[#12372A] text-white rounded-xl px-2.5 py-1.5 md:px-3 md:py-2 text-center shadow-lg border border-white/20">
+                                    <div class="text-[8px] md:text-[9px] font-bold uppercase tracking-wider text-amber-300">SPECIAL</div>
+                                    <div class="text-xs md:text-sm font-black leading-none">PROMO</div>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="order-2 md:order-1 md:col-span-7 flex-1 flex flex-col justify-center px-4 pt-2.5 pb-9 sm:px-6 md:py-8 md:pl-14 md:pr-6 z-10 space-y-1.5 sm:space-y-2.5 md:space-y-3.5 text-[#12372A]">
+                            <div>
+                                <span class="bg-[#12372A] text-amber-300 font-extrabold text-[9px] md:text-[10px] uppercase tracking-wider px-2.5 md:px-3 py-0.5 md:py-1 rounded-full shadow-sm inline-block">
+                                    ${displayTag}
+                                </span>
+                            </div>
+                            <h1 class="font-editorial text-xl sm:text-3xl md:text-[36px] lg:text-[42px] font-bold leading-tight text-[#12372A] line-clamp-2">
+                                ${displayTitle}
+                            </h1>
+                            <p class="text-[#3C5047] text-[11px] sm:text-sm line-clamp-2 max-w-md font-medium">
+                                ${displaySub}
+                            </p>
+                            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-0.5 md:pt-1">
+                                <button onclick="scrollToCatalog()" class="bg-[#12372A] hover:bg-[#0D2B20] text-white font-bold px-4 md:px-5 py-2 md:py-2.5 rounded-full shadow-md transition text-[11px] md:text-xs cursor-pointer flex items-center gap-1.5 md:gap-2">
+                                    <span>${btnShopText}</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px] md:text-[11px]"></i>
+                                </button>
+                                <button onclick="openTrackingModal()" class="bg-white/90 hover:bg-white border border-[#CFCBC0] text-[#12372A] font-bold px-3.5 md:px-4 py-2 md:py-2.5 rounded-full transition text-[11px] md:text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
+                                    <i class="fa-solid fa-box-open"></i> ${btnTrackText}
+                                </button>
                             </div>
                         </div>
                     </div>
