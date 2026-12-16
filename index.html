@@ -21,7 +21,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Lora:wght@400;600;700&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
     
     <!-- Leaflet.js Interactive Maps CDN -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -286,6 +286,85 @@
         [data-custom-text="dark"] #footer-system-crafted,
         [data-custom-text="dark"] #splash-welcome-text {
             color: #0f172a !important;
+        }
+        [data-custom-text="custom"],
+        [data-custom-text="custom"] h1,
+        [data-custom-text="custom"] h2,
+        [data-custom-text="custom"] h3,
+        [data-custom-text="custom"] h4,
+        [data-custom-text="custom"] p,
+        [data-custom-text="custom"] span:not(.bg-white):not(.bg-amber-300):not(.bg-\[\#D96B52\]):not(.text-white),
+        [data-custom-text="custom"] #footer-brand-title,
+        [data-custom-text="custom"] #footer-custom-copyright,
+        [data-custom-text="custom"] #footer-system-crafted,
+        [data-custom-text="custom"] #splash-welcome-text {
+            color: var(--custom-fg-color, #0f172a) !important;
+        }
+        /* Animated Gradient Slide & Shimmer Color Movement */
+        @keyframes serprimaColorSlide {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .serprima-bg-animated {
+            background-size: 260% 260% !important;
+            animation: serprimaColorSlide var(--serprima-anim-speed, 6s) ease infinite !important;
+        }
+        /* Custom Product Card & Product Detail Modal Surface Legibility */
+        .serprima-product-card.serprima-has-custom-bg,
+        #product-detail-modal-card.serprima-has-custom-bg {
+            position: relative !important;
+        }
+        .serprima-product-card[data-custom-bg="1"] > div:first-child > div:first-child {
+            background-color: rgba(255, 255, 255, 0.88) !important;
+            backdrop-filter: blur(4px);
+        }
+        #product-detail-modal-card[data-custom-bg="1"] > div:first-child {
+            background-color: rgba(255, 255, 255, 0.84) !important;
+            backdrop-filter: blur(8px);
+        }
+        #product-detail-modal-card[data-custom-bg="1"] #modal-main-img-container {
+            background-color: rgba(255, 255, 255, 0.92) !important;
+        }
+        /* Per-Section Typography Controls (Font Family, Weight, Size Scale) */
+        [data-custom-font],
+        [data-custom-font] h1,
+        [data-custom-font] h2,
+        [data-custom-font] h3,
+        [data-custom-font] h4,
+        [data-custom-font] p,
+        [data-custom-font] span,
+        [data-custom-font] a,
+        [data-custom-font] button,
+        [data-custom-font] input,
+        [data-custom-font] select {
+            font-family: var(--custom-font-family) !important;
+        }
+        [data-custom-weight],
+        [data-custom-weight] h1,
+        [data-custom-weight] h2,
+        [data-custom-weight] h3,
+        [data-custom-weight] h4,
+        [data-custom-weight] p,
+        [data-custom-weight] span,
+        [data-custom-weight] a,
+        [data-custom-weight] button,
+        [data-custom-weight] label {
+            font-weight: var(--custom-font-weight) !important;
+        }
+        [data-custom-scale] h1,
+        [data-custom-scale] h2 {
+            font-size: calc(1.35rem * var(--custom-font-scale, 1)) !important;
+        }
+        [data-custom-scale] h3,
+        [data-custom-scale] h4 {
+            font-size: calc(1rem * var(--custom-font-scale, 1)) !important;
+        }
+        [data-custom-scale] p,
+        [data-custom-scale] button:not(.w-8):not(.w-9):not(.w-6):not(.w-7),
+        [data-custom-scale] a:not(.w-6):not(.w-7),
+        [data-custom-scale] #footer-brand-title {
+            font-size: calc(0.84rem * var(--custom-font-scale, 1)) !important;
         }
     </style>
 </head>
@@ -562,13 +641,15 @@
                     }
                 }
 
-                // Shared Engine: Custom Solid Color / Custom Gradient / Single Photo / Free Photo Slideshow across 12 UI Zones
+                // Shared Engine: Custom Solid / Gradient / Animated Color / Single Photo / Slideshow + Typography across 14 UI Zones
                 const CUSTOM_BG_ZONES = [
                     { key: 'adminLogin', label: 'Background Login Admin', desc: 'Halaman form login admin', icon: 'fa-solid fa-user-lock', selectors: ['#admin-auth-backdrop'] },
                     { key: 'splash', label: 'Splash Screen Loading', desc: 'Layar pembuka awal saat buka toko', icon: 'fa-solid fa-spinner', selectors: ['#splash-screen'] },
                     { key: 'storefrontBg', label: 'Halaman Utama Toko', desc: 'Latar belakang katalog & beranda', icon: 'fa-solid fa-store', selectors: ['#app-container'] },
                     { key: 'header', label: 'Header Toko', desc: 'Bagian atas logo, pencarian & menu', icon: 'fa-solid fa-window-maximize', selectors: ['#storefront-header'] },
                     { key: 'heroBanner', label: 'Banner Promo Utama', desc: 'Kotak banner promo beranda', icon: 'fa-solid fa-panorama', selectors: ['#hero-banner-container'] },
+                    { key: 'productCard', label: 'Kartu Produk Katalog', desc: 'Warna, font, foto & slide tiap kartu produk', icon: 'fa-solid fa-tags', selectors: ['#product-grid .serprima-product-card'] },
+                    { key: 'productModal', label: 'Detail Produk (Popup)', desc: 'Modal detail produk saat diklik pembeli', icon: 'fa-solid fa-cube', selectors: ['#product-detail-modal-card'] },
                     { key: 'footer', label: 'Footer Bawah Toko', desc: 'Footer ikon sosmed & hak cipta', icon: 'fa-solid fa-shoe-prints', selectors: ['#storefront-footer'] },
                     { key: 'aiLauncher', label: 'Widget AI & Pil Chat AI', desc: 'Kotak Butuh bantuan? & Pil Chat AI 24/7', icon: 'fa-solid fa-robot', selectors: ['#ai-support-launcher', '#ai-support-pill', '#ai-chat-header-bar'] },
                     { key: 'trackingModal', label: 'Modal Lacak Produk', desc: 'Latar & header form Tracking Live', icon: 'fa-solid fa-truck-fast', selectors: ['#tracking-modal-card'] },
@@ -578,6 +659,36 @@
                     { key: 'adminMain', label: 'Dashboard Area Admin', desc: 'Area kerja utama panel admin', icon: 'fa-solid fa-table-columns', selectors: ['#admin-workspace'] }
                 ];
                 window.__CUSTOM_BG_ZONES = CUSTOM_BG_ZONES;
+
+                const FONT_FAMILY_CSS_MAP = {
+                    default: '',
+                    inter: "'Inter', sans-serif",
+                    poppins: "'Poppins', sans-serif",
+                    montserrat: "'Montserrat', sans-serif",
+                    playfair: "'Playfair Display', Georgia, serif",
+                    lora: "'Lora', Georgia, serif",
+                    roboto: "'Roboto', sans-serif",
+                    mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                };
+
+                const FONT_WEIGHT_CSS_MAP = {
+                    default: '',
+                    normal: '400',
+                    medium: '500',
+                    semibold: '600',
+                    bold: '700',
+                    extrabold: '800'
+                };
+
+                function shiftHexBrightness(hex, amt) {
+                    const clean = String(hex || '').replace('#', '');
+                    if (!/^[0-9a-f]{6}$/i.test(clean)) return '#334155';
+                    const clamp = v => Math.max(0, Math.min(255, v));
+                    const r = clamp(parseInt(clean.slice(0, 2), 16) + amt);
+                    const g = clamp(parseInt(clean.slice(2, 4), 16) + amt);
+                    const b = clamp(parseInt(clean.slice(4, 6), 16) + amt);
+                    return `#${[r, g, b].map(x => x.toString(16).padStart(2, '0')).join('')}`;
+                }
 
                 const customBgTimers = new Map();
 
@@ -594,11 +705,55 @@
                 }
                 window.__buildCustomBgGradientCss = buildCustomBgGradientCss;
 
+                function applyTypographyToElement(el, cfg) {
+                    if (!el) return;
+                    const fontKey = (cfg && cfg.fontFamily) || 'default';
+                    const fontCss = FONT_FAMILY_CSS_MAP[fontKey] || '';
+                    if (fontCss) {
+                        el.setAttribute('data-custom-font', fontKey);
+                        el.style.setProperty('--custom-font-family', fontCss);
+                    } else {
+                        el.removeAttribute('data-custom-font');
+                        el.style.removeProperty('--custom-font-family');
+                    }
+
+                    const weightKey = (cfg && cfg.fontWeightMode) || 'default';
+                    const weightCss = FONT_WEIGHT_CSS_MAP[weightKey] || '';
+                    if (weightCss) {
+                        el.setAttribute('data-custom-weight', weightKey);
+                        el.style.setProperty('--custom-font-weight', weightCss);
+                    } else {
+                        el.removeAttribute('data-custom-weight');
+                        el.style.removeProperty('--custom-font-weight');
+                    }
+
+                    const sizePct = Number(cfg && cfg.fontSizePct ? cfg.fontSizePct : 100);
+                    if (sizePct && sizePct !== 100) {
+                        el.setAttribute('data-custom-scale', String(sizePct));
+                        el.style.setProperty('--custom-font-scale', (sizePct / 100).toFixed(2));
+                    } else {
+                        el.removeAttribute('data-custom-scale');
+                        el.style.removeProperty('--custom-font-scale');
+                    }
+
+                    const tMode = (cfg && cfg.textMode) || 'auto';
+                    if (tMode === 'light' || tMode === 'dark') {
+                        el.setAttribute('data-custom-text', tMode);
+                        el.style.removeProperty('--custom-fg-color');
+                    } else if (tMode === 'custom') {
+                        el.setAttribute('data-custom-text', 'custom');
+                        el.style.setProperty('--custom-fg-color', (cfg.customTextColor || '#0f172a').trim());
+                    } else {
+                        el.removeAttribute('data-custom-text');
+                        el.style.removeProperty('--custom-fg-color');
+                    }
+                }
+
                 function clearElementCustomBg(el) {
                     if (!el) return;
                     el.removeAttribute('data-custom-bg');
-                    el.removeAttribute('data-custom-text');
-                    el.classList.remove('serprima-has-custom-bg');
+                    el.classList.remove('serprima-has-custom-bg', 'serprima-bg-animated');
+                    el.style.removeProperty('--serprima-anim-speed');
                     if (el.id === 'admin-auth-backdrop') {
                         el.style.background = "radial-gradient(circle at 75% 18%, rgba(163, 62, 102, 0.55) 0%, rgba(92, 41, 74, 0.45) 35%, rgba(20, 23, 34, 0.96) 80%), linear-gradient(180deg, #4b1d3d 0%, #2a1c31 38%, #151924 100%)";
                         const svg = document.getElementById('admin-auth-svg');
@@ -609,6 +764,7 @@
                         el.style.removeProperty('background');
                         el.style.removeProperty('background-color');
                         el.style.removeProperty('background-image');
+                        el.style.removeProperty('background-size');
                     }
                     el.querySelectorAll(':scope > .serprima-custom-bg-layer').forEach(node => node.remove());
                 }
@@ -619,6 +775,7 @@
                         clearInterval(customBgTimers.get(timerKey));
                         customBgTimers.delete(timerKey);
                     }
+                    applyTypographyToElement(el, cfg || {});
                     if (!cfg || !cfg.mode || cfg.mode === 'default') {
                         clearElementCustomBg(el);
                         return;
@@ -626,11 +783,7 @@
 
                     el.setAttribute('data-custom-bg', '1');
                     el.classList.add('serprima-has-custom-bg');
-                    if (cfg.textMode === 'light' || cfg.textMode === 'dark') {
-                        el.setAttribute('data-custom-text', cfg.textMode);
-                    } else {
-                        el.removeAttribute('data-custom-text');
-                    }
+                    el.classList.remove('serprima-bg-animated');
 
                     if (el.id === 'admin-auth-backdrop') {
                         const svg = document.getElementById('admin-auth-svg');
@@ -639,10 +792,19 @@
 
                     el.querySelectorAll(':scope > .serprima-custom-bg-layer').forEach(node => node.remove());
                     const overlayAlpha = Math.max(0, Math.min(80, Number(cfg.overlayOpacity ?? 25))) / 100;
+                    const animSec = Math.max(2, Number(cfg.gradientSpeedSec || 6));
 
                     if (cfg.mode === 'solid') {
                         const col = (cfg.solidColor || '#1e293b').trim();
-                        el.style.setProperty('background', col, 'important');
+                        if (cfg.gradientAnimated) {
+                            const shiftA = shiftHexBrightness(col, 42);
+                            const shiftB = shiftHexBrightness(col, -36);
+                            el.style.setProperty('background', `linear-gradient(135deg, ${shiftB}, ${col}, ${shiftA}, ${col})`, 'important');
+                            el.style.setProperty('--serprima-anim-speed', `${animSec}s`);
+                            el.classList.add('serprima-bg-animated');
+                        } else {
+                            el.style.setProperty('background', col, 'important');
+                        }
                         if (overlayAlpha > 0) {
                             const layer = document.createElement('div');
                             layer.className = 'serprima-custom-bg-layer';
@@ -658,6 +820,10 @@
                     if (cfg.mode === 'gradient') {
                         const gradCss = buildCustomBgGradientCss(cfg);
                         el.style.setProperty('background', gradCss, 'important');
+                        if (cfg.gradientAnimated) {
+                            el.style.setProperty('--serprima-anim-speed', `${animSec}s`);
+                            el.classList.add('serprima-bg-animated');
+                        }
                         if (overlayAlpha > 0) {
                             const layer = document.createElement('div');
                             layer.className = 'serprima-custom-bg-layer';
@@ -726,8 +892,10 @@
                     CUSTOM_BG_ZONES.forEach(zone => {
                         const cfg = map[zone.key];
                         zone.selectors.forEach((sel, sIdx) => {
-                            const el = document.querySelector(sel);
-                            if (el) applyConfigToTargetElement(el, cfg, `${zone.key}::${sIdx}`);
+                            const els = document.querySelectorAll(sel);
+                            els.forEach((el, eIdx) => {
+                                applyConfigToTargetElement(el, cfg, `${zone.key}::${sIdx}::${eIdx}`);
+                            });
                         });
                     });
                 };
@@ -1060,7 +1228,7 @@
 
     <!-- PRODUCT DETAIL MODAL -->
     <div id="product-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
-        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transform transition-all flex flex-col max-h-[90vh]">
+        <div id="product-detail-modal-card" class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl transform transition-all flex flex-col max-h-[90vh]">
             <div class="p-4 border-b flex justify-between items-center bg-gray-50">
                 <h3 class="font-bold text-gray-800 text-lg truncate flex-1" id="modal-product-category">Detail Produtu</h3>
                 <div class="flex items-center gap-2">
@@ -2622,22 +2790,106 @@
                             <div id="admin-bg-slideshow-list" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1"></div>
                         </div>
 
-                        <!-- Shared Overlay Dimming & Text Contrast Controls (Shown for Solid/Gradient/Image/Slideshow) -->
-                        <div id="admin-bg-shared-options" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200">
-                            <div>
+                        <!-- Color Reference Palette Extractor Card -->
+                        <div class="bg-white p-3 rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50/60 to-pink-50/40 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <label class="block font-bold text-slate-800 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-eye-dropper text-indigo-600"></i>
+                                        <span>Upload Warna Referensi (Ekstrak Palet Otomatis)</span>
+                                    </label>
+                                    <span class="text-[10px] text-slate-500">Upload foto atau gambar desain referensi, sistem otomatis mengambil 6 warna utamanya.</span>
+                                </div>
+                                <label class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] py-1.5 px-3 rounded-lg cursor-pointer flex items-center gap-1.5 shadow-sm transition whitespace-nowrap">
+                                    <i class="fa-solid fa-upload"></i> <span>Upload Gambar Referensi</span>
+                                    <input type="file" accept="image/*" onchange="handleBgColorReferenceUpload(event)" class="hidden">
+                                </label>
+                            </div>
+                            <div id="admin-bg-ref-palette-box" class="hidden pt-1 space-y-2">
+                                <div class="flex flex-wrap items-center gap-2" id="admin-bg-ref-swatches"></div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="applyExtractedRefGradient()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] cursor-pointer transition">
+                                        <i class="fa-solid fa-wand-sparkles mr-1"></i> Terapkan Jadi Gradiasi Bergerak
+                                    </button>
+                                    <button type="button" onclick="applyExtractedRefAsTheme()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-[10px] cursor-pointer transition">
+                                        <i class="fa-solid fa-swatchbook mr-1"></i> Jadikan Warna Tema Utama
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Animated Moving Color Effect + Typography & Readability Controls -->
+                        <div id="admin-bg-shared-options" class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                            <!-- Moving Color Effect Row -->
+                            <div id="admin-bg-anim-row" class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                                <label class="inline-flex items-center gap-2 cursor-pointer font-bold text-slate-800">
+                                    <input type="checkbox" id="admin-bg-anim-toggle" onchange="updateActiveBgField('gradientAnimated', this.checked)" class="w-4 h-4 accent-indigo-600 cursor-pointer">
+                                    <span>Efek Warna Bergerak / Slide Otomatis</span>
+                                </label>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] font-semibold text-slate-500">Kecepatan:</span>
+                                    <select id="admin-bg-anim-speed" onchange="updateActiveBgField('gradientSpeedSec', Number(this.value))" class="p-1.5 border rounded-lg text-[11px] font-bold bg-slate-50 cursor-pointer">
+                                        <option value="3">Cepat (3s)</option>
+                                        <option value="6" selected>Sedang (6s)</option>
+                                        <option value="10">Halus (10s)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Typography Controls (Font Model, Size, Bold, Custom Text Color) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Model Font:</label>
+                                    <select id="admin-bg-font-family" onchange="updateActiveBgField('fontFamily', this.value)" class="w-full p-2 border rounded-lg font-semibold text-xs bg-white cursor-pointer">
+                                        <option value="default">Default Sistem</option>
+                                        <option value="inter">Inter (Modern)</option>
+                                        <option value="poppins">Poppins (Bulat Rapi)</option>
+                                        <option value="montserrat">Montserrat (Tegas)</option>
+                                        <option value="roboto">Roboto (Klasik)</option>
+                                        <option value="playfair">Playfair Display (Serif Mewah)</option>
+                                        <option value="lora">Lora (Editorial Serif)</option>
+                                        <option value="mono">Monospace (Teknologi)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="flex justify-between font-bold text-slate-700 mb-1">
+                                        <span>Ukuran Font:</span>
+                                        <span id="admin-bg-font-size-val" class="text-indigo-600">100%</span>
+                                    </label>
+                                    <input type="range" id="admin-bg-font-size" min="80" max="135" step="5" value="100" oninput="updateActiveBgField('fontSizePct', Number(this.value))" class="w-full accent-indigo-600 cursor-pointer mt-1.5">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Ketebalan / Bold Font:</label>
+                                    <select id="admin-bg-font-weight" onchange="updateActiveBgField('fontWeightMode', this.value)" class="w-full p-2 border rounded-lg font-semibold text-xs bg-white cursor-pointer">
+                                        <option value="default">Bawaan Bagian</option>
+                                        <option value="normal">Normal (400)</option>
+                                        <option value="medium">Medium (500)</option>
+                                        <option value="semibold">Semi-Bold (600)</option>
+                                        <option value="bold">Tebal / Bold (700)</option>
+                                        <option value="extrabold">Sangat Tebal (800)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Warna Teks:</label>
+                                    <div class="flex items-center gap-1.5">
+                                        <select id="admin-bg-text-mode" onchange="updateActiveBgField('textMode', this.value)" class="flex-1 p-2 border rounded-lg font-semibold text-xs bg-white cursor-pointer">
+                                            <option value="auto">Otomatis</option>
+                                            <option value="light">Putih Terang</option>
+                                            <option value="dark">Hitam Gelap</option>
+                                            <option value="custom">Custom Warna</option>
+                                        </select>
+                                        <input type="color" id="admin-bg-custom-text-color" value="#0f172a" oninput="updateActiveBgField('customTextColor', this.value)" class="hidden w-9 h-9 rounded-lg border cursor-pointer p-0.5 shrink-0" title="Pilih Warna Teks Custom">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Overlay Dimming -->
+                            <div id="admin-bg-overlay-wrap" class="pt-1">
                                 <label class="flex justify-between font-bold text-slate-700 mb-1">
-                                    <span>Lapisan Gelap/Terang Overlay (Agar Tulisan Jelas):</span>
+                                    <span>Lapisan Gelap/Terang Overlay Background (Agar Tulisan Jelas):</span>
                                     <span id="admin-bg-overlay-val" class="text-indigo-600">25%</span>
                                 </label>
                                 <input type="range" id="admin-bg-overlay-opacity" min="0" max="80" step="5" value="25" oninput="updateActiveBgField('overlayOpacity', Number(this.value))" class="w-full accent-indigo-600 cursor-pointer">
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Warna Teks di Bagian Ini:</label>
-                                <select id="admin-bg-text-mode" onchange="updateActiveBgField('textMode', this.value)" class="w-full p-2 border rounded-lg font-semibold text-xs bg-white cursor-pointer">
-                                    <option value="auto">Otomatis / Bawaan Bagian</option>
-                                    <option value="light">Teks Putih Terang (Cocok untuk Background Gelap)</option>
-                                    <option value="dark">Teks Hitam Gelap (Cocok untuk Background Terang)</option>
-                                </select>
                             </div>
                         </div>
                     </div>
@@ -7204,7 +7456,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 }
 
                 const card = document.createElement('div');
-                card.className = "bg-white rounded-2xl overflow-hidden border border-[#EAE8E0] shadow-sm hover:shadow-md transition flex flex-col justify-between group relative";
+                card.className = "serprima-product-card bg-white rounded-2xl overflow-hidden border border-[#EAE8E0] shadow-sm hover:shadow-md transition flex flex-col justify-between group relative";
                 
                 card.innerHTML = `
                     <div class="flex-1 flex flex-col">
@@ -7250,6 +7502,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 `;
                 grid.appendChild(card);
             });
+            if (typeof window.__applyCustomBackgroundZones === 'function' && typeof shopSettings !== 'undefined') {
+                window.__applyCustomBackgroundZones(shopSettings.customBackgrounds || {});
+            }
             if (typeof renderEditorialPromoTrio === 'function') renderEditorialPromoTrio();
         }
 
@@ -13232,10 +13487,136 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     slideImages: [],
                     slideIntervalSec: 5,
                     overlayOpacity: 25,
-                    textMode: 'auto'
+                    textMode: 'auto',
+                    customTextColor: '#0f172a',
+                    fontFamily: 'default',
+                    fontSizePct: 100,
+                    fontWeightMode: 'default',
+                    gradientAnimated: false,
+                    gradientSpeedSec: 6
                 };
             }
             return shopSettings.customBackgrounds[zoneKey];
+        }
+
+        let extractedRefColors = [];
+
+        function extractPaletteFromImageData(pixelData) {
+            const buckets = new Map();
+            for (let i = 0; i < pixelData.length; i += 4) {
+                const a = pixelData[i + 3];
+                if (a < 140) continue;
+                const r = pixelData[i];
+                const g = pixelData[i + 1];
+                const b = pixelData[i + 2];
+                // Quantize to 24-step buckets so similar shades group cleanly
+                const qr = Math.round(r / 24) * 24;
+                const qg = Math.round(g / 24) * 24;
+                const qb = Math.round(b / 24) * 24;
+                const key = `${Math.min(255, qr)},${Math.min(255, qg)},${Math.min(255, qb)}`;
+                const prev = buckets.get(key) || { count: 0, rSum: 0, gSum: 0, bSum: 0 };
+                prev.count += 1;
+                prev.rSum += r;
+                prev.gSum += g;
+                prev.bSum += b;
+                buckets.set(key, prev);
+            }
+            const sorted = [...buckets.values()].sort((a, b) => b.count - a.count);
+            const chosen = [];
+            for (const item of sorted) {
+                const avgR = Math.round(item.rSum / item.count);
+                const avgG = Math.round(item.gSum / item.count);
+                const avgB = Math.round(item.bSum / item.count);
+                const tooClose = chosen.some(c => {
+                    const dr = c.r - avgR, dg = c.g - avgG, db = c.b - avgB;
+                    return Math.sqrt(dr * dr + dg * dg + db * db) < 42;
+                });
+                if (!tooClose) {
+                    const hex = `#${[avgR, avgG, avgB].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+                    chosen.push({ r: avgR, g: avgG, b: avgB, hex });
+                }
+                if (chosen.length >= 6) break;
+            }
+            return chosen.map(c => c.hex);
+        }
+
+        function handleBgColorReferenceUpload(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 96;
+                    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                    extractedRefColors = extractPaletteFromImageData(data);
+                    renderExtractedRefPaletteSwatches();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            if (event.target) event.target.value = '';
+        }
+
+        function renderExtractedRefPaletteSwatches() {
+            const box = document.getElementById('admin-bg-ref-palette-box');
+            const wrap = document.getElementById('admin-bg-ref-swatches');
+            if (!box || !wrap) return;
+            if (!Array.isArray(extractedRefColors) || extractedRefColors.length === 0) {
+                box.classList.add('hidden');
+                return;
+            }
+            box.classList.remove('hidden');
+            wrap.innerHTML = extractedRefColors.map((hex, idx) => `
+                <button type="button" onclick="applyExtractedPaletteSwatch('${hex}')"
+                    class="group inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:border-indigo-500 rounded-full pl-1 pr-2.5 py-1 shadow-sm cursor-pointer transition" title="Klik untuk jadikan Warna Satuan (${hex})">
+                    <span class="w-5 h-5 rounded-full border border-black/15 shrink-0" style="background:${hex};"></span>
+                    <span class="font-mono text-[10px] font-bold text-slate-700">${hex}</span>
+                </button>
+            `).join('');
+        }
+
+        function applyExtractedPaletteSwatch(hex) {
+            const cfg = ensureCustomBgConfig(activeBgAppearanceZone);
+            cfg.mode = 'solid';
+            cfg.solidColor = hex;
+            renderAdminAppearanceEditor();
+        }
+
+        function applyExtractedRefGradient() {
+            if (!Array.isArray(extractedRefColors) || extractedRefColors.length === 0) return;
+            const c1 = extractedRefColors[0] || '#4b1d3d';
+            const c2 = extractedRefColors[1] || shiftHexBrightness(c1, -45);
+            const c3 = extractedRefColors[2] || c1;
+            const cfg = ensureCustomBgConfig(activeBgAppearanceZone);
+            cfg.mode = 'gradient';
+            cfg.gradColor1 = c1;
+            cfg.gradColor2 = c2;
+            cfg.gradColor3 = c3;
+            cfg.gradUse3 = extractedRefColors.length >= 3;
+            cfg.gradDirection = '135deg';
+            cfg.gradientAnimated = true;
+            cfg.gradientSpeedSec = 6;
+            renderAdminAppearanceEditor();
+        }
+
+        function applyExtractedRefAsTheme() {
+            if (!Array.isArray(extractedRefColors) || extractedRefColors.length === 0) return;
+            const pick = extractedRefColors[0];
+            if (typeof previewAdminThemeColor === 'function') previewAdminThemeColor(pick);
+            const inp = document.getElementById('admin-theme-color-input');
+            if (inp) inp.value = pick;
+            shopSettings.themeColor = pick;
+            if (typeof applyThemeColor === 'function') applyThemeColor(pick);
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'success', title: `Warna Tema Diubah ke ${pick}`, toast: true, position: 'bottom-end', timer: 1800, showConfirmButton: false });
+            }
         }
 
         function renderAdminAppearanceEditor() {
@@ -13251,11 +13632,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             zones.forEach(z => {
                 const cfg = (shopSettings.customBackgrounds && shopSettings.customBackgrounds[z.key]) || { mode: 'default' };
                 const isActive = z.key === activeBgAppearanceZone;
-                const hasCustom = cfg && cfg.mode && cfg.mode !== 'default';
+                const hasTypography = (cfg.fontFamily && cfg.fontFamily !== 'default') || (cfg.fontWeightMode && cfg.fontWeightMode !== 'default') || (cfg.fontSizePct && Number(cfg.fontSizePct) !== 100) || (cfg.textMode && cfg.textMode !== 'auto');
+                const hasCustom = (cfg && cfg.mode && cfg.mode !== 'default') || hasTypography;
                 const modeBadgeMap = {
-                    default: 'Default',
-                    solid: 'Warna',
-                    gradient: 'Gradiasi',
+                    default: hasTypography ? 'Font/Teks' : 'Default',
+                    solid: cfg.gradientAnimated ? 'Warna Slide' : 'Warna',
+                    gradient: cfg.gradientAnimated ? 'Gradiasi Gerak' : 'Gradiasi',
                     image: 'Foto',
                     slideshow: `Slide (${Array.isArray(cfg.slideImages) ? cfg.slideImages.filter(Boolean).length : 0})`
                 };
@@ -13301,8 +13683,31 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 const panel = document.getElementById(`admin-bg-panel-${p}`);
                 if (panel) panel.classList.toggle('hidden', mode !== p);
             });
-            const sharedOpts = document.getElementById('admin-bg-shared-options');
-            if (sharedOpts) sharedOpts.classList.toggle('hidden', mode === 'default');
+            const animRow = document.getElementById('admin-bg-anim-row');
+            const overlayWrap = document.getElementById('admin-bg-overlay-wrap');
+            if (animRow) animRow.classList.toggle('hidden', !(mode === 'solid' || mode === 'gradient'));
+            if (overlayWrap) overlayWrap.classList.toggle('hidden', mode === 'default');
+
+            // Sync Moving Color + Typography values
+            const animToggle = document.getElementById('admin-bg-anim-toggle');
+            const animSpeed = document.getElementById('admin-bg-anim-speed');
+            if (animToggle) animToggle.checked = Boolean(activeCfg.gradientAnimated);
+            if (animSpeed) animSpeed.value = String(activeCfg.gradientSpeedSec || 6);
+
+            const fFamEl = document.getElementById('admin-bg-font-family');
+            const fSizeEl = document.getElementById('admin-bg-font-size');
+            const fSizeVal = document.getElementById('admin-bg-font-size-val');
+            const fWeightEl = document.getElementById('admin-bg-font-weight');
+            const customTextColorEl = document.getElementById('admin-bg-custom-text-color');
+            if (fFamEl) fFamEl.value = activeCfg.fontFamily || 'default';
+            const fPct = activeCfg.fontSizePct || 100;
+            if (fSizeEl) fSizeEl.value = fPct;
+            if (fSizeVal) fSizeVal.innerText = `${fPct}%`;
+            if (fWeightEl) fWeightEl.value = activeCfg.fontWeightMode || 'default';
+            if (customTextColorEl) {
+                if (/^#[0-9a-f]{6}$/i.test(activeCfg.customTextColor || '')) customTextColorEl.value = activeCfg.customTextColor;
+                customTextColorEl.classList.toggle('hidden', (activeCfg.textMode || 'auto') !== 'custom');
+            }
 
             // Sync input values
             const solidPicker = document.getElementById('admin-bg-solid-color');
@@ -13386,6 +13791,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             } else if (field === 'overlayOpacity') {
                 const lbl = document.getElementById('admin-bg-overlay-val');
                 if (lbl) lbl.innerText = `${value}%`;
+            } else if (field === 'fontSizePct') {
+                const lbl = document.getElementById('admin-bg-font-size-val');
+                if (lbl) lbl.innerText = `${value}%`;
+            } else if (field === 'textMode') {
+                const ct = document.getElementById('admin-bg-custom-text-color');
+                if (ct) ct.classList.toggle('hidden', value !== 'custom');
             }
             refreshBgLivePreviewAndApply();
         }
@@ -13519,7 +13930,15 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     if (cfg && Array.isArray(cfg.slideImages)) {
                         cfg.slideImages = cfg.slideImages.map(u => String(u || '').trim()).filter(Boolean);
                     }
-                    if (!cfg || !cfg.mode || cfg.mode === 'default') {
+                    if (!cfg) {
+                        delete shopSettings.customBackgrounds[k];
+                        return;
+                    }
+                    const hasTypo = (cfg.fontFamily && cfg.fontFamily !== 'default')
+                        || (cfg.fontWeightMode && cfg.fontWeightMode !== 'default')
+                        || (cfg.fontSizePct && Number(cfg.fontSizePct) !== 100)
+                        || (cfg.textMode && cfg.textMode !== 'auto');
+                    if ((!cfg.mode || cfg.mode === 'default') && !hasTypo) {
                         delete shopSettings.customBackgrounds[k];
                     }
                 });
