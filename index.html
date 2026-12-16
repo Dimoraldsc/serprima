@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Serprima - Belanja Mudah & Cepat</title>
+    <link rel="preload" as="image" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" fetchpriority="high">
     <link id="dynamic-favicon" rel="icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
     <link id="dynamic-shortcut-icon" rel="shortcut icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
     <link id="dynamic-apple-icon" rel="apple-touch-icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
@@ -174,6 +175,31 @@
             background-color: #334155 !important;
             color: #f8fafc !important;
         }
+        /* Preserve Frosted Glass Twilight Admin Auth UI in Dark Mode */
+        body.dark-mode #admin-auth-backdrop input,
+        body.dark-mode #admin-modal-top-header select {
+            background-color: rgba(255, 255, 255, 0.15) !important;
+            color: #ffffff !important;
+            border-color: rgba(255, 255, 255, 0.25) !important;
+        }
+        body.dark-mode #admin-auth-backdrop input:focus {
+            background-color: rgba(255, 255, 255, 0.22) !important;
+            border-color: rgba(255, 255, 255, 0.6) !important;
+        }
+        body.dark-mode #admin-auth-backdrop .border,
+        body.dark-mode #admin-auth-backdrop .border-t {
+            border-color: rgba(255, 255, 255, 0.22) !important;
+        }
+        /* Ensure Splash Screen Logo always renders full-frame without height:auto clipping or partial progressive slice */
+        #splash-logo-container img {
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
+            display: block !important;
+            margin: 0 auto !important;
+        }
     </style>
 </head>
 <body class="bg-gray-50 flex flex-col min-h-screen">
@@ -182,9 +208,37 @@
     <div id="splash-screen" class="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center transition-all duration-700 ease-in-out">
         <div class="relative flex flex-col items-center">
             <!-- Animated Logo Container -->
-            <div id="splash-logo-container" class="w-24 h-24 sm:w-32 sm:h-32 mb-5 bg-gray-50 rounded-full flex items-center justify-center shadow-lg border-4 border-gray-100 overflow-hidden p-2 relative animate-[pulse_2s_ease-in-out_infinite]">
-                <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="w-full h-full object-contain">
+            <div id="splash-logo-container" class="w-28 h-28 sm:w-36 sm:h-36 mb-5 bg-white rounded-full flex items-center justify-center shadow-lg border-4 border-gray-100 overflow-hidden p-1.5 relative animate-[pulse_2s_ease-in-out_infinite]">
+                <div id="splash-logo-spinner" class="hidden absolute inset-2 rounded-full border-2 border-gray-100 border-t-serprima animate-spin pointer-events-none"></div>
+                <img id="splash-logo-img" src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" decoding="sync" fetchpriority="high" class="w-full h-full object-contain transition-opacity duration-150">
             </div>
+            <script>
+                (function guardInitialSplashLogoReveal() {
+                    const img = document.getElementById('splash-logo-img');
+                    const spinner = document.getElementById('splash-logo-spinner');
+                    if (!img) return;
+                    const revealFull = () => {
+                        img.style.opacity = '1';
+                        if (spinner) spinner.classList.add('hidden');
+                    };
+                    if (img.complete && img.naturalWidth > 0) {
+                        revealFull();
+                    } else {
+                        // Tahan tampilan scanline parsial saat jaringan lambat hingga logo selesai diunduh & didekode penuh
+                        img.style.opacity = '0';
+                        if (spinner) spinner.classList.remove('hidden');
+                        img.addEventListener('load', () => {
+                            if (typeof img.decode === 'function') {
+                                img.decode().catch(() => {}).finally(revealFull);
+                            } else {
+                                revealFull();
+                            }
+                        }, { once: true });
+                        img.addEventListener('error', revealFull, { once: true });
+                        setTimeout(revealFull, 1500);
+                    }
+                })();
+            </script>
             
             <!-- Greeting & Brand Name -->
             <h2 class="text-xl sm:text-2xl font-black text-gray-800 tracking-tight text-center flex flex-col items-center">
@@ -309,6 +363,78 @@
                     } catch (e) {}
                 }
 
+                let activeSplashLogoReqId = 0;
+                function setSplashLogoSafe(nextLogoUrl, brandName) {
+                    const splashContainer = document.getElementById('splash-logo-container');
+                    if (!splashContainer) return;
+                    const targetUrl = (typeof nextLogoUrl === 'string' && nextLogoUrl.trim() !== '') ? nextLogoUrl.trim() : defaultLogo;
+                    const spinner = document.getElementById('splash-logo-spinner');
+                    let curImg = document.getElementById('splash-logo-img') || splashContainer.querySelector('img');
+
+                    if (!curImg) {
+                        curImg = document.createElement('img');
+                        curImg.id = 'splash-logo-img';
+                        curImg.className = 'w-full h-full object-contain transition-opacity duration-150';
+                        curImg.setAttribute('decoding', 'sync');
+                        curImg.setAttribute('fetchpriority', 'high');
+                        splashContainer.appendChild(curImg);
+                    }
+
+                    const curAttrSrc = curImg.getAttribute('src') || '';
+                    const curResolvedSrc = curImg.src || '';
+                    const isSameSource = (curAttrSrc === targetUrl || curResolvedSrc === targetUrl);
+
+                    curImg.alt = brandName || 'Serprima';
+                    splashContainer.style.opacity = '1';
+
+                    // Jika URL logo sama dan gambar sudah/sedang dimuat, JANGAN hapus & buat ulang elemen <img>
+                    if (isSameSource) {
+                        if (curImg.complete && curImg.naturalWidth > 0) {
+                            curImg.style.opacity = '1';
+                            if (spinner) spinner.classList.add('hidden');
+                        }
+                        return;
+                    }
+
+                    // Preload & decode logo baru di latar belakang sebelum menukar gambar agar tidak terpotong setengah saat loading
+                    const reqId = ++activeSplashLogoReqId;
+                    const preloader = new Image();
+                    preloader.decoding = 'sync';
+                    const applySwappedLogo = () => {
+                        if (reqId !== activeSplashLogoReqId) return;
+                        curImg.src = targetUrl;
+                        curImg.alt = brandName || 'Serprima';
+                        const finishShow = () => {
+                            if (reqId !== activeSplashLogoReqId) return;
+                            curImg.style.opacity = '1';
+                            if (spinner) spinner.classList.add('hidden');
+                        };
+                        if (typeof curImg.decode === 'function') {
+                            curImg.decode().catch(() => {}).finally(finishShow);
+                        } else {
+                            finishShow();
+                        }
+                    };
+                    preloader.onload = () => {
+                        if (typeof preloader.decode === 'function') {
+                            preloader.decode().catch(() => {}).finally(applySwappedLogo);
+                        } else {
+                            applySwappedLogo();
+                        }
+                    };
+                    preloader.onerror = () => {
+                        if (reqId !== activeSplashLogoReqId) return;
+                        if (targetUrl !== defaultLogo) {
+                            setSplashLogoSafe(defaultLogo, brandName);
+                        } else {
+                            curImg.style.opacity = '1';
+                            if (spinner) spinner.classList.add('hidden');
+                        }
+                    };
+                    preloader.src = targetUrl;
+                }
+                window.__setSplashLogoSafe = setSplashLogoSafe;
+
                 function applyQuickBrandingPayload(parsed) {
                     if (!parsed || typeof parsed !== 'object') return;
                     const rawLogo = (parsed.brandLogoUrl !== undefined ? parsed.brandLogoUrl : parsed.brandLogo);
@@ -316,19 +442,7 @@
                     const brandName = (parsed.brandName || 'Serprima Unipessoal, Lda').trim();
                     applyQuickSplashTheme(parsed.themeColor || '#e53e3e');
 
-                    const splashLogo = document.getElementById('splash-logo-container');
-                    if (splashLogo) {
-                        if (logoUrl) {
-                            const sImg = document.createElement('img');
-                            sImg.src = logoUrl;
-                            sImg.alt = brandName;
-                            sImg.className = 'w-full h-full object-contain';
-                            sImg.onerror = function () { this.onerror = null; this.src = defaultLogo; };
-                            splashLogo.innerHTML = '';
-                            splashLogo.appendChild(sImg);
-                        }
-                        splashLogo.style.opacity = '1';
-                    }
+                    setSplashLogoSafe(logoUrl || defaultLogo, brandName);
                     const splashName = document.getElementById('splash-brand-name');
                     if (splashName) {
                         splashName.innerText = brandName;
@@ -1254,118 +1368,150 @@
     </div>
 
     <!-- ADMIN LOGIN & DASHBOARD MODAL -->
-    <div id="admin-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
-        <div id="admin-modal-card" class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
-            
-            <!-- Modal Header (Shown for Login / Master Reset views) -->
-            <div id="admin-modal-top-header" class="p-4 border-b bg-[#172B69] text-white flex justify-between items-center gap-2 shrink-0">
-                <h3 class="font-bold text-base flex items-center gap-2 min-w-0 truncate">
-                    <i class="fa-solid fa-user-shield text-yellow-400"></i>
-                    <span id="admin-modal-title" data-i18n="admin_panel_title">Painel Admin Serprima</span>
-                </h3>
-                <div class="flex items-center gap-2 shrink-0">
-                    <select id="admin-lang-selector" onchange="changeLanguage(this.value)" title="Bahasa Panel Admin" class="bg-gray-800 text-white border border-gray-600 rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-yellow-400 cursor-pointer">
-                        <option value="tl">&#127481;&#127473; Tetum</option>
-                        <option value="id">&#127470;&#127465; Indonesia</option>
-                        <option value="en">&#127482;&#127480; English</option>
-                        <option value="pt">&#127477;&#127481; Portugu&ecirc;s</option>
-                    </select>
-                    <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white text-xl cursor-pointer px-1">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
+    <div id="admin-modal" class="fixed inset-0 bg-[#141722] z-50 flex items-center justify-center p-0 hidden">
+        <div id="admin-modal-card" class="relative w-screen h-screen h-[100dvh] max-w-none max-h-none overflow-hidden flex flex-col bg-[#141722]">
+
+            <!-- Subtle Top-Right Controls for Glass Login / Master Reset Views -->
+            <div id="admin-modal-top-header" class="absolute top-4 right-4 z-30 flex items-center gap-2">
+                <span id="admin-modal-title" class="hidden" data-i18n="admin_panel_title">Painel Admin Serprima</span>
+                <select id="admin-lang-selector" onchange="changeLanguage(this.value)" title="Bahasa Panel Admin" class="bg-white/15 backdrop-blur-md text-white border border-white/25 rounded-full px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer">
+                    <option value="tl" class="text-gray-900">&#127481;&#127473; Tetum</option>
+                    <option value="id" class="text-gray-900">&#127470;&#127465; Indonesia</option>
+                    <option value="en" class="text-gray-900">&#127482;&#127480; English</option>
+                    <option value="pt" class="text-gray-900">&#127477;&#127481; Portugu&ecirc;s</option>
+                </select>
+                <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white flex items-center justify-center transition cursor-pointer" title="Tutup">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
             </div>
 
-            <!-- ADMIN LOGIN VIEW -->
-            <div id="admin-login-view" class="p-6 space-y-4">
-                <div class="text-center space-y-1">
-                    <i class="fa-solid fa-lock text-4xl text-serprima mb-2"></i>
-                    <h4 class="font-bold text-gray-800 text-lg" data-i18n="admin_login_locked">Akses Terkunci Admin</h4>
-                    <p class="text-xs text-gray-500" data-i18n="admin_login_sub">Masukkan ID dan Password untuk kelola sistem.</p>
-                </div>
+            <!-- TWILIGHT MOUNTAIN GLASSMORPHISM BACKDROP (Shown behind Login & Master Reset views) -->
+            <div id="admin-auth-backdrop" class="relative flex-1 w-full h-full flex items-center justify-center p-4 overflow-y-auto"
+                style="background: radial-gradient(circle at 75% 18%, rgba(163, 62, 102, 0.55) 0%, rgba(92, 41, 74, 0.45) 35%, rgba(20, 23, 34, 0.96) 80%), linear-gradient(180deg, #4b1d3d 0%, #2a1c31 38%, #151924 100%);">
+                <!-- Mountain Peaks SVG Layer (Crisp Twilight Alpine Silhouette matching UI reference) -->
+                <svg class="pointer-events-none fixed inset-0 w-full h-full object-cover opacity-80" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="skyGlow" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#6b274b" stop-opacity="0.85"/>
+                            <stop offset="48%" stop-color="#3a2039" stop-opacity="0.75"/>
+                            <stop offset="100%" stop-color="#131722" stop-opacity="0.98"/>
+                        </linearGradient>
+                        <linearGradient id="ridgeLit" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f2a7b8" stop-opacity="0.52"/>
+                            <stop offset="45%" stop-color="#7c3e5a" stop-opacity="0.45"/>
+                            <stop offset="100%" stop-color="#121722" stop-opacity="0.95"/>
+                        </linearGradient>
+                        <linearGradient id="ridgeDark" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#222938" stop-opacity="0.92"/>
+                            <stop offset="100%" stop-color="#0d111a" stop-opacity="1"/>
+                        </linearGradient>
+                    </defs>
+                    <rect width="1440" height="900" fill="url(#skyGlow)"/>
+                    <path d="M0 540 L180 430 L340 495 L540 365 L760 480 L960 350 L1180 430 L1320 345 L1440 410 L1440 900 L0 900 Z" fill="url(#ridgeLit)"/>
+                    <path d="M0 630 L210 475 L410 580 L615 415 L830 560 L1050 435 L1250 515 L1440 440 L1440 900 L0 900 Z" fill="url(#ridgeDark)"/>
+                    <path d="M0 740 L260 610 L490 700 L720 570 L970 695 L1210 560 L1440 650 L1440 900 L0 900 Z" fill="#0d1119" opacity="0.94"/>
+                </svg>
 
-                <div class="space-y-3 max-w-sm mx-auto pt-2">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="admin_id_lbl">ID Admin</label>
+                <!-- ADMIN LOGIN VIEW (Frosted Glass Card) -->
+                <div id="admin-login-view" class="relative z-10 w-full max-w-[380px] rounded-[24px] bg-white/[0.11] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)] px-7 sm:px-8 py-9 text-white">
+                    <div class="text-center mb-7">
+                        <h4 class="text-2xl font-medium tracking-wide text-white" data-i18n="admin_login_locked">Welcome</h4>
+                    </div>
+
+                    <div class="space-y-4">
                         <div class="relative">
-                            <input type="password" id="admin-id-input" data-i18n-placeholder="admin_id_ph" placeholder="Masukkan ID Admin" 
+                            <input type="password" id="admin-id-input" data-i18n-placeholder="admin_id_ph" placeholder="ID Admin"
                                 onkeydown="handleAdminNavKey(event, 'admin-pass-input')"
-                                class="w-full p-2.5 pr-10 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-serprima">
-                            <button type="button" onclick="toggleInputVisibility('admin-id-input', 'admin-id-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-serprima transition cursor-pointer" title="Tampilkan / Sembunyikan ID Admin">
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/75 text-sm px-5 py-3 pr-11 transition focus:outline-none">
+                            <button type="button" onclick="toggleInputVisibility('admin-id-input', 'admin-id-eye-icon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition cursor-pointer" title="Tampilkan / Sembunyikan ID Admin">
                                 <i id="admin-id-eye-icon" class="fa-solid fa-eye-slash text-sm"></i>
                             </button>
                         </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="admin_pass_lbl">Password Admin</label>
+
                         <div class="relative">
-                            <input type="password" id="admin-pass-input" placeholder="••••••••" 
+                            <input type="password" id="admin-pass-input" placeholder="Password"
                                 onkeydown="handleAdminNavKey(event, 'submit-admin-login')"
-                                class="w-full p-2.5 pr-10 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-serprima">
-                            <button type="button" onclick="toggleInputVisibility('admin-pass-input', 'admin-pass-eye-icon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-serprima transition cursor-pointer" title="Tampilkan / Sembunyikan Password">
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/75 text-sm px-5 py-3 pr-11 transition focus:outline-none">
+                            <button type="button" onclick="toggleInputVisibility('admin-pass-input', 'admin-pass-eye-icon')" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition cursor-pointer" title="Tampilkan / Sembunyikan Password">
                                 <i id="admin-pass-eye-icon" class="fa-solid fa-eye-slash text-sm"></i>
                             </button>
                         </div>
-                    </div>
 
-                    <!-- Credential Helper Hint (Hidden) -->
-                    <div class="bg-blue-50 border border-blue-200 text-blue-800 p-2 rounded-lg text-[11px] text-center font-medium hidden">
-                        <i class="fa-solid fa-circle-info mr-1"></i> ID: <b class="font-bold">andredc</b> (atau admin) | Pass: <b class="font-bold" id="admin-login-hint-pass">andredc2026</b>
-                    </div>
-                    
-                    <button id="submit-admin-login" onclick="submitAdminLogin()" class="w-full bg-serprima hover:opacity-90 text-white font-bold py-2.5 rounded-xl shadow transition text-sm cursor-pointer">
-                        <span data-i18n="admin_login_btn">Login Dashboard</span>
-                    </button>
+                        <!-- Credential Helper Hint (Hidden) -->
+                        <div class="bg-white/10 border border-white/20 text-white/90 p-2 rounded-xl text-[11px] text-center font-medium hidden">
+                            <i class="fa-solid fa-circle-info mr-1"></i> ID: <b class="font-bold">andredc</b> (atau admin) | Pass: <b class="font-bold" id="admin-login-hint-pass">andredc2026</b>
+                        </div>
 
-                    <button type="button" onclick="toggleMasterResetView(true)" class="w-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-2.5 rounded-xl transition text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm">
-                        <i class="fa-solid fa-key text-amber-600"></i>
-                        <span data-i18n="forgot_pass_btn">Lupa Password? (Master Reset)</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- MASTER RESET VIEW -->
-            <div id="master-reset-view" class="p-6 space-y-4 hidden">
-                <div class="text-center space-y-1">
-                    <i class="fa-solid fa-key text-4xl text-yellow-500 mb-2"></i>
-                    <h4 class="font-bold text-gray-800 text-lg" data-i18n="master_reset_title">Master Reset Password</h4>
-                    <p class="text-xs text-gray-500" data-i18n="master_reset_sub">Masukkan Otentikasi Master ID & Password Level Dewa.</p>
-                </div>
-
-                <div class="space-y-3 max-w-sm mx-auto pt-2">
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="master_id_lbl">ID Master</label>
-                        <input type="text" id="master-id-input" placeholder="••••••••" 
-                            onkeydown="handleAdminNavKey(event, 'master-pass-input')"
-                            class="w-full p-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="master_pass_lbl">Password Master</label>
-                        <input type="password" id="master-pass-input" placeholder="••••••••" 
-                            onkeydown="handleAdminNavKey(event, 'new-admin-id-input')"
-                            class="w-full p-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="new_admin_id_lbl">ID Admin Baru</label>
-                        <input type="text" id="new-admin-id-input" placeholder="Masukkan ID Admin Baru" 
-                            onkeydown="handleAdminNavKey(event, 'new-admin-pass-input')"
-                            class="w-full p-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1" data-i18n="new_admin_pass_lbl">Password Admin Baru</label>
-                        <input type="password" id="new-admin-pass-input" placeholder="Masukkan Password Baru" 
-                            onkeydown="handleAdminNavKey(event, 'submit-master-reset')"
-                            class="w-full p-2.5 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                    </div>
-
-                    <button id="submit-master-reset" onclick="executeMasterReset()" class="w-full bg-yellow-500 hover:bg-yellow-600 text-gray-900 font-bold py-2.5 rounded-xl shadow transition text-sm cursor-pointer">
-                        <span data-i18n="master_reset_btn">Verifikasi & Reset Password</span>
-                    </button>
-
-                    <div class="text-center pt-2">
-                        <button onclick="toggleMasterResetView(false)" class="text-xs text-gray-500 hover:underline cursor-pointer">
-                            <span data-i18n="back_login_btn">Kembali ke Login Admin</span>
+                        <button id="submit-admin-login" onclick="submitAdminLogin()" class="w-full rounded-full bg-[#6E2C46] hover:bg-[#823554] active:scale-[0.99] text-white font-semibold tracking-wider uppercase text-xs sm:text-sm py-3.5 shadow-[0_10px_25px_rgba(110,44,70,0.5)] transition cursor-pointer mt-1">
+                            <span data-i18n="admin_login_btn">LOGIN</span>
                         </button>
+
+                        <div class="flex items-center justify-between text-xs text-white/85 pt-1 px-1">
+                            <button type="button" onclick="toggleMasterResetView(true)" class="hover:text-white hover:underline transition cursor-pointer" data-i18n="forgot_pass_btn">
+                                Forgot Password ?
+                            </button>
+                            <button type="button" onclick="closeAdminModal()" class="hover:text-white hover:underline transition cursor-pointer" data-i18n="back_to_store_btn">
+                                Kembali
+                            </button>
+                        </div>
+
+                        <div class="border-t border-white/20 pt-5 mt-3 text-center space-y-3">
+                            <p class="text-[11px] uppercase tracking-widest text-white/75 font-medium">OR LOGIN WITH</p>
+                            <div class="flex items-center justify-center gap-4">
+                                <button type="button" onclick="document.getElementById('admin-id-input')?.focus()" class="w-9 h-9 rounded-full bg-white text-[#EA4335] hover:scale-105 shadow-md flex items-center justify-center transition cursor-pointer" title="Login dengan ID Admin">
+                                    <i class="fa-brands fa-google text-base"></i>
+                                </button>
+                                <button type="button" onclick="document.getElementById('admin-pass-input')?.focus()" class="w-9 h-9 rounded-full bg-[#1877F2] text-white hover:scale-105 shadow-md flex items-center justify-center transition cursor-pointer" title="Masukkan Password Admin">
+                                    <i class="fa-brands fa-facebook-f text-base"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MASTER RESET VIEW (Matching Frosted Glass Card) -->
+                <div id="master-reset-view" class="relative z-10 w-full max-w-[390px] rounded-[24px] bg-white/[0.11] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_rgba(0,0,0,0.55)] px-7 sm:px-8 py-8 text-white hidden">
+                    <div class="text-center space-y-1 mb-5">
+                        <i class="fa-solid fa-key text-3xl text-amber-300 mb-1"></i>
+                        <h4 class="font-semibold text-white text-xl tracking-wide" data-i18n="master_reset_title">Master Reset Password</h4>
+                        <p class="text-[11px] text-white/75" data-i18n="master_reset_sub">Masukkan Otentikasi Master ID & Password Level Dewa.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="master_id_lbl">ID Master</label>
+                            <input type="text" id="master-id-input" placeholder="••••••••"
+                                onkeydown="handleAdminNavKey(event, 'master-pass-input')"
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="master_pass_lbl">Password Master</label>
+                            <input type="password" id="master-pass-input" placeholder="••••••••"
+                                onkeydown="handleAdminNavKey(event, 'new-admin-id-input')"
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="new_admin_id_lbl">ID Admin Baru</label>
+                            <input type="text" id="new-admin-id-input" placeholder="Masukkan ID Admin Baru"
+                                onkeydown="handleAdminNavKey(event, 'new-admin-pass-input')"
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-white/85 mb-1 pl-3" data-i18n="new_admin_pass_lbl">Password Admin Baru</label>
+                            <input type="password" id="new-admin-pass-input" placeholder="Masukkan Password Baru"
+                                onkeydown="handleAdminNavKey(event, 'submit-master-reset')"
+                                class="w-full rounded-full bg-white/15 focus:bg-white/20 border border-white/25 focus:border-white/60 text-white placeholder-white/70 text-sm px-5 py-2.5 transition focus:outline-none">
+                        </div>
+
+                        <button id="submit-master-reset" onclick="executeMasterReset()" class="w-full rounded-full bg-[#6E2C46] hover:bg-[#823554] text-white font-semibold py-3 shadow-lg transition text-xs sm:text-sm uppercase tracking-wider cursor-pointer mt-2">
+                            <span data-i18n="master_reset_btn">Verifikasi & Reset Password</span>
+                        </button>
+
+                        <div class="text-center pt-2">
+                            <button type="button" onclick="toggleMasterResetView(false)" class="text-xs text-white/80 hover:text-white hover:underline cursor-pointer">
+                                <span data-i18n="back_login_btn">Kembali ke Login Admin</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -2283,10 +2429,12 @@
             if (!input || !icon) return;
             if (input.type === 'password') {
                 input.type = 'text';
-                icon.className = 'fa-solid fa-eye text-sm text-gray-600';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
             } else {
                 input.type = 'password';
-                icon.className = 'fa-solid fa-eye-slash text-sm text-gray-400';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
             }
         }
 
@@ -2903,16 +3051,25 @@
             
             // Update Splash Screen Elements
             const defaultSplashLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
-            const effectiveLogo = (shopSettings.brandLogoUrl || shopSettings.brandLogo || '').trim();
+            const effectiveLogo = (shopSettings.brandLogoUrl || shopSettings.brandLogo || '').trim() || defaultSplashLogo;
             const effectiveBrand = (shopSettings.brandName || 'Serprima').trim();
-            const splashLogo = document.getElementById('splash-logo-container');
-            if (splashLogo) {
-                if (effectiveLogo) {
-                    splashLogo.innerHTML = `<img src="${effectiveLogo}" alt="${effectiveBrand}" onerror="this.onerror=null; this.src='${defaultSplashLogo}';" class="w-full h-full object-contain">`;
-                } else {
-                    splashLogo.innerHTML = `<i class="fa-solid fa-bag-shopping text-4xl text-serprima"></i>`;
+            if (typeof window.__setSplashLogoSafe === 'function') {
+                window.__setSplashLogoSafe(effectiveLogo, effectiveBrand);
+            } else {
+                const splashLogo = document.getElementById('splash-logo-container');
+                if (splashLogo) {
+                    const existingImg = document.getElementById('splash-logo-img') || splashLogo.querySelector('img');
+                    if (existingImg) {
+                        if (existingImg.getAttribute('src') !== effectiveLogo) {
+                            existingImg.src = effectiveLogo;
+                        }
+                        existingImg.alt = effectiveBrand;
+                        existingImg.style.opacity = '1';
+                    } else {
+                        splashLogo.innerHTML = `<img id="splash-logo-img" src="${effectiveLogo}" alt="${effectiveBrand}" decoding="sync" onerror="this.onerror=null; this.src='${defaultSplashLogo}';" class="w-full h-full object-contain">`;
+                    }
+                    splashLogo.style.opacity = '1';
                 }
-                splashLogo.style.opacity = '1';
             }
             const splashName = document.getElementById('splash-brand-name');
             if (splashName) {
@@ -9009,20 +9166,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const modal = document.getElementById('admin-modal');
             const card = document.getElementById('admin-modal-card');
             const topHeader = document.getElementById('admin-modal-top-header');
+            const authBackdrop = document.getElementById('admin-auth-backdrop');
             if (!modal || !card) return;
 
+            modal.classList.remove('p-4');
+            modal.classList.add('p-0');
+            card.classList.remove('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
+            card.classList.add('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
+
             if (isFull) {
-                modal.classList.remove('p-4');
-                modal.classList.add('p-0');
-                card.classList.remove('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
-                card.classList.add('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
                 if (topHeader) topHeader.classList.add('hidden');
+                if (authBackdrop) authBackdrop.classList.add('hidden');
             } else {
-                modal.classList.remove('p-0');
-                modal.classList.add('p-4');
-                card.classList.remove('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
-                card.classList.add('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
                 if (topHeader) topHeader.classList.remove('hidden');
+                if (authBackdrop) authBackdrop.classList.remove('hidden');
             }
             if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
         }
