@@ -377,24 +377,24 @@
 
     <!-- AI AGENT SUPPORT FLOATING WIDGET (BOTTOM-RIGHT) -->
     <div id="ai-support-widget" class="fixed bottom-20 sm:bottom-24 right-2 sm:right-2.5 z-40 flex flex-col items-end gap-2">
-        <!-- Launcher Card (compact, sized to stay inside right white gutter) -->
-        <div id="ai-support-launcher" onclick="openAiSupportChat()" class="bg-white rounded-xl shadow-lg border border-slate-200 p-2 w-32 sm:w-36 text-center relative cursor-pointer hover:shadow-xl transition-all duration-200">
-            <button type="button" onclick="event.stopPropagation(); toggleAiLauncherMinimize(true);" class="absolute top-1.5 left-1.5 w-4 h-4 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-[10px] cursor-pointer" title="Perkecil">
+        <!-- Launcher Card (sized to fill right white gutter neatly at 100% browser view without covering products) -->
+        <div id="ai-support-launcher" onclick="openAiSupportChat()" class="bg-white rounded-2xl shadow-lg border border-slate-200 p-3 w-44 sm:w-52 text-center relative cursor-pointer hover:shadow-xl transition-all duration-200">
+            <button type="button" onclick="event.stopPropagation(); toggleAiLauncherMinimize(true);" class="absolute top-2 left-2 w-5 h-5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center text-[11px] cursor-pointer" title="Perkecil">
                 <i class="fa-solid fa-minus"></i>
             </button>
-            <span class="absolute top-1.5 right-1.5 bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full shadow-sm leading-none">24/7</span>
-            <div class="w-7 h-7 mx-auto rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center mb-1 text-xs">
+            <span class="absolute top-2 right-2 bg-orange-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm leading-none">24/7</span>
+            <div class="w-9 h-9 mx-auto rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-1.5 text-sm">
                 <i class="fa-solid fa-life-ring"></i>
             </div>
-            <h4 class="font-bold text-slate-800 text-[11px] leading-tight" data-i18n="ai_launcher_title">Butuh bantuan?</h4>
-            <p class="text-[9.5px] text-slate-500 leading-tight mt-0.5" data-i18n="ai_launcher_sub">Chat asisten AI, siap 24/7.</p>
-            <div class="flex items-center justify-center gap-1.5 mt-1.5 text-[10px] font-bold">
+            <h4 class="font-extrabold text-slate-800 text-[13px] leading-tight" data-i18n="ai_launcher_title">Butuh bantuan?</h4>
+            <p class="text-[11px] text-slate-500 leading-snug mt-0.5" data-i18n="ai_launcher_sub">Chat asisten AI, siap 24/7.</p>
+            <div class="flex items-center justify-center gap-2 mt-2 text-[11px] font-bold">
                 <span class="flex items-center gap-1 text-emerald-600">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                    Online
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
+                    <span data-i18n="ai_status_online">Online</span>
                 </span>
-                <span class="text-blue-600 hover:underline flex items-center gap-0.5">
-                    Chat AI <i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i>
+                <span class="text-blue-600 hover:underline flex items-center gap-1">
+                    <span data-i18n="ai_chat_cta">Chat AI</span> <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
                 </span>
             </div>
         </div>
@@ -402,7 +402,7 @@
         <!-- Minimized Compact Pill -->
         <button id="ai-support-pill" type="button" onclick="openAiSupportChat()" class="hidden bg-blue-600 hover:bg-blue-700 text-white rounded-full px-3.5 py-2 shadow-xl flex items-center gap-2 text-xs font-bold cursor-pointer transition-all">
             <i class="fa-solid fa-robot"></i>
-            <span id="ai-pill-label">Chat AI</span>
+            <span id="ai-pill-label" data-i18n="ai_chat_cta">Chat AI</span>
             <span class="bg-orange-500 text-white text-[9px] px-1.5 py-0.2 rounded-full">24/7</span>
         </button>
 
@@ -437,16 +437,16 @@
                 </div>
                 <!-- Quick Prompts -->
                 <div id="ai-quick-prompts" class="flex flex-wrap gap-1.5 pt-1">
-                    <button type="button" onclick="sendQuickAiPrompt('Daftar semua barang yang tersedia dan harganya')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer">
+                    <button type="button" onclick="sendQuickAiPrompt('Daftar semua barang yang tersedia dan harganya')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_products">
                         📦 Semua Barang
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara order dan bayar di toko ini?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer">
+                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara order dan bayar di toko ini?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_order">
                         🛒 Cara Order
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Metode pembayaran dan pengiriman apa saja yang tersedia?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer">
+                    <button type="button" onclick="sendQuickAiPrompt('Metode pembayaran dan pengiriman apa saja yang tersedia?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_payment">
                         💳 Pembayaran & Kirim
                     </button>
-                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara cek status pesanan saya?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer">
+                    <button type="button" onclick="sendQuickAiPrompt('Bagaimana cara cek status pesanan saya?')" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold px-2.5 py-1 rounded-full transition cursor-pointer" data-i18n="ai_q_track">
                         🚚 Lacak Pesanan
                     </button>
                 </div>
@@ -454,7 +454,7 @@
 
             <!-- Chat Input Bar -->
             <div class="p-2.5 bg-white border-t flex items-center gap-2">
-                <input type="text" id="ai-chat-input" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sendAiSupportMessage(); }" placeholder="Tulis pertanyaan Anda..."
+                <input type="text" id="ai-chat-input" onkeydown="if (event.key === 'Enter') { event.preventDefault(); sendAiSupportMessage(); }" data-i18n-placeholder="ai_input_placeholder" placeholder="Tulis pertanyaan Anda..."
                     class="flex-1 border border-blue-400 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <button type="button" id="ai-chat-send-btn" onclick="sendAiSupportMessage()" class="bg-blue-600 hover:bg-blue-700 text-white w-9 h-9 rounded-xl flex items-center justify-center shadow transition cursor-pointer shrink-0" title="Kirim">
                     <i class="fa-solid fa-paper-plane text-xs"></i>
@@ -2473,6 +2473,15 @@
                 proof_required_warn: "Favór anexa foto komprovativo pagamentu uluk!",
                 courier_label: "Hili Métodu Enviu / Kurir",
                 btn_checkout: "Korsia via WhatsApp (Direct Checkout)",
+                ai_launcher_title: "Presiza Ajuda?",
+                ai_launcher_sub: "Chat ho asistente AI, prontu 24/7.",
+                ai_status_online: "Ativu",
+                ai_chat_cta: "Chat AI",
+                ai_q_products: "📦 Produtu Hotu",
+                ai_q_order: "🛒 Oinsá Kompra",
+                ai_q_payment: "💳 Pagamentu & Enviu",
+                ai_q_track: "🚚 Rastreia Pedidu",
+                ai_input_placeholder: "Hakerek Ita-nia pergunta...",
                 track_title: "Rastreia Pedidu (Tracking Live)",
                 track_placeholder: "Kartaun Pedidu / Kode Order (#SERP-...)",
                 search_status: "Buka Status",
@@ -2743,6 +2752,15 @@
                 proof_required_warn: "Silakan unggah foto bukti pembayaran terlebih dahulu!",
                 courier_label: "Pilih Ekspedisi / Kurir",
                 btn_checkout: "Pesan via WhatsApp (Direct Checkout)",
+                ai_launcher_title: "Butuh bantuan?",
+                ai_launcher_sub: "Chat asisten AI, siap 24/7.",
+                ai_status_online: "Online",
+                ai_chat_cta: "Chat AI",
+                ai_q_products: "📦 Semua Barang",
+                ai_q_order: "🛒 Cara Order",
+                ai_q_payment: "💳 Pembayaran & Kirim",
+                ai_q_track: "🚚 Lacak Pesanan",
+                ai_input_placeholder: "Tulis pertanyaan Anda...",
                 track_title: "Lacak Pesanan (Live Tracking)",
                 track_placeholder: "Kode Pesanan (#SERP-...)",
                 search_status: "Cari Status",
@@ -3013,6 +3031,15 @@
                 proof_required_warn: "Please upload your payment proof photo first!",
                 courier_label: "Select Courier",
                 btn_checkout: "Order via WhatsApp (Direct Checkout)",
+                ai_launcher_title: "Need help?",
+                ai_launcher_sub: "Chat with AI assistant, 24/7.",
+                ai_status_online: "Online",
+                ai_chat_cta: "Chat AI",
+                ai_q_products: "📦 All Products",
+                ai_q_order: "🛒 How to Order",
+                ai_q_payment: "💳 Payment & Shipping",
+                ai_q_track: "🚚 Track Order",
+                ai_input_placeholder: "Type your question...",
                 track_title: "Track Order (Live Tracking)",
                 track_placeholder: "Order Code (#SERP-...)",
                 search_status: "Search Status",
@@ -3283,6 +3310,15 @@
                 proof_required_warn: "Por favor, anexe a foto do comprovativo de pagamento primeiro!",
                 courier_label: "Selecionar Transportadora",
                 btn_checkout: "Encomendar via WhatsApp (Direct Checkout)",
+                ai_launcher_title: "Precisa de ajuda?",
+                ai_launcher_sub: "Chat com assistente IA, 24/7.",
+                ai_status_online: "Em linha",
+                ai_chat_cta: "Chat IA",
+                ai_q_products: "📦 Todos os Produtos",
+                ai_q_order: "🛒 Como Pedir",
+                ai_q_payment: "💳 Pagamento e Envio",
+                ai_q_track: "🚚 Rastrear Pedido",
+                ai_input_placeholder: "Escreva a sua dúvida...",
                 track_title: "Rastrear Pedido (Ao Vivo)",
                 track_placeholder: "Código do Pedido (#SERP-...)",
                 search_status: "Buscar Estado",
@@ -8067,10 +8103,10 @@
 
             const grid = document.getElementById('product-grid') || document.querySelector('main');
             const gridRight = grid ? grid.getBoundingClientRect().right : 0;
-            const availableGutter = gridRight > 0 ? Math.floor(window.innerWidth - gridRight - 14) : 144;
+            const availableGutter = gridRight > 0 ? Math.floor(window.innerWidth - gridRight - 14) : 200;
 
-            if (availableGutter >= 104) {
-                launcher.style.width = `${Math.min(148, availableGutter)}px`;
+            if (availableGutter >= 112) {
+                launcher.style.width = `${Math.min(232, availableGutter)}px`;
                 launcher.classList.remove('hidden');
                 pill.classList.add('hidden');
             } else {
