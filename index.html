@@ -7803,105 +7803,65 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
-        async function fetchLiveOrderByCodeFromDb(inputCode) {
+        async function fetchLiveOrderByCodeFromDb(inputCode, options = {}) {
             if (isCanvasPreview || !supabaseClient || !inputCode) {
                 return { checkedDb: false, order: null, error: null };
             }
             const cleanNoHash = inputCode.replace(/^#/, '');
-            try {
-                let res = await supabaseClient
-                    .from('orders')
-                    .select('*')
-                    .eq('order_code', inputCode)
-                    .maybeSingle();
+            const codes = cleanNoHash !== inputCode ? [inputCode, cleanNoHash] : [inputCode];
+            const selectCols = options.lightweight ? 'id,order_code,status,created_at' : '*';
+            const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 2200;
 
-                if (!res.error && !res.data && cleanNoHash !== inputCode) {
-                    res = await supabaseClient
+            const queryTask = (async () => {
+                try {
+                    const res = await supabaseClient
                         .from('orders')
-                        .select('*')
-                        .eq('order_code', cleanNoHash)
+                        .select(selectCols)
+                        .in('order_code', codes)
+                        .limit(1)
                         .maybeSingle();
-                }
 
-                if (res.error) {
-                    return { checkedDb: false, order: null, error: res.error };
+                    if (res && res.error && String(res.error.code || '') === 'PGRST300' && typeof fetch === 'function') {
+                        const encodedList = codes.map(c => encodeURIComponent(c)).join(',');
+                        const anonResp = await fetch(
+                            `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/orders?select=${encodeURIComponent(selectCols)}&order_code=in.(${encodedList})&limit=1`,
+                            { headers: { 'apikey': supabaseKey, 'Accept': 'application/json' }, cache: 'no-store' }
+                        );
+                        if (anonResp && anonResp.ok) {
+                            const rows = await anonResp.json();
+                            return { checkedDb: true, order: (Array.isArray(rows) && rows[0]) || null, error: null };
+                        }
+                    }
+
+                    if (res && res.error) {
+                        return { checkedDb: false, order: null, error: res.error };
+                    }
+                    return { checkedDb: true, order: (res && res.data) || null, error: null };
+                } catch (e) {
+                    return { checkedDb: false, order: null, error: e };
                 }
-                return { checkedDb: true, order: res.data || null, error: null };
-            } catch (e) {
-                return { checkedDb: false, order: null, error: e };
-            }
+            })();
+
+            return await runWithStartupTimeout(queryTask, timeoutMs, { checkedDb: false, order: null, error: new Error('Tracking timeout') });
         }
 
-        async function searchOrderTracking(isRefresh = false) {
-            const rawInput = document.getElementById('tracking-code-input').value.trim().toUpperCase();
-            if (!rawInput) {
-                Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan Nomor Order (#SERP-...)!' });
-                return;
-            }
-            const inputCode = normalizeOrderCodeQuery(rawInput);
-            document.getElementById('tracking-code-input').value = inputCode;
+        let lastRenderedTrackedMapKey = '';
 
-            if (isRefresh && typeof Swal !== 'undefined') {
-                Swal.fire({
-                    title: 'Segarkan Status...',
-                    toast: true,
-                    position: 'top-end',
-                    showConfirmButton: false,
-                    timer: 1200
-                });
-            }
-
-            purgeExpiredUnpaidOrders();
-            let foundOrder = null;
-            let confirmedNotInDb = false;
-
-            const dbCheck = await fetchLiveOrderByCodeFromDb(inputCode);
-            if (dbCheck.checkedDb) {
-                if (dbCheck.order) {
-                    foundOrder = dbCheck.order;
-                } else {
-                    confirmedNotInDb = true;
-                }
-            }
-
-            if (confirmedNotInDb || isOrderMarkedDeleted(inputCode, null)) {
-                markOrderAsDeleted(null, inputCode);
-                purgeOrderLocally(null, inputCode);
-                clearActiveTrackedOrderUi();
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Order Tidak Ditemukan',
-                    text: `Nomor order ${inputCode} sudah dihapus oleh Admin atau belum terdaftar di sistem.`
-                });
-                return;
-            }
-
-            if (!foundOrder) {
-                const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === inputCode;
-                foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
-            }
-
-            if (foundOrder && isOrderExpiredUnpaid(foundOrder)) {
-                purgeExpiredUnpaidOrders();
-                clearActiveTrackedOrderUi();
-                Swal.fire({ icon: 'error', title: 'Order Kadaluarsa', text: `Nomor order ${inputCode} telah melewati batas waktu pembayaran 48 jam dan otomatis dihapus dari sistem.` });
-                return;
-            }
-
-            if (!foundOrder) {
-                clearActiveTrackedOrderUi();
-                Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
-                return;
-            }
-
+        function renderTrackedOrderResult(foundOrder, options = {}) {
+            if (!foundOrder) return;
             activeTrackedOrder = foundOrder;
 
-            document.getElementById('tracking-empty-box').classList.add('hidden');
-            document.getElementById('tracking-result-box').classList.remove('hidden');
+            const emptyBox = document.getElementById('tracking-empty-box');
+            const resultBox = document.getElementById('tracking-result-box');
+            if (emptyBox) emptyBox.classList.add('hidden');
+            if (resultBox) resultBox.classList.remove('hidden');
 
-            document.getElementById('track-order-code').innerText = foundOrder.order_code;
-            document.getElementById('track-buyer-name').innerText = foundOrder.buyer_name;
-            
+            const codeEl = document.getElementById('track-order-code');
+            const buyerEl = document.getElementById('track-buyer-name');
+            const payEl = document.getElementById('track-payment');
+            if (codeEl) codeEl.innerText = foundOrder.order_code;
+            if (buyerEl) buyerEl.innerText = foundOrder.buyer_name;
+
             let displayPayment = foundOrder.payment_method || 'COD';
             let proofBase64 = null;
             if (displayPayment.includes(' || PROOF:')) {
@@ -7909,21 +7869,17 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 displayPayment = parts[0];
                 proofBase64 = parts[1];
             }
-            document.getElementById('track-payment').innerText = `${displayPayment} (${foundOrder.expedition || 'Kurir Toko'})`;
-            
+            if (payEl) payEl.innerText = `${displayPayment} (${foundOrder.expedition || 'Kurir Toko'})`;
+
             const proofContainer = document.getElementById('track-proof-container');
             if (proofContainer) {
-                if (proofBase64) {
-                    proofContainer.classList.remove('hidden');
-                } else {
-                    proofContainer.classList.add('hidden');
-                }
+                if (proofBase64) proofContainer.classList.remove('hidden');
+                else proofContainer.classList.add('hidden');
             }
 
             const status = foundOrder.status || 'Diproses';
             renderTrackedOrderStatusUi(status);
 
-            // Render daftar produk pesanan
             const itemsBox = document.getElementById('track-items-container');
             const itemsList = document.getElementById('track-items-list');
             const totalTrackEl = document.getElementById('track-total-price');
@@ -7973,37 +7929,128 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 }
             }
 
-            setTimeout(() => {
-                const storeLat = -8.556856; 
-                const storeLng = 125.560314;
-                const buyerLat = parseFloat(foundOrder.buyer_lat) || -8.558000;
-                const buyerLng = parseFloat(foundOrder.buyer_lng) || 125.570000;
+            const mapKey = `${foundOrder.order_code || ''}|${foundOrder.buyer_lat || ''}|${foundOrder.buyer_lng || ''}`;
+            if (options.skipMapIfSame && lastRenderedTrackedMapKey === mapKey && leafletMapInstance) {
+                return;
+            }
+            lastRenderedTrackedMapKey = mapKey;
 
-                if (leafletMapInstance) {
-                    leafletMapInstance.remove();
+            if (typeof L !== 'undefined' && document.getElementById('tracking-leaflet-map')) {
+                setTimeout(() => {
+                    const storeLat = -8.556856;
+                    const storeLng = 125.560314;
+                    const buyerLat = parseFloat(foundOrder.buyer_lat) || -8.558000;
+                    const buyerLng = parseFloat(foundOrder.buyer_lng) || 125.570000;
+
+                    if (leafletMapInstance) {
+                        leafletMapInstance.remove();
+                    }
+
+                    leafletMapInstance = L.map('tracking-leaflet-map').setView([storeLat, storeLng], 13);
+
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '© OpenStreetMap'
+                    }).addTo(leafletMapInstance);
+
+                    const storeMarker = L.marker([storeLat, storeLng]).addTo(leafletMapInstance);
+                    storeMarker.bindPopup(`<b>🏪 Loja ${shopSettings.brandName} Dili</b><br>Pusat Pengiriman`).openPopup();
+
+                    const buyerMarker = L.marker([buyerLat, buyerLng]).addTo(leafletMapInstance);
+                    buyerMarker.bindPopup(`<b>📍 ${foundOrder.buyer_name}</b><br>${foundOrder.buyer_address}`);
+
+                    const latlngs = [
+                        [storeLat, storeLng],
+                        [buyerLat, buyerLng]
+                    ];
+                    const polyline = L.polyline(latlngs, { color: shopSettings.themeColor || '#e53e3e', weight: 4, dashArray: '8, 8' }).addTo(leafletMapInstance);
+
+                    leafletMapInstance.fitBounds(polyline.getBounds(), { padding: [30, 30] });
+                }, 40);
+            }
+        }
+
+        async function searchOrderTracking(isRefresh = false) {
+            const rawInput = document.getElementById('tracking-code-input').value.trim().toUpperCase();
+            if (!rawInput) {
+                Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan Nomor Order (#SERP-...)!' });
+                return;
+            }
+            const inputCode = normalizeOrderCodeQuery(rawInput);
+            document.getElementById('tracking-code-input').value = inputCode;
+
+            if (isRefresh && typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: 'Segarkan Status...',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 1000
+                });
+            }
+
+            purgeExpiredUnpaidOrders();
+
+            if (isOrderMarkedDeleted(inputCode, null)) {
+                markOrderAsDeleted(null, inputCode);
+                purgeOrderLocally(null, inputCode);
+                clearActiveTrackedOrderUi();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Order Tidak Ditemukan',
+                    text: `Nomor order ${inputCode} sudah dihapus oleh Admin atau belum terdaftar di sistem.`
+                });
+                return;
+            }
+
+            // 1. Tampilkan segera jika order sudah ada di memori/cache lokal (instan!) sambil sinkron DB
+            const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === inputCode;
+            const localMatch = (Array.isArray(globalOrders) ? globalOrders.find(matchFn) : null)
+                || getLocalStoredOrders().find(matchFn);
+
+            if (localMatch && !isOrderExpiredUnpaid(localMatch)) {
+                renderTrackedOrderResult(localMatch, { skipMapIfSame: isRefresh });
+            }
+
+            // 2. Cek cepat ke Database (max 2.2 detik, single query) untuk validasi status terbaru & anti-order-dihapus
+            let foundOrder = localMatch || null;
+            let confirmedNotInDb = false;
+            const dbCheck = await fetchLiveOrderByCodeFromDb(inputCode, { timeoutMs: 2200 });
+            if (dbCheck.checkedDb) {
+                if (dbCheck.order) {
+                    foundOrder = dbCheck.order;
+                    saveOrderToLocalStore(foundOrder);
+                } else {
+                    confirmedNotInDb = true;
                 }
+            }
 
-                leafletMapInstance = L.map('tracking-leaflet-map').setView([storeLat, storeLng], 13);
+            if (confirmedNotInDb) {
+                markOrderAsDeleted(null, inputCode);
+                purgeOrderLocally(null, inputCode);
+                clearActiveTrackedOrderUi();
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Order Tidak Ditemukan',
+                    text: `Nomor order ${inputCode} sudah dihapus oleh Admin atau belum terdaftar di sistem.`
+                });
+                return;
+            }
 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '© OpenStreetMap'
-                }).addTo(leafletMapInstance);
+            if (foundOrder && isOrderExpiredUnpaid(foundOrder)) {
+                purgeExpiredUnpaidOrders();
+                clearActiveTrackedOrderUi();
+                Swal.fire({ icon: 'error', title: 'Order Kadaluarsa', text: `Nomor order ${inputCode} telah melewati batas waktu pembayaran 48 jam dan otomatis dihapus dari sistem.` });
+                return;
+            }
 
-                const storeMarker = L.marker([storeLat, storeLng]).addTo(leafletMapInstance);
-                storeMarker.bindPopup(`<b>🏪 Loja ${shopSettings.brandName} Dili</b><br>Pusat Pengiriman`).openPopup();
+            if (!foundOrder) {
+                clearActiveTrackedOrderUi();
+                Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
+                return;
+            }
 
-                const buyerMarker = L.marker([buyerLat, buyerLng]).addTo(leafletMapInstance);
-                buyerMarker.bindPopup(`<b>📍 ${foundOrder.buyer_name}</b><br>${foundOrder.buyer_address}`);
-
-                const latlngs = [
-                    [storeLat, storeLng],
-                    [buyerLat, buyerLng]
-                ];
-                const polyline = L.polyline(latlngs, { color: shopSettings.themeColor || '#e53e3e', weight: 4, dashArray: '8, 8' }).addTo(leafletMapInstance);
-
-                leafletMapInstance.fitBounds(polyline.getBounds(), { padding: [30, 30] });
-            }, 200);
+            renderTrackedOrderResult(foundOrder, { skipMapIfSame: true });
         }
 
         const receiptI18n = {
@@ -8456,49 +8503,81 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             `;
         }
 
-        function executePrint(htmlContent) {
-            let printWindow = null;
+        function triggerFastPrintWhenReady(doc, onReady) {
+            let printed = false;
+            const runOnce = () => {
+                if (printed) return;
+                printed = true;
+                try { onReady(); } catch (e) {}
+            };
+
             try {
-                // Mencoba membuka di window pop-up baru
-                printWindow = window.open('', '_blank', 'width=850,height=900');
-            } catch (e) {
-                console.warn("Pop-up window diblokir, menggunakan iframe fallback.", e);
+                const imgs = doc ? [...doc.querySelectorAll('img')] : [];
+                const pendingImgs = imgs.filter(img => img && !img.complete);
+                if (pendingImgs.length > 0) {
+                    let left = pendingImgs.length;
+                    const done = () => {
+                        left -= 1;
+                        if (left <= 0) setTimeout(runOnce, 30);
+                    };
+                    pendingImgs.forEach(img => {
+                        img.addEventListener('load', done, { once: true });
+                        img.addEventListener('error', done, { once: true });
+                    });
+                    setTimeout(runOnce, 220);
+                    return;
+                }
+            } catch (e) {}
+            setTimeout(runOnce, 80);
+        }
+
+        function executePrint(htmlContent, preOpenedWindow = null) {
+            let printWindow = preOpenedWindow;
+            if (!printWindow || printWindow.closed) {
+                try {
+                    printWindow = window.open('', '_blank', 'width=850,height=900');
+                } catch (e) {
+                    printWindow = null;
+                }
             }
 
             if (printWindow) {
-                printWindow.document.open();
-                printWindow.document.write(htmlContent);
-                printWindow.document.close();
-                // Tunggu CSS dan font merender sebelum memanggil print API
-                setTimeout(() => {
-                    printWindow.focus();
-                    printWindow.print();
-                }, 800);
-            } else {
-                // Iframe Fallback: Untuk browser dengan Pop-up Blocker ketat atau dalam Iframe/Canvas sandboxed
-                const iframe = document.createElement('iframe');
-                iframe.style.position = 'absolute';
-                iframe.style.width = '0px';
-                iframe.style.height = '0px';
-                iframe.style.border = 'none';
-                document.body.appendChild(iframe);
-                
-                const doc = iframe.contentWindow ? iframe.contentWindow.document : iframe.contentDocument;
-                doc.open();
-                doc.write(htmlContent);
-                doc.close();
-                
-                // Menunggu render, lalu memfokuskan kursor ke dalam iframe untuk memanggil dialog print
-                setTimeout(() => {
+                try {
+                    printWindow.document.open();
+                    printWindow.document.write(htmlContent);
+                    printWindow.document.close();
+                    triggerFastPrintWhenReady(printWindow.document, () => {
+                        printWindow.focus();
+                        printWindow.print();
+                    });
+                    return;
+                } catch (winErr) {
+                    console.warn("Pop-up print fallback ke iframe:", winErr);
+                }
+            }
+
+            // Iframe Fallback cepat untuk browser dengan Pop-up Blocker ketat
+            const iframe = document.createElement('iframe');
+            iframe.style.position = 'absolute';
+            iframe.style.width = '0px';
+            iframe.style.height = '0px';
+            iframe.style.border = 'none';
+            document.body.appendChild(iframe);
+
+            const doc = iframe.contentWindow ? iframe.contentWindow.document : iframe.contentDocument;
+            doc.open();
+            doc.write(htmlContent);
+            doc.close();
+
+            triggerFastPrintWhenReady(doc, () => {
+                if (iframe.contentWindow) {
                     iframe.contentWindow.focus();
                     iframe.contentWindow.print();
-                    
-                    // Bersihkan iframe dari background setelah dialog cetak selesai/ditutup
-                    setTimeout(() => {
-                        document.body.removeChild(iframe);
-                    }, 3000);
-                }, 800);
-            }
+                }
+                setTimeout(() => {
+                    try { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); } catch (e) {}
+                }, 1500);
+            });
         }
 
         async function printCurrentTrackedOrder(mode = 'a4') {
@@ -8521,9 +8600,21 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 return;
             }
 
-            const dbCheck = await fetchLiveOrderByCodeFromDb(targetCode);
+            // Buka window cetak secara sinkron saat klik agar tidak diblokir popup blocker sambil verifikasi DB cepat
+            let preOpenedWin = null;
+            try {
+                preOpenedWin = window.open('', '_blank', 'width=850,height=900');
+                if (preOpenedWin && preOpenedWin.document) {
+                    preOpenedWin.document.open();
+                    preOpenedWin.document.write('<p style="font-family:sans-serif;padding:24px;color:#475569;">Menyiapkan Nota...</p>');
+                    preOpenedWin.document.close();
+                }
+            } catch (e) { preOpenedWin = null; }
+
+            const dbCheck = await fetchLiveOrderByCodeFromDb(targetCode, { lightweight: true, timeoutMs: 1500 });
             if (dbCheck.checkedDb) {
                 if (!dbCheck.order) {
+                    try { if (preOpenedWin && !preOpenedWin.closed) preOpenedWin.close(); } catch (e) {}
                     markOrderAsDeleted(targetId, targetCode);
                     purgeOrderLocally(targetId, targetCode);
                     clearActiveTrackedOrderUi();
@@ -8535,6 +8626,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     return;
                 }
                 if (isOrderExpiredUnpaid(dbCheck.order)) {
+                    try { if (preOpenedWin && !preOpenedWin.closed) preOpenedWin.close(); } catch (e) {}
                     purgeExpiredUnpaidOrders();
                     clearActiveTrackedOrderUi();
                     Swal.fire({
@@ -8544,11 +8636,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     });
                     return;
                 }
-                activeTrackedOrder = dbCheck.order;
+                activeTrackedOrder = { ...activeTrackedOrder, ...dbCheck.order };
             } else {
                 const stillExists = (Array.isArray(globalOrders) && globalOrders.some(o => o && normalizeOrderCodeQuery(o.order_code) === targetCode))
                     || getLocalStoredOrders().some(o => o && normalizeOrderCodeQuery(o.order_code) === targetCode);
                 if (!stillExists) {
+                    try { if (preOpenedWin && !preOpenedWin.closed) preOpenedWin.close(); } catch (e) {}
                     clearActiveTrackedOrderUi();
                     Swal.fire({
                         icon: 'error',
@@ -8560,7 +8653,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
 
             const htmlContent = generatePrintableReceiptHtml(activeTrackedOrder, mode);
-            executePrint(htmlContent);
+            executePrint(htmlContent, preOpenedWin);
         }
 
         function printAdminOrder(orderCodeOrId, mode = 'a4') {
