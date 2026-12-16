@@ -5442,58 +5442,49 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             };
         }
 
-        async function persistShopSettingsToDb(contextLabel = 'Shop settings', options = {}) {
-            try {
-                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
-                localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
-            } catch (e) { console.warn("Local storage save error:", e); }
-
-            if (isCanvasPreview || (!supabaseClient && (typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')))) {
-                return { ok: true, localOnly: true };
+        async function directPostgrestRequest(method, url, payloadObj = null, preferHeader = '', timeoutMs = 20000) {
+            const apiKeyVal = String(typeof supabaseKey !== 'undefined' ? supabaseKey : '');
+            const headers = {
+                'apikey': apiKeyVal,
+                'Accept': 'application/json'
+            };
+            if (payloadObj !== null && payloadObj !== undefined) {
+                headers['Content-Type'] = 'application/json';
+            }
+            if (preferHeader) {
+                headers['Prefer'] = preferHeader;
+            }
+            if (apiKeyVal && apiKeyVal.startsWith('eyJ')) {
+                headers['Authorization'] = `Bearer ${apiKeyVal}`;
             }
 
-            const baseApiUrl = String(typeof supabaseUrl !== 'undefined' ? supabaseUrl : '').replace(/\/+$/, '');
-            const apiKeyVal = String(typeof supabaseKey !== 'undefined' ? supabaseKey : '');
-            const nowIso = new Date().toISOString();
-            const targetId = activeShopSettingsRowId || 1;
-            const shopSettingsRestBase = `${baseApiUrl}/rest/v1/shop_settings`;
-            let lastError = null;
-            let lastStatus = null;
-            if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
-
-            const directPostgrestRequest = async (method, url, payloadObj, preferHeader) => {
-                const headers = {
-                    'apikey': apiKeyVal,
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Prefer': preferHeader
-                };
-                if (apiKeyVal && apiKeyVal.startsWith('eyJ')) {
-                    headers['Authorization'] = `Bearer ${apiKeyVal}`;
-                }
-
-                const fetchWith20sTimeout = async (reqHeaders) => {
-                    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-                    const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
-                    try {
-                        return await fetch(url, {
-                            method,
-                            headers: reqHeaders,
-                            body: JSON.stringify(payloadObj),
-                            ...(ctrl ? { signal: ctrl.signal } : {})
-                        });
-                    } finally {
-                        if (timer) clearTimeout(timer);
+            const fetchWithTimeout = async (reqHeaders) => {
+                const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+                try {
+                    const reqInit = {
+                        method,
+                        headers: reqHeaders,
+                        cache: 'no-store',
+                        ...(ctrl ? { signal: ctrl.signal } : {})
+                    };
+                    if (payloadObj !== null && payloadObj !== undefined && method !== 'GET' && method !== 'HEAD') {
+                        reqInit.body = JSON.stringify(payloadObj);
                     }
-                };
+                    return await fetch(url, reqInit);
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            };
 
-                let resp = await fetchWith20sTimeout(headers);
+            try {
+                let resp = await fetchWithTimeout(headers);
                 let rawText = await resp.text().catch(() => '');
 
                 if (resp && resp.status >= 500 && headers['Authorization'] && rawText.includes('PGRST300')) {
                     const retryHeaders = { ...headers };
                     delete retryHeaders['Authorization'];
-                    resp = await fetchWith20sTimeout(retryHeaders);
+                    resp = await fetchWithTimeout(retryHeaders);
                     rawText = await resp.text().catch(() => '');
                 }
 
@@ -5519,7 +5510,40 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
                 const rows = Array.isArray(parsedJson) ? parsedJson : (parsedJson && typeof parsedJson === 'object' ? [parsedJson] : []);
                 return { ok: true, status: resp.status, rows, error: null };
-            };
+            } catch (netErr) {
+                const errObj = {
+                    method,
+                    url,
+                    status: 0,
+                    statusText: netErr?.name === 'AbortError' ? 'Timeout' : 'NetworkError',
+                    code: netErr?.name || 'FETCH_ERROR',
+                    message: netErr?.name === 'AbortError' ? `Request timeout (> ${Math.round(timeoutMs / 1000)} detik)` : (netErr?.message || 'Failed to fetch'),
+                    details: '',
+                    hint: '',
+                    rawBody: ''
+                };
+                if (typeof window !== 'undefined') window.__lastDbHttpDebug = errObj;
+                return { ok: false, status: 0, rows: null, error: errObj };
+            }
+        }
+
+        async function persistShopSettingsToDb(contextLabel = 'Shop settings', options = {}) {
+            try {
+                localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
+                localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
+            } catch (e) { console.warn("Local storage save error:", e); }
+
+            if (isCanvasPreview || (!supabaseClient && (typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')))) {
+                return { ok: true, localOnly: true };
+            }
+
+            const baseApiUrl = String(typeof supabaseUrl !== 'undefined' ? supabaseUrl : '').replace(/\/+$/, '');
+            const nowIso = new Date().toISOString();
+            const targetId = activeShopSettingsRowId || 1;
+            const shopSettingsRestBase = `${baseApiUrl}/rest/v1/shop_settings`;
+            let lastError = null;
+            let lastStatus = null;
+            if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
 
             const trySavePayload = async (useExtended) => {
                 const writeBody = buildShopSettingsDbPayload(nowIso, useExtended);
@@ -7392,11 +7416,11 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 id: (existingDraft && existingDraft.id) ? existingDraft.id : Date.now(),
                 created_at: draftCreatedAt
             };
-            if (!existingDraft && !isCanvasPreview && supabaseClient) {
-                supabaseClient.from('orders').insert([draftPayload]).select().then(({ data }) => {
-                    if (Array.isArray(data) && data[0]) {
-                        saveOrderToLocalStore(data[0]);
-                        globalOrders = [data[0], ...globalOrders.filter(o => o.order_code !== data[0].order_code)];
+            if (!existingDraft && !isCanvasPreview && (supabaseClient || (typeof supabaseUrl !== 'undefined' && supabaseUrl && !supabaseUrl.includes('GANTI-DENGAN')))) {
+                saveOrderToPostgrestDb(draftPayload, { preferPatchFirst: false, silent: true }).then((res) => {
+                    if (res && res.ok && res.record) {
+                        saveOrderToLocalStore(res.record);
+                        globalOrders = [res.record, ...globalOrders.filter(o => o.order_code !== res.record.order_code)];
                     }
                 }).catch(() => {});
             }
@@ -7535,13 +7559,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             purgeExpiredUnpaidOrders();
             let foundOrder = null;
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    const { data } = await supabaseClient.from('orders').select('*').eq('order_code', code).single();
-                    if (data) foundOrder = data;
-                } catch(e) {}
+            const dbCheck = await fetchLiveOrderByCodeFromDb(code, { timeoutMs: 10000 });
+            if (dbCheck.checkedDb && dbCheck.order) {
+                foundOrder = dbCheck.order;
+                saveOrderToLocalStore(foundOrder);
             }
-            if (!foundOrder) {
+            if (!foundOrder && !dbCheck.checkedDb) {
                 const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === code;
                 foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
             }
@@ -7642,24 +7665,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 status: initialStatus
             };
 
-            let savedRecord = { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    const { data: updatedRows, error: updateErr } = await supabaseClient
-                        .from('orders')
-                        .update(orderPayload)
-                        .eq('order_code', orderCode)
-                        .select();
-                    if (!updateErr && Array.isArray(updatedRows) && updatedRows[0]) {
-                        savedRecord = updatedRows[0];
-                    } else {
-                        const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
-                        if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
-                            savedRecord = insertedRows[0];
-                        }
-                    }
-                } catch(e) { console.warn("Direct QRIS order save notice:", e); }
-            }
+            const orderSyncRes = await saveOrderToPostgrestDb(orderPayload, { preferPatchFirst: true });
+            const savedRecord = (orderSyncRes && orderSyncRes.record)
+                ? orderSyncRes.record
+                : { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
             saveOrderToLocalStore(savedRecord);
             globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
 
@@ -7789,15 +7798,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 status: initialOrderStatus
             };
 
-            let savedRecord = { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
-            if (!isCanvasPreview && supabaseClient) {
-                try {
-                    const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
-                    if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
-                        savedRecord = insertedRows[0];
-                    }
-                } catch(e) { console.warn("Order save notice:", e); }
-            }
+            const orderSyncRes = await saveOrderToPostgrestDb(orderPayload, { preferPatchFirst: false });
+            const savedRecord = (orderSyncRes && orderSyncRes.record)
+                ? orderSyncRes.record
+                : { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
             saveOrderToLocalStore(savedRecord);
             globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
 
@@ -7948,9 +7952,87 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function normalizeOrderCodeQuery(raw) {
-            const cleaned = String(raw || '').trim().toUpperCase();
+            const cleaned = String(raw || '').replace(/\s+/g, '').toUpperCase();
             if (!cleaned) return '';
-            return cleaned.startsWith('#') ? cleaned : (cleaned.startsWith('SERP-') ? `#${cleaned}` : cleaned);
+            if (cleaned.startsWith('#')) return cleaned;
+            return cleaned.startsWith('SERP-') ? `#${cleaned}` : cleaned;
+        }
+
+        function getOrderCodeSearchVariants(raw) {
+            const cleaned = String(raw || '').replace(/\s+/g, '').toUpperCase();
+            if (!cleaned) return { normalized: '', withHash: '', withoutHash: '', isNumericId: false };
+            const withoutHash = cleaned.replace(/^#+/, '');
+            const withHash = `#${withoutHash}`;
+            const normalized = normalizeOrderCodeQuery(cleaned);
+            return {
+                normalized,
+                withHash,
+                withoutHash,
+                isNumericId: /^[0-9]+$/.test(withoutHash)
+            };
+        }
+
+        function unmarkOrderAsDeleted(orderCode, orderId) {
+            try {
+                const variants = getOrderCodeSearchVariants(orderCode || '');
+                const idToken = (orderId !== undefined && orderId !== null) ? String(orderId).trim().toUpperCase() : '';
+                const kept = getDeletedOrderTokens().filter(tok =>
+                    tok !== variants.normalized &&
+                    tok !== variants.withHash &&
+                    tok !== variants.withoutHash &&
+                    (!idToken || tok !== idToken)
+                );
+                localStorage.setItem(DELETED_ORDERS_STORAGE_KEY, JSON.stringify(kept));
+            } catch (e) {}
+        }
+
+        async function saveOrderToPostgrestDb(orderPayload, options = {}) {
+            if (!orderPayload || !orderPayload.order_code) {
+                return { ok: false, record: null, error: new Error('order_code tidak valid') };
+            }
+            if (isCanvasPreview || (!supabaseClient && (typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')))) {
+                return { ok: true, localOnly: true, record: { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() } };
+            }
+
+            const baseApiUrl = String(typeof supabaseUrl !== 'undefined' ? supabaseUrl : '').replace(/\/+$/, '');
+            const ordersRestBase = `${baseApiUrl}/rest/v1/orders`;
+            const normCode = normalizeOrderCodeQuery(orderPayload.order_code);
+            const payloadToSend = { ...orderPayload, order_code: normCode };
+            let lastError = null;
+
+            if (options.preferPatchFirst) {
+                const patchUrl = `${ordersRestBase}?order_code=eq.${encodeURIComponent(normCode)}`;
+                const patchRes = await directPostgrestRequest('PATCH', patchUrl, payloadToSend, 'return=representation', 20000);
+                if (patchRes.ok && Array.isArray(patchRes.rows) && patchRes.rows[0]) {
+                    unmarkOrderAsDeleted(normCode, patchRes.rows[0].id);
+                    return { ok: true, record: patchRes.rows[0], status: patchRes.status };
+                }
+                if (!patchRes.ok) lastError = patchRes.error;
+            }
+
+            const upsertUrl = `${ordersRestBase}?on_conflict=order_code`;
+            const postRes = await directPostgrestRequest('POST', upsertUrl, [payloadToSend], 'resolution=merge-duplicates,return=representation', 20000);
+            if (postRes.ok) {
+                const savedRow = (Array.isArray(postRes.rows) && postRes.rows[0])
+                    ? postRes.rows[0]
+                    : { ...payloadToSend, id: Date.now(), created_at: new Date().toISOString() };
+                unmarkOrderAsDeleted(normCode, savedRow.id);
+                return { ok: true, record: savedRow, status: postRes.status };
+            }
+
+            lastError = postRes.error || lastError;
+            const formattedErr = buildFormattedDbError(lastError, postRes.status);
+            console.warn('Order DB save failed:', formattedErr, lastError);
+
+            if (!options.silent && typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: `Gagal Menyimpan Order ke Server${formattedErr.status ? ` (HTTP ${formattedErr.status})` : ''}!`,
+                    text: `Pesanan ${normCode} tersimpan di perangkat ini, namun server gagal menyimpan (${formattedErr.summary}). Pelanggan di perangkat lain belum bisa melacak sampai server database tersinkron.`,
+                    confirmButtonColor: '#ef4444'
+                });
+            }
+            return { ok: false, record: null, error: lastError, formattedError: formattedErr };
         }
 
         function getLocalizedOrderStatus(rawStatus, lang = currentLang) {
@@ -8043,45 +8125,43 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         async function fetchLiveOrderByCodeFromDb(inputCode, options = {}) {
-            if (isCanvasPreview || !supabaseClient || !inputCode) {
+            if (isCanvasPreview || (!supabaseClient && (typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN'))) || !inputCode) {
                 return { checkedDb: false, order: null, error: null };
             }
-            const cleanNoHash = inputCode.replace(/^#/, '');
-            const codes = cleanNoHash !== inputCode ? [inputCode, cleanNoHash] : [inputCode];
+            const variants = getOrderCodeSearchVariants(inputCode);
+            if (!variants.withoutHash) {
+                return { checkedDb: false, order: null, error: null };
+            }
+
+            const baseApiUrl = String(typeof supabaseUrl !== 'undefined' ? supabaseUrl : '').replace(/\/+$/, '');
             const selectCols = options.lightweight ? 'id,order_code,status,created_at' : '*';
-            const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 2200;
+            const timeoutMs = Number(options.timeoutMs) > 0 ? Number(options.timeoutMs) : 10000;
 
-            const queryTask = (async () => {
-                try {
-                    const res = await supabaseClient
-                        .from('orders')
-                        .select(selectCols)
-                        .in('order_code', codes)
-                        .limit(1)
-                        .maybeSingle();
+            const orFilters = [
+                `order_code.ilike.${encodeURIComponent(variants.withoutHash)}`,
+                `order_code.ilike.${encodeURIComponent(variants.withHash)}`
+            ];
+            if (variants.isNumericId) {
+                orFilters.push(`id.eq.${encodeURIComponent(variants.withoutHash)}`);
+            }
 
-                    if (res && res.error && String(res.error.code || '') === 'PGRST300' && typeof fetch === 'function') {
-                        const encodedList = codes.map(c => encodeURIComponent(c)).join(',');
-                        const anonResp = await fetch(
-                            `${supabaseUrl.replace(/\/+$/, '')}/rest/v1/orders?select=${encodeURIComponent(selectCols)}&order_code=in.(${encodedList})&limit=1`,
-                            { headers: { 'apikey': supabaseKey, 'Accept': 'application/json' }, cache: 'no-store' }
-                        );
-                        if (anonResp && anonResp.ok) {
-                            const rows = await anonResp.json();
-                            return { checkedDb: true, order: (Array.isArray(rows) && rows[0]) || null, error: null };
-                        }
-                    }
+            const queryUrl = `${baseApiUrl}/rest/v1/orders?select=${encodeURIComponent(selectCols)}&or=(${orFilters.join(',')})&limit=1`;
+            const res = await directPostgrestRequest('GET', queryUrl, null, '', timeoutMs);
 
-                    if (res && res.error) {
-                        return { checkedDb: false, order: null, error: res.error };
-                    }
-                    return { checkedDb: true, order: (res && res.data) || null, error: null };
-                } catch (e) {
-                    return { checkedDb: false, order: null, error: e };
-                }
-            })();
+            if (!res.ok) {
+                return {
+                    checkedDb: false,
+                    order: null,
+                    error: res.error,
+                    formattedError: buildFormattedDbError(res.error, res.status)
+                };
+            }
 
-            return await runWithStartupTimeout(queryTask, timeoutMs, { checkedDb: false, order: null, error: new Error('Tracking timeout') });
+            const foundRow = (Array.isArray(res.rows) && res.rows[0]) ? res.rows[0] : null;
+            if (foundRow) {
+                unmarkOrderAsDeleted(foundRow.order_code || variants.normalized, foundRow.id);
+            }
+            return { checkedDb: true, order: foundRow, error: null };
         }
 
         let lastRenderedTrackedMapKey = '';
@@ -8230,31 +8310,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             purgeExpiredUnpaidOrders();
 
-            if (isOrderMarkedDeleted(inputCode, null)) {
-                markOrderAsDeleted(null, inputCode);
-                purgeOrderLocally(null, inputCode);
-                clearActiveTrackedOrderUi();
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Order Tidak Ditemukan',
-                    text: `Nomor order ${inputCode} sudah dihapus oleh Admin atau belum terdaftar di sistem.`
-                });
-                return;
-            }
-
-            // 1. Tampilkan segera jika order sudah ada di memori/cache lokal (instan!) sambil sinkron DB
+            // 1. Tampilkan segera jika order ada di memori/cache lokal (instan!) sambil sinkron langsung ke server PostgREST
             const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === inputCode;
-            const localMatch = (Array.isArray(globalOrders) ? globalOrders.find(matchFn) : null)
-                || getLocalStoredOrders().find(matchFn);
+            const localMatch = (!isOrderMarkedDeleted(inputCode, null))
+                ? ((Array.isArray(globalOrders) ? globalOrders.find(matchFn) : null) || getLocalStoredOrders().find(matchFn))
+                : null;
 
             if (localMatch && !isOrderExpiredUnpaid(localMatch)) {
                 renderTrackedOrderResult(localMatch, { skipMapIfSame: isRefresh });
             }
 
-            // 2. Cek cepat ke Database (max 2.2 detik, single query) untuk validasi status terbaru & anti-order-dihapus
+            // 2. Selalu GET langsung ke PostgREST /rest/v1/orders (mendukung # & tanpa # & mode Incognito)
             let foundOrder = localMatch || null;
             let confirmedNotInDb = false;
-            const dbCheck = await fetchLiveOrderByCodeFromDb(inputCode, { timeoutMs: 2200 });
+            const dbCheck = await fetchLiveOrderByCodeFromDb(inputCode, { timeoutMs: 10000 });
             if (dbCheck.checkedDb) {
                 if (dbCheck.order) {
                     foundOrder = dbCheck.order;
@@ -8264,7 +8333,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 }
             }
 
-            if (confirmedNotInDb) {
+            if (confirmedNotInDb || (!dbCheck.checkedDb && isOrderMarkedDeleted(inputCode, null))) {
                 markOrderAsDeleted(null, inputCode);
                 purgeOrderLocally(null, inputCode);
                 clearActiveTrackedOrderUi();
@@ -8285,7 +8354,15 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             if (!foundOrder) {
                 clearActiveTrackedOrderUi();
-                Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
+                if (!dbCheck.checkedDb && dbCheck.formattedError) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: `Gagal Terhubung ke Database Order${dbCheck.formattedError.status ? ` (HTTP ${dbCheck.formattedError.status})` : ''}`,
+                        text: `Tidak dapat memeriksa ${inputCode}: ${dbCheck.formattedError.summary}`
+                    });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Order Tidak Ditemukan', text: `Nomor order ${inputCode} belum terdaftar di sistem.` });
+                }
                 return;
             }
 
