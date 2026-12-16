@@ -4463,9 +4463,9 @@
                 gps_locked_btn: "Lokasaun Akuratu Trankadu",
                 gps_locked_title: "Lokasaun Super Akuratu Trankadu!",
                 gps_locked_html: "Akurasaun Radius: <b>±{acc} metru</b><br><br>{addr}",
-                gps_failed_btn: "Gagal Foti GPS (Preenxe Manual)",
-                gps_failed_title: "Sinyál GPS Fraku/Mate",
-                gps_failed_html: "<b>Labele foti lokasaun atual ne'ebé akuratu.</b><br><br>Favor loka GPS HP (modu Akurasaun Aas) no keta hela iha kuartu laran.",
+                gps_failed_btn: "Uza Mapa Google Maps (Klik Pin)",
+                gps_failed_title: "Loke Mapa Google Satélit",
+                gps_failed_html: "Sinyál GPS iha kuartu laran ka browser la permite.<br><br>Mapa Google Satélit loke ona iha kraik — <b>klik ka dada pin azul</b> ba ita-nia uma/fatin exatu.",
                 gps_unsupported: "Browser la suporta GPS",
                 admin_order_col_code: "Kode Pedidu",
                 admin_order_col_buyer: "Sosa-na'in & Tempu",
@@ -4888,9 +4888,9 @@
                 gps_locked_btn: "Lokasi Akurat Dikunci",
                 gps_locked_title: "Lokasi Super Akurat Terkunci!",
                 gps_locked_html: "Akurasi Radius: <b>±{acc} meter</b><br><br>{addr}",
-                gps_failed_btn: "Gagal Ambil GPS (Isi Manual)",
-                gps_failed_title: "Sinyal GPS Lemah/Mati",
-                gps_failed_html: "<b>Tidak bisa mendapatkan lokasi terkini yang akurat.</b><br><br>Pastikan GPS HP menyala (mode Akurasi Tinggi) dan Anda tidak berada di ruangan tertutup.",
+                gps_failed_btn: "Gunakan Peta Google Maps",
+                gps_failed_title: "Pilih Titik Langsung di Peta",
+                gps_failed_html: "Sinyal satelit GPS dalam ruangan lemah atau dibatasi browser.<br><br>Peta Google Satelit sudah dibuka di bawah — <b>klik langsung bangunan/lokasi Anda</b> pada peta.",
                 gps_unsupported: "GPS Tidak Didukung Browser",
                 admin_order_col_code: "Kode Order",
                 admin_order_col_buyer: "Pembeli & Waktu",
@@ -5313,9 +5313,9 @@
                 gps_locked_btn: "Accurate Location Locked",
                 gps_locked_title: "Super Accurate Location Locked!",
                 gps_locked_html: "Accuracy Radius: <b>±{acc} meters</b><br><br>{addr}",
-                gps_failed_btn: "Failed to Get GPS (Manual Input)",
-                gps_failed_title: "Weak/Disabled GPS Signal",
-                gps_failed_html: "<b>Cannot get accurate current location.</b><br><br>Please ensure your device GPS is turned on (High Accuracy mode) and you are not indoors.",
+                gps_failed_btn: "Use Google Maps Pin",
+                gps_failed_title: "Select Pin on Google Map",
+                gps_failed_html: "Indoor GPS signal is weak or blocked by browser.<br><br>The Google Satellite map is open below — <b>tap directly on your exact location</b>.",
                 gps_unsupported: "GPS Not Supported by Browser",
                 admin_order_col_code: "Order Code",
                 admin_order_col_buyer: "Buyer & Time",
@@ -5738,9 +5738,9 @@
                 gps_locked_btn: "Localização Exata Bloqueada",
                 gps_locked_title: "Localização Super Exata Bloqueada!",
                 gps_locked_html: "Raio de Precisão: <b>±{acc} metros</b><br><br>{addr}",
-                gps_failed_btn: "Falha ao Obter GPS (Entrada Manual)",
-                gps_failed_title: "Sinal GPS Fraco/Desligado",
-                gps_failed_html: "<b>Não é possível obter a localização atual exata.</b><br><br>Certifique-se de que o GPS do dispositivo está ligado e que não está num espaço fechado.",
+                gps_failed_btn: "Usar Mapa Google Maps",
+                gps_failed_title: "Escolher Ponto no Mapa",
+                gps_failed_html: "Sinal GPS fraco em interior ou bloqueado pelo navegador.<br><br>O Mapa Google Satélite foi aberto abaixo — <b>toque diretamente no seu local exato</b>.",
                 gps_unsupported: "GPS não suportado pelo Navegador",
                 admin_order_col_code: "Código Pedido",
                 admin_order_col_buyer: "Comprador & Hora",
@@ -8919,6 +8919,38 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (btnText) btnText.innerHTML = 'Titik Lokasi Dipilih <i class="fa-solid fa-check text-green-600 ml-1"></i>';
         }
 
+        async function detectLocationViaIpFallback() {
+            const fetchIpJson = async (url) => {
+                const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                const tmr = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+                try {
+                    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+                    return (res && res.ok) ? await res.json() : null;
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (tmr) clearTimeout(tmr);
+                }
+            };
+            const d1 = await fetchIpJson('https://ipwho.is/');
+            if (d1 && d1.success !== false && Number.isFinite(Number(d1.latitude)) && Number.isFinite(Number(d1.longitude))) {
+                return {
+                    lat: Number(d1.latitude),
+                    lng: Number(d1.longitude),
+                    label: [d1.city, d1.region, d1.country].filter(Boolean).join(', ')
+                };
+            }
+            const d2 = await fetchIpJson('https://ipapi.co/json/');
+            if (d2 && Number.isFinite(Number(d2.latitude)) && Number.isFinite(Number(d2.longitude))) {
+                return {
+                    lat: Number(d2.latitude),
+                    lng: Number(d2.longitude),
+                    label: [d2.city, d2.region, d2.country_name].filter(Boolean).join(', ')
+                };
+            }
+            return null;
+        }
+
         function getBuyerGPS() {
             const t = translations[currentLang] || translations['tl'];
             const btnText = document.getElementById('gps-btn-text');
@@ -8940,9 +8972,36 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 });
             }
 
+            const handleAllGpsFailed = async () => {
+                const ipGeo = await detectLocationViaIpFallback();
+                const box = document.getElementById('cart-location-picker-box');
+                if (ipGeo) {
+                    const addrName = await fetchAddressName(ipGeo.lat, ipGeo.lng);
+                    const finalLabel = addrName || ipGeo.label || `${ipGeo.lat.toFixed(5)}, ${ipGeo.lng.toFixed(5)}`;
+                    applyLockedClientCoordinates(ipGeo.lat, ipGeo.lng, {
+                        accuracy: 1500,
+                        label: 'Area Jaringan',
+                        address: finalLabel,
+                        forceFillAddress: false,
+                        updateMap: true
+                    });
+                }
+                if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
+                if (btnText) btnText.innerText = t.gps_failed_btn || "Gunakan Peta Google Maps";
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'info',
+                        title: t.gps_failed_title || 'Pilih Titik Langsung di Peta',
+                        html: t.gps_failed_html || 'Sinyal GPS HP lemah atau dibatasi browser.<br><br>Peta Google Satelit sudah dibuka di bawah — silakan <b>klik langsung lokasi Anda</b> pada peta.',
+                        confirmButtonColor: '#2563eb'
+                    });
+                }
+            };
+
             if ("geolocation" in navigator) {
                 let watchId = null;
                 let bestPosition = null;
+                let fallbackCachedPos = null;
                 let timeoutId = null;
                 let sampleCount = 0;
                 let resolvedOnce = false;
@@ -8954,10 +9013,11 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
                     if (timeoutId) clearTimeout(timeoutId);
 
-                    if (pos && pos.coords) {
-                        const lat = pos.coords.latitude;
-                        const lng = pos.coords.longitude;
-                        const accuracy = Number(pos.coords.accuracy || 0);
+                    const chosenPos = pos || bestPosition || fallbackCachedPos;
+                    if (chosenPos && chosenPos.coords) {
+                        const lat = chosenPos.coords.latitude;
+                        const lng = chosenPos.coords.longitude;
+                        const accuracy = Number(chosenPos.coords.accuracy || 0);
 
                         applyLockedClientCoordinates(lat, lng, { accuracy, label: 'GPS Akurat' });
                         const addressName = await fetchAddressName(lat, lng);
@@ -8993,25 +9053,17 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                             });
                         }
                     } else {
+                        // Tier 2: Gunakan lokasi Wi-Fi / jaringan seluler / OS cache agar tidak error saat GPS satelit indoor timeout
                         navigator.geolocation.getCurrentPosition(
                             (fallbackPos) => {
                                 resolvedOnce = false;
                                 finishWithPosition(fallbackPos);
                             },
                             () => {
-                                if (btnText) btnText.innerText = t.gps_failed_btn || "Gagal GPS — Pilih di Peta Maps";
-                                const box = document.getElementById('cart-location-picker-box');
-                                if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
-                                if (typeof Swal !== 'undefined') {
-                                    Swal.fire({
-                                        icon: 'warning',
-                                        title: t.gps_failed_title || 'Sinyal GPS Tidak Tersedia',
-                                        html: t.gps_failed_html || 'Izin GPS ditolak atau sinyal lemah.<br><br>Silakan klik langsung lokasi Anda di <b>Peta Google Satelit</b> atau cari nama tempat di bawah.',
-                                        confirmButtonColor: '#2563eb'
-                                    });
-                                }
+                                // Tier 3: Fallback ke IP lokasi + buka langsung Peta Google Satelit
+                                handleAllGpsFailed();
                             },
-                            { enableHighAccuracy: true, maximumAge: 0, timeout: 6000 }
+                            { enableHighAccuracy: false, maximumAge: 300000, timeout: 5500 }
                         );
                     }
                 };
@@ -9022,6 +9074,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         sampleCount += 1;
                         const posAgeMs = position.timestamp ? (startedAt - position.timestamp) : 0;
                         if (sampleCount === 1 && posAgeMs > 15000 && position.coords.accuracy > 50) {
+                            fallbackCachedPos = position;
                             return;
                         }
                         if (!bestPosition || position.coords.accuracy < bestPosition.coords.accuracy) {
@@ -9039,24 +9092,24 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     },
                     (error) => {
                         console.warn("GPS Watch Error:", error);
-                        if (!resolvedOnce && bestPosition) {
-                            finishWithPosition(bestPosition);
-                        } else if (!resolvedOnce && error && error.code === 1) {
-                            finishWithPosition(null);
+                        if (!resolvedOnce) {
+                            if (bestPosition || fallbackCachedPos) {
+                                finishWithPosition(bestPosition || fallbackCachedPos);
+                            } else if (error && (error.code === 1 || error.code === 2 || error.code === 3)) {
+                                // Permission denied / Position unavailable / Timeout -> langsung lanjut ke Tier 2 (Wi-Fi/network) atau Tier 3 (IP + Google Map)
+                                finishWithPosition(null);
+                            }
                         }
                     },
                     { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
                 );
 
                 timeoutId = setTimeout(() => {
-                    if (!resolvedOnce) finishWithPosition(bestPosition);
+                    if (!resolvedOnce) finishWithPosition(bestPosition || fallbackCachedPos);
                 }, 8500);
 
             } else {
-                const box = document.getElementById('cart-location-picker-box');
-                if (box && box.classList.contains('hidden')) toggleCartManualLocationBox();
-                if (btnText) btnText.innerText = t.gps_unsupported || "GPS Tidak Didukung — Cari Manual";
-                if (typeof Swal !== 'undefined') Swal.close();
+                handleAllGpsFailed();
             }
         }
 
