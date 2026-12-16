@@ -3813,22 +3813,110 @@
             document.body.removeChild(link);
         }
 
-        function previewCheckoutProof(event) {
+        const proofCacheStore = {
+            checkout: { dataUrl: null, promise: null, lastError: null },
+            directQris: { dataUrl: null, promise: null, lastError: null }
+        };
+
+        function handleProofPreviewAndCache(event, wrapId, imgId, cacheKey) {
+            const slot = proofCacheStore[cacheKey] || (proofCacheStore[cacheKey] = { dataUrl: null, promise: null, lastError: null });
+            slot.dataUrl = null;
+            slot.promise = null;
+            slot.lastError = null;
             const file = event?.target?.files?.[0];
-            const wrap = document.getElementById('buyer-proof-preview-wrap');
-            const img = document.getElementById('buyer-proof-preview-img');
+            const wrap = document.getElementById(wrapId);
+            const img = document.getElementById(imgId);
             if (!wrap || !img) return;
             if (!file) {
                 wrap.classList.add('hidden');
                 img.src = '';
                 return;
             }
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                img.src = e.target.result;
-                wrap.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
+            let previewUrl = '';
+            try {
+                if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                    previewUrl = URL.createObjectURL(file);
+                    img.onload = function() { try { URL.revokeObjectURL(previewUrl); } catch(_) {} };
+                    img.src = previewUrl;
+                    wrap.classList.remove('hidden');
+                }
+            } catch(_) {
+                previewUrl = '';
+            }
+            if (!previewUrl) {
+                try {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        img.src = e.target.result;
+                        wrap.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                } catch(_) {}
+            }
+            slot.promise = compressImage(file, 600).then((dataUrl) => {
+                slot.dataUrl = dataUrl;
+                slot.lastError = null;
+                if (dataUrl) {
+                    img.src = dataUrl;
+                    wrap.classList.remove('hidden');
+                }
+                return dataUrl;
+            }).catch((err) => {
+                slot.lastError = err;
+                console.warn(`Pre-compress ${cacheKey} proof warning:`, err);
+                return null;
+            });
+        }
+
+        async function resolveSubmittedProofImage(primaryKey, secondaryKey, proofFile) {
+            const primarySlot = proofCacheStore[primaryKey];
+            const secondarySlot = secondaryKey ? proofCacheStore[secondaryKey] : null;
+            let result = null;
+            if (primarySlot?.promise) {
+                result = (await primarySlot.promise) || primarySlot.dataUrl;
+            }
+            if (!result && primarySlot?.dataUrl) {
+                result = primarySlot.dataUrl;
+            }
+            if (!result && !primarySlot?.promise && secondarySlot) {
+                if (secondarySlot.promise) {
+                    result = (await secondarySlot.promise) || secondarySlot.dataUrl;
+                } else if (secondarySlot.dataUrl) {
+                    result = secondarySlot.dataUrl;
+                }
+            }
+            if (!result && proofFile) {
+                result = await compressImage(proofFile, 600);
+            }
+            if (!result) {
+                const priorErr = primarySlot?.lastError || secondarySlot?.lastError;
+                if (priorErr) throw priorErr;
+                throw Object.assign(new Error('No compressed image produced'), {
+                    userMessage: 'Gagal memproses foto bukti pembayaran. Silakan gunakan screenshot atau foto JPG/PNG.'
+                });
+            }
+            return result;
+        }
+
+        function resetProofUploadState() {
+            proofCacheStore.checkout = { dataUrl: null, promise: null, lastError: null };
+            proofCacheStore.directQris = { dataUrl: null, promise: null, lastError: null };
+            ['direct-qris-proof-file', 'buyer-payment-proof'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            ['direct-qris-proof-preview-img', 'buyer-proof-preview-img'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.src = '';
+            });
+            ['direct-qris-proof-preview-wrap', 'buyer-proof-preview-wrap'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+
+        function previewCheckoutProof(event) {
+            handleProofPreviewAndCache(event, 'buyer-proof-preview-wrap', 'buyer-proof-preview-img', 'checkout');
         }
 
         function renderCheckoutDropdowns() {
@@ -9113,40 +9201,166 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
-        // Fungsi utilitas untuk mengkompresi gambar sebelum dikirim ke DB (Mencegah Database Penuh/Lemot)
-        function compressImage(file, maxWidth = 600) {
+        // Fungsi utilitas tahan-gagal (Android/iOS/WebView) untuk mengkompresi foto bukti pembayaran
+        function getScaledDimensions(srcW, srcH, maxWidth) {
+            let w = Number(srcW) || 0;
+            let h = Number(srcH) || 0;
+            if (w <= 0 || h <= 0) return { width: maxWidth, height: maxWidth };
+            if (w >= h) {
+                if (w > maxWidth) {
+                    h = Math.round(h * (maxWidth / w));
+                    w = maxWidth;
+                }
+            } else {
+                if (h > maxWidth) {
+                    w = Math.round(w * (maxWidth / h));
+                    h = maxWidth;
+                }
+            }
+            return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) };
+        }
+
+        function renderSourceToCompressedJpeg(source, srcW, srcH, maxWidth) {
+            const dims = getScaledDimensions(srcW, srcH, maxWidth);
+            const canvas = document.createElement('canvas');
+            canvas.width = dims.width;
+            canvas.height = dims.height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error('Canvas 2D context unavailable');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, dims.width, dims.height);
+            ctx.drawImage(source, 0, 0, dims.width, dims.height);
+            let out = canvas.toDataURL('image/jpeg', 0.65);
+            if (out && out.length > 260000) {
+                out = canvas.toDataURL('image/jpeg', 0.45);
+            }
+            // Free canvas GPU/RAM buffer immediately (important on mobile Safari/Android)
+            canvas.width = 1;
+            canvas.height = 1;
+            if (!out || !out.startsWith('data:image/') || out.length < 40) {
+                throw new Error('Canvas export returned invalid data URL');
+            }
+            return out;
+        }
+
+        function loadImageFromSrc(src, maxWidth) {
             return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.readAsDataURL(file);
-                reader.onload = function (event) {
-                    const img = new Image();
-                    img.src = event.target.result;
-                    img.onload = function () {
-                        const canvas = document.createElement('canvas');
-                        let width = img.width;
-                        let height = img.height;
-                        if (width > height) {
-                            if (width > maxWidth) {
-                                height *= maxWidth / width;
-                                width = maxWidth;
-                            }
-                        } else {
-                            if (height > maxWidth) {
-                                width *= maxWidth / height;
-                                height = maxWidth;
-                            }
-                        }
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        // Convert ke JPEG dengan kualitas 60%
-                        resolve(canvas.toDataURL('image/jpeg', 0.6));
-                    };
-                    img.onerror = reject;
+                const img = new Image();
+                let settled = false;
+                const fail = (reason) => {
+                    if (settled) return;
+                    settled = true;
+                    reject(reason instanceof Error ? reason : new Error(String(reason || 'Image load failed')));
                 };
-                reader.onerror = reject;
+                img.onload = async function() {
+                    if (settled) return;
+                    try {
+                        if (typeof img.decode === 'function') {
+                            try { await img.decode(); } catch(_) {}
+                        }
+                        const natW = img.naturalWidth || img.width || 0;
+                        const natH = img.naturalHeight || img.height || 0;
+                        if (natW <= 0 || natH <= 0) {
+                            return fail(new Error('Image dimensions are 0'));
+                        }
+                        const dataUrl = renderSourceToCompressedJpeg(img, natW, natH, maxWidth);
+                        settled = true;
+                        resolve(dataUrl);
+                    } catch (err) {
+                        fail(err);
+                    }
+                };
+                img.onerror = () => fail(new Error('Image element failed to decode file'));
+                img.src = src;
             });
+        }
+
+        function readFileAsDataUrlSafe(file) {
+            return new Promise((resolve, reject) => {
+                try {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const res = ev?.target?.result;
+                        if (typeof res === 'string' && res.length > 0) resolve(res);
+                        else reject(new Error('Empty FileReader result'));
+                    };
+                    reader.onerror = () => reject(reader.error || new Error('FileReader error'));
+                    reader.readAsDataURL(file);
+                } catch (err) {
+                    reject(err);
+                }
+            });
+        }
+
+        async function compressImage(file, maxWidth = 600) {
+            if (!file) throw new Error('File tidak ditemukan.');
+            if (typeof file.size === 'number' && file.size === 0) {
+                const err = new Error('File foto berukuran 0 byte (kosong).');
+                err.userMessage = 'File foto kosong atau belum selesai diunduh dari galeri HP. Silakan pilih ulang atau gunakan screenshot.';
+                throw err;
+            }
+
+            const fileNameLower = String(file.name || '').toLowerCase();
+            const fileTypeLower = String(file.type || '').toLowerCase();
+            const isHeic = fileTypeLower.includes('heic') || fileTypeLower.includes('heif') || /\.heic$|\.heif$/i.test(fileNameLower);
+            const errors = [];
+
+            // Strategi 1: ObjectURL (hemat memori untuk foto kamera HP beresolusi tinggi)
+            if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+                let objUrl = '';
+                try {
+                    objUrl = URL.createObjectURL(file);
+                    return await loadImageFromSrc(objUrl, maxWidth);
+                } catch (e1) {
+                    errors.push('ObjectURL: ' + (e1?.message || e1));
+                } finally {
+                    if (objUrl) {
+                        try { URL.revokeObjectURL(objUrl); } catch(_) {}
+                    }
+                }
+            }
+
+            // Strategi 2: createImageBitmap dengan downscale hardware (mengatasi foto 12MP-50MP & limit memori iOS/Android)
+            if (typeof createImageBitmap === 'function') {
+                let bitmap = null;
+                try {
+                    try {
+                        bitmap = await createImageBitmap(file, { resizeWidth: maxWidth, resizeQuality: 'medium' });
+                    } catch (_) {
+                        bitmap = await createImageBitmap(file);
+                    }
+                    return renderSourceToCompressedJpeg(bitmap, bitmap.width, bitmap.height, maxWidth);
+                } catch (e2) {
+                    errors.push('ImageBitmap: ' + (e2?.message || e2));
+                } finally {
+                    if (bitmap && typeof bitmap.close === 'function') {
+                        try { bitmap.close(); } catch(_) {}
+                    }
+                }
+            }
+
+            // Strategi 3: Fallback FileReader DataURL + raw small file fallback
+            try {
+                const rawDataUrl = await readFileAsDataUrlSafe(file);
+                try {
+                    return await loadImageFromSrc(rawDataUrl, maxWidth);
+                } catch (e3) {
+                    errors.push('DataURLCanvas: ' + (e3?.message || e3));
+                    if (rawDataUrl.startsWith('data:image/') && !isHeic && rawDataUrl.length <= 480000) {
+                        return rawDataUrl;
+                    }
+                }
+            } catch (eReader) {
+                errors.push('FileReader: ' + (eReader?.message || eReader));
+            }
+
+            const finalErr = new Error('Gagal memproses foto (' + errors.join(' | ') + ')');
+            if (isHeic) {
+                finalErr.userMessage = 'Format foto iPhone (HEIC/HEIF) belum didukung browser. Silakan screenshot bukti transfer Anda lalu upload screenshot tersebut (JPG/PNG).';
+            } else {
+                finalErr.userMessage = 'Gagal membaca file foto dari HP. Silakan ambil screenshot bukti transfer atau pilih foto JPG/PNG lain.';
+            }
+            throw finalErr;
         }
 
         // Fungsi Khusus Kompresi Gambar Upload Admin (Produk, Varian, Banner)
@@ -9566,8 +9780,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const cartProofPreviewSrc = document.getElementById('buyer-proof-preview-img')?.src || '';
             const directWrap = document.getElementById('direct-qris-proof-preview-wrap');
             const directImg = document.getElementById('direct-qris-proof-preview-img');
-            if (cartProofFile && directWrap && directImg && cartProofPreviewSrc) {
-                directImg.src = cartProofPreviewSrc;
+            const syncedProofSrc = proofCacheStore.checkout?.dataUrl || cartProofPreviewSrc;
+            if ((cartProofFile || proofCacheStore.checkout?.dataUrl) && directWrap && directImg && syncedProofSrc) {
+                directImg.src = syncedProofSrc;
                 directWrap.classList.remove('hidden');
             }
             const cartQrisRef = (document.getElementById('buyer-qris-ref')?.value || '').trim();
@@ -9576,7 +9791,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 modalRefInput.value = cartQrisRef;
             }
 
-            switchDirectQrisJalur((activeMode === 'bank' || Boolean(cartProofFile)) ? 'manual' : 'auto');
+            switchDirectQrisJalur((activeMode === 'bank' || Boolean(cartProofFile) || Boolean(proofCacheStore.checkout?.dataUrl)) ? 'manual' : 'auto');
             startDirectQrisCountdown(draftCreatedAt);
 
             const modal = document.getElementById('qris-direct-modal');
@@ -9663,21 +9878,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function previewDirectQrisProof(event) {
-            const file = event?.target?.files?.[0];
-            const wrap = document.getElementById('direct-qris-proof-preview-wrap');
-            const img = document.getElementById('direct-qris-proof-preview-img');
-            if (!wrap || !img) return;
-            if (!file) {
-                wrap.classList.add('hidden');
-                img.src = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                img.src = e.target.result;
-                wrap.classList.remove('hidden');
-            };
-            reader.readAsDataURL(file);
+            handleProofPreviewAndCache(event, 'direct-qris-proof-preview-wrap', 'direct-qris-proof-preview-img', 'directQris');
         }
 
         async function lookupOrderInQrisModal() {
@@ -9744,7 +9945,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const qrisRefVal = (document.getElementById('direct-qris-ref')?.value || '').trim();
             const proofInput = document.getElementById('direct-qris-proof-file');
             const cartProofInput = document.getElementById('buyer-payment-proof');
-            const proofFile = (proofInput && proofInput.files[0]) || (cartProofInput && cartProofInput.files[0]) || null;
+            const hasDirectFile = Boolean(proofInput && proofInput.files && proofInput.files[0]);
+            const hasCartFile = Boolean(cartProofInput && cartProofInput.files && cartProofInput.files[0]);
+            const proofFile = (hasDirectFile ? proofInput.files[0] : null) || (hasCartFile ? cartProofInput.files[0] : null);
+            const hasCachedProof = Boolean(proofCacheStore.directQris?.dataUrl || proofCacheStore.directQris?.promise || (!hasDirectFile && (proofCacheStore.checkout?.dataUrl || proofCacheStore.checkout?.promise)));
             let base64Proof = null;
 
             if (activeJalur === 'auto' && !qrisRefVal) {
@@ -9752,15 +9956,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 return;
             }
             if (activeJalur === 'manual') {
-                if (!proofFile) {
+                if (!proofFile && !hasCachedProof) {
                     Swal.fire({ icon: 'warning', title: 'Bukti QRIS Wajib', text: 'Upload foto / screenshot bukti transfer QRIS Anda!' });
                     return;
                 }
                 Swal.fire({ title: 'Memproses Bukti QRIS...', text: 'Menyimpan bukti pembayaran...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
                 try {
-                    base64Proof = await compressImage(proofFile, 600);
+                    base64Proof = await resolveSubmittedProofImage('directQris', hasDirectFile ? null : 'checkout', proofFile);
                 } catch (e) {
-                    Swal.fire({ icon: 'error', title: 'Gagal', text: 'Gagal memproses foto bukti pembayaran.' });
+                    console.error('Direct QRIS proof compression error:', e);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal',
+                        text: (e && e.userMessage) ? e.userMessage : 'Gagal memproses foto bukti pembayaran. Coba gunakan screenshot atau foto JPG/PNG.'
+                    });
                     return;
                 }
             }
@@ -9812,12 +10021,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             pendingDirectQrisOrderCode = null;
             if (document.getElementById('direct-qris-ref')) document.getElementById('direct-qris-ref').value = '';
             if (document.getElementById('buyer-qris-ref')) document.getElementById('buyer-qris-ref').value = '';
-            if (proofInput) proofInput.value = '';
-            if (cartProofInput) cartProofInput.value = '';
-            const wrap = document.getElementById('direct-qris-proof-preview-wrap');
-            if (wrap) wrap.classList.add('hidden');
-            const cartWrap = document.getElementById('buyer-proof-preview-wrap');
-            if (cartWrap) cartWrap.classList.add('hidden');
+            resetProofUploadState();
             updateCartBadge();
             closeDirectQrisModal();
             closeCartModal();
@@ -9869,29 +10073,34 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             // PAY-FIRST PROOF VALIDATION & IMAGE COMPRESSION (BANK & QRIS):
             const proofBox = document.getElementById('checkout-proof-box');
             const proofInput = document.getElementById('buyer-payment-proof');
-            const proofFile = proofInput ? proofInput.files[0] : null;
+            const proofFile = proofInput && proofInput.files ? proofInput.files[0] : null;
             const qrisRefVal = (document.getElementById('buyer-qris-ref')?.value || '').trim();
             const isProofRequiredBoxOpen = proofBox && !proofBox.classList.contains('hidden');
             let base64Proof = null;
 
             if (isProofRequiredBoxOpen) {
-                if (currentQuickPaymentMode === 'bank' && !proofFile) {
+                const hasAnyProof = Boolean(proofFile || proofCacheStore.checkout?.dataUrl || proofCacheStore.checkout?.promise);
+                if (currentQuickPaymentMode === 'bank' && !hasAnyProof) {
                     const warnMsg = t.proof_required_warn || "Wajib upload foto bukti transfer bank agar Admin dapat mengonfirmasi pesanan Anda!";
                     Swal.fire({ icon: 'warning', title: t.swal_proof_req || 'Bukti Transfer Wajib', text: warnMsg });
                     return;
                 }
-                if (currentQuickPaymentMode === 'qris' && !proofFile && !qrisRefVal) {
+                if (currentQuickPaymentMode === 'qris' && !hasAnyProof && !qrisRefVal) {
                     Swal.fire({ icon: 'warning', title: 'Bukti / Ref QRIS Diperlukan', text: 'Silakan upload screenshot bukti bayar QRIS atau masukkan Ref / ID Transaksi QRIS Anda.' });
                     return;
                 }
 
-                if (proofFile) {
+                if (hasAnyProof) {
                     Swal.fire({ title: t.swal_process_pay || 'Memproses Pembayaran...', text: t.swal_process_pay_msg || 'Mengkompresi dan menyimpan foto bukti transfer...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
                     try {
-                        base64Proof = await compressImage(proofFile, 600);
+                        base64Proof = await resolveSubmittedProofImage('checkout', null, proofFile);
                     } catch(e) {
                         console.error("Image compression error:", e);
-                        Swal.fire({ icon: 'error', title: 'Gagal', text: 'Gagal memproses foto bukti pembayaran.' });
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal',
+                            text: (e && e.userMessage) ? e.userMessage : 'Gagal memproses foto bukti pembayaran. Coba gunakan screenshot atau foto JPG/PNG.'
+                        });
                         return;
                     }
                 }
@@ -9943,9 +10152,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             
             cart = [];
             pendingDirectQrisOrderCode = null;
-            if (proofInput) proofInput.value = '';
-            const previewWrap = document.getElementById('buyer-proof-preview-wrap');
-            if (previewWrap) previewWrap.classList.add('hidden');
+            resetProofUploadState();
             const qrisRefInput = document.getElementById('buyer-qris-ref');
             if (qrisRefInput) qrisRefInput.value = '';
             updateCartBadge();
