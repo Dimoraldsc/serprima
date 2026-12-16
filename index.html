@@ -6973,19 +6973,39 @@
             }
         }
 
+        const ADMIN_SEARCH_TRIGGER = 'andredc@02121991';
+
+        function setSearchInputMasked(searchInput, masked) {
+            if (!searchInput) return;
+            const targetType = masked ? 'password' : 'text';
+            if (searchInput.type === targetType) return;
+
+            const selStart = searchInput.selectionStart;
+            const selEnd = searchInput.selectionEnd;
+            searchInput.type = targetType;
+            if (document.activeElement === searchInput && selStart !== null && selEnd !== null) {
+                try {
+                    searchInput.setSelectionRange(selStart, selEnd);
+                } catch (e) {}
+            }
+        }
+
         function handleSearch() {
             const searchInput = document.getElementById('search-input');
             const rawQuery = (searchInput ? searchInput.value : '').trim();
             const adminBtn = document.getElementById('nav-admin-btn');
 
             const normalizedQuery = rawQuery.toLowerCase();
-            const isSecretCode = normalizedQuery === 'andredc@1211991';
-            const isAdminPass = Boolean(adminState && adminState.adminPass && rawQuery === adminState.adminPass);
+            const activeAdminPass = (adminState && adminState.adminPass) ? adminState.adminPass : '';
+
+            const isSecretCode = normalizedQuery === ADMIN_SEARCH_TRIGGER;
+            const isAdminPass = Boolean(activeAdminPass && rawQuery === activeAdminPass);
 
             if (isSecretCode || isAdminPass) {
                 if (adminBtn) adminBtn.classList.remove('hidden');
                 if (searchInput) {
                     searchInput.value = '';
+                    setSearchInputMasked(searchInput, false);
                     searchInput.blur();
                 }
                 document.querySelectorAll('#product-grid > div').forEach(card => {
@@ -6999,7 +7019,16 @@
                 return;
             }
 
-            const query = rawQuery.toLowerCase();
+            const isTypingSecret =
+                (normalizedQuery.length >= 5 && ADMIN_SEARCH_TRIGGER.startsWith(normalizedQuery)) ||
+                Boolean(activeAdminPass && rawQuery.length >= 5 && activeAdminPass.startsWith(rawQuery));
+
+            setSearchInputMasked(searchInput, isTypingSecret);
+            if (isTypingSecret) {
+                return;
+            }
+
+            const query = normalizedQuery;
             const cards = document.querySelectorAll('#product-grid > div');
 
             cards.forEach(card => {
