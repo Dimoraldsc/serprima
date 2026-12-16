@@ -68,9 +68,9 @@
         }
 
         :root {
-            --theme-primary: #e53e3e;
-            --theme-hover: #c53030;
-            --theme-light: rgba(229, 62, 62, 0.1);
+            --theme-primary: #ee2b9d;
+            --theme-hover: #c91e81;
+            --theme-light: rgba(238, 43, 157, 0.1);
         }
 
         body {
@@ -172,7 +172,7 @@
         <div class="relative flex flex-col items-center">
             <!-- Animated Logo Container -->
             <div id="splash-logo-container" class="w-24 h-24 sm:w-32 sm:h-32 mb-5 bg-gray-50 rounded-full flex items-center justify-center shadow-lg border-4 border-gray-100 overflow-hidden p-2 relative animate-[pulse_2s_ease-in-out_infinite]">
-                <i class="fa-solid fa-bag-shopping text-4xl text-gray-300"></i>
+                <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="w-full h-full object-contain">
             </div>
             
             <!-- Greeting & Brand Name -->
@@ -198,8 +198,8 @@
             <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <!-- Brand Logo & Name -->
                 <a href="#" onclick="showSection('home')" id="header-brand-container" class="flex items-center gap-2 text-2xl font-black tracking-tight text-white cursor-pointer">
-                    <i class="fa-solid fa-bag-shopping"></i>
-                    <span id="header-brand-name">Serprima</span>
+                    <img src="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png" alt="Serprima" class="h-8 max-w-[120px] object-contain rounded bg-white/10 p-0.5 border border-white/20">
+                    <span id="header-brand-name" class="text-xl sm:text-2xl font-black tracking-tight text-white">Serprima</span>
                 </a>
 
                 <!-- Search Input -->
@@ -256,6 +256,52 @@
                 </div>
             </div>
         </header>
+
+        <script>
+            // Terapkan logo, nama brand, tema, dan favicon secara sinkron sebelum render penuh agar tidak pernah kedip ikon kosong
+            (function applyImmediateBrandingFromStorage() {
+                try {
+                    const defaultLogo = 'https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png';
+                    const seedVer = localStorage.getItem('serprima_shop_settings_version');
+                    const raw = seedVer === '2026-07-24' ? localStorage.getItem('serprima_shop_settings') : null;
+                    const parsed = raw ? JSON.parse(raw) : {};
+                    const logoUrl = (parsed.brandLogoUrl || parsed.brandLogo || defaultLogo).trim();
+                    const brandName = (parsed.brandName || 'Serprima').trim();
+                    const themeColor = (parsed.themeColor || '#ee2b9d').trim();
+
+                    document.documentElement.style.setProperty('--theme-primary', themeColor);
+                    const splashLogo = document.getElementById('splash-logo-container');
+                    if (splashLogo && logoUrl) {
+                        const sImg = document.createElement('img');
+                        sImg.src = logoUrl;
+                        sImg.alt = brandName;
+                        sImg.className = 'w-full h-full object-contain';
+                        splashLogo.innerHTML = '';
+                        splashLogo.appendChild(sImg);
+                    }
+                    const splashName = document.getElementById('splash-brand-name');
+                    if (splashName) splashName.innerText = brandName;
+
+                    const headerContainer = document.getElementById('header-brand-container');
+                    if (headerContainer && logoUrl) {
+                        const hImg = document.createElement('img');
+                        hImg.src = logoUrl;
+                        hImg.alt = brandName;
+                        hImg.className = 'h-8 max-w-[120px] object-contain rounded bg-white/10 p-0.5 border border-white/20';
+                        const hSpan = document.createElement('span');
+                        hSpan.className = 'text-xl sm:text-2xl font-black tracking-tight text-white';
+                        hSpan.innerText = brandName;
+                        headerContainer.innerHTML = '';
+                        headerContainer.appendChild(hImg);
+                        headerContainer.appendChild(hSpan);
+                    }
+                    ['dynamic-favicon', 'dynamic-shortcut-icon', 'dynamic-apple-icon'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el && logoUrl) el.setAttribute('href', logoUrl);
+                    });
+                } catch (e) {}
+            })();
+        </script>
 
         <!-- MAIN CONTENT AREA -->
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-28 sm:pb-24 space-y-6">
