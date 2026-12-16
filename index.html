@@ -1324,15 +1324,30 @@
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-gray-700 mb-1">API Key Provider</label>
-                            <div class="relative">
-                                <input type="password" id="admin-ai-api-key" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
-                                    class="w-full p-2.5 pr-10 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                <button type="button" onclick="toggleInputVisibility('admin-ai-api-key', 'admin-ai-key-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Tampilkan / Sembunyikan API Key">
-                                    <i id="admin-ai-key-eye" class="fa-solid fa-eye-slash text-sm"></i>
+                            <label class="block font-bold text-gray-700 mb-1">Custom API Key *</label>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                <div class="relative flex-1">
+                                    <input type="password" id="admin-ai-api-key" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
+                                        class="w-full p-2.5 pr-10 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <button type="button" onclick="toggleInputVisibility('admin-ai-api-key', 'admin-ai-key-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Tampilkan / Sembunyikan API Key">
+                                        <i id="admin-ai-key-eye" class="fa-solid fa-eye-slash text-sm"></i>
+                                    </button>
+                                </div>
+                                <button type="button" id="admin-ai-check-models-btn" onclick="checkAvailableAiModels()" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-bold whitespace-nowrap cursor-pointer shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <span id="admin-ai-check-icon">&#8635;</span>
+                                    <span>Cek Model API Key</span>
                                 </button>
                             </div>
-                            <p class="text-[10px] text-gray-400 mt-1">Jika API Key dikosongkan, asisten AI tetap bekerja menggunakan mode cerdas katalog lokal otomatis.</p>
+                            <p class="text-[10px] text-gray-400 mt-1">Isi API Key lalu klik <b>&#8635; Cek Model API Key</b> untuk melihat dan memilih model yang tersedia. Jika API Key dikosongkan, asisten AI tetap bekerja dengan mode katalog lokal.</p>
+                        </div>
+
+                        <div id="admin-ai-models-box" class="sm:col-span-2 hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-emerald-900">Pilih Cepat Model yang Didukung API Key Ini:</span>
+                                <span id="admin-ai-models-count" class="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200"></span>
+                            </div>
+                            <div id="admin-ai-models-chips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-scrollbar"></div>
+                            <p id="admin-ai-models-note" class="text-[10px] text-emerald-700 hidden"></p>
                         </div>
 
                         <div>
@@ -6119,6 +6134,107 @@
 
         let aiChatHistory = [];
         let isAiReplying = false;
+        let cachedAiModelsList = [];
+
+        function detectProviderDefaultsByKey(apiKey) {
+            const key = String(apiKey || '').trim();
+            if (key.startsWith('AIza')) {
+                return { provider: 'google', ...AI_PROVIDER_PRESETS.google };
+            }
+            if (key.startsWith('sk-or-v1-')) {
+                return { provider: 'custom', format: 'openai', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'openai/gpt-4o-mini' };
+            }
+            if (key.startsWith('gsk_')) {
+                return { provider: 'custom', format: 'openai', endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' };
+            }
+            if (key.startsWith('sk-ant-')) {
+                return { provider: 'custom', format: 'anthropic', endpoint: 'https://api.anthropic.com/v1/messages', model: 'claude-3-5-sonnet-latest' };
+            }
+            if (key.startsWith('sk-')) {
+                return { provider: 'custom', format: 'openai', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' };
+            }
+            return null;
+        }
+
+        function resolveAiEndpointConfig(cfg) {
+            const apiKey = String(cfg.apiKey || '').trim();
+            let provider = cfg.provider || 'sumopod';
+            const preset = AI_PROVIDER_PRESETS[provider] || AI_PROVIDER_PRESETS.custom;
+            let format = cfg.format || preset.format || 'openai';
+            let endpoint = String(cfg.endpoint || '').trim();
+            let model = String(cfg.model || '').trim();
+
+            if (!endpoint) {
+                if (provider !== 'custom' && preset.endpoint) {
+                    endpoint = preset.endpoint;
+                } else {
+                    const detected = detectProviderDefaultsByKey(apiKey);
+                    if (detected) {
+                        format = detected.format;
+                        endpoint = detected.endpoint;
+                        if (!model) model = detected.model;
+                    }
+                }
+            }
+
+            if (!model) {
+                const detected = detectProviderDefaultsByKey(apiKey);
+                model = preset.model || (detected ? detected.model : '') || (format === 'gemini' ? 'gemini-2.5-flash' : (format === 'anthropic' ? 'claude-3-5-sonnet-latest' : 'gpt-4o-mini'));
+            }
+
+            let chatEndpoint = endpoint.replace(/\/+$/, '');
+            let modelsEndpoint = '';
+
+            if (format === 'gemini') {
+                if (!chatEndpoint) {
+                    chatEndpoint = AI_PROVIDER_PRESETS.google.endpoint;
+                }
+                if (chatEndpoint.includes('{model}')) {
+                    chatEndpoint = chatEndpoint.replace('{model}', encodeURIComponent(model));
+                } else if (/\/models\/[^/:]+:generateContent/i.test(chatEndpoint)) {
+                    chatEndpoint = chatEndpoint.replace(/\/models\/[^/:]+:generateContent/i, `/models/${encodeURIComponent(model)}:generateContent`);
+                } else if (/\/v1beta(\/models)?$/i.test(chatEndpoint)) {
+                    chatEndpoint = chatEndpoint.replace(/\/models$/i, '') + `/models/${encodeURIComponent(model)}:generateContent`;
+                }
+                const baseGemini = chatEndpoint.split('/models/')[0];
+                modelsEndpoint = `${baseGemini}/models`;
+            } else if (format === 'anthropic') {
+                if (!chatEndpoint) {
+                    chatEndpoint = 'https://api.anthropic.com/v1/messages';
+                } else if (!/\/messages$/i.test(chatEndpoint)) {
+                    chatEndpoint = /\/v1$/i.test(chatEndpoint) ? `${chatEndpoint}/messages` : `${chatEndpoint}/v1/messages`;
+                }
+                modelsEndpoint = chatEndpoint.replace(/\/messages$/i, '/models');
+            } else {
+                // OpenAI-compatible normalization (handles base domain, /v1, or full /v1/chat/completions)
+                if (chatEndpoint) {
+                    if (/\/chat\/completions$/i.test(chatEndpoint)) {
+                        modelsEndpoint = chatEndpoint.replace(/\/chat\/completions$/i, '/models');
+                    } else if (/\/v\d+(beta)?(\/openai)?$/i.test(chatEndpoint)) {
+                        modelsEndpoint = `${chatEndpoint}/models`;
+                        chatEndpoint = `${chatEndpoint}/chat/completions`;
+                    } else if (/\/openai$/i.test(chatEndpoint)) {
+                        modelsEndpoint = `${chatEndpoint}/models`;
+                        chatEndpoint = `${chatEndpoint}/chat/completions`;
+                    } else {
+                        modelsEndpoint = `${chatEndpoint}/v1/models`;
+                        chatEndpoint = `${chatEndpoint}/v1/chat/completions`;
+                    }
+                }
+            }
+
+            return { provider, format, apiKey, model, chatEndpoint, modelsEndpoint };
+        }
+
+        async function safeParseJsonResponse(res) {
+            const rawText = await res.text();
+            if (!rawText) return {};
+            try {
+                return JSON.parse(rawText);
+            } catch (e) {
+                return { message: rawText.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) };
+            }
+        }
 
         function getAiConfig() {
             const defaults = {
@@ -6143,11 +6259,195 @@
             const modelEl = document.getElementById('admin-ai-model');
 
             if (formatEl) formatEl.value = preset.format;
-            if (endpointEl && (provider !== 'custom' || !endpointEl.value.trim())) {
-                endpointEl.value = preset.endpoint;
+            if (provider !== 'custom') {
+                if (endpointEl) endpointEl.value = preset.endpoint;
+                if (modelEl) modelEl.value = preset.model;
+            } else {
+                const keyEl = document.getElementById('admin-ai-api-key');
+                const detected = detectProviderDefaultsByKey(keyEl ? keyEl.value : '');
+                if (detected) {
+                    if (formatEl) formatEl.value = detected.format;
+                    if (endpointEl && !endpointEl.value.trim()) endpointEl.value = detected.endpoint;
+                    if (modelEl && !modelEl.value.trim()) modelEl.value = detected.model;
+                }
             }
-            if (modelEl && (provider !== 'custom' || !modelEl.value.trim())) {
-                modelEl.value = preset.model;
+            const modelsBox = document.getElementById('admin-ai-models-box');
+            if (modelsBox) modelsBox.classList.add('hidden');
+        }
+
+        function renderAiModelChips(models, noteText = '') {
+            const box = document.getElementById('admin-ai-models-box');
+            const chipsEl = document.getElementById('admin-ai-models-chips');
+            const countEl = document.getElementById('admin-ai-models-count');
+            const noteEl = document.getElementById('admin-ai-models-note');
+            const modelInput = document.getElementById('admin-ai-model');
+            if (!box || !chipsEl) return;
+
+            cachedAiModelsList = Array.isArray(models) ? models : [];
+            const activeModel = (modelInput ? modelInput.value.trim() : '');
+
+            if (cachedAiModelsList.length > 0 && (!activeModel || !cachedAiModelsList.includes(activeModel))) {
+                if (modelInput) modelInput.value = cachedAiModelsList[0];
+            }
+
+            const currentSelected = (modelInput ? modelInput.value.trim() : '');
+            chipsEl.innerHTML = '';
+
+            cachedAiModelsList.forEach(modelId => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = currentSelected === modelId;
+                btn.className = isSelected
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white border border-emerald-700 shadow-sm cursor-pointer transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-emerald-900 border border-emerald-300 hover:bg-emerald-100 cursor-pointer transition';
+                btn.innerText = modelId;
+                btn.onclick = () => selectAiModelChip(modelId);
+                chipsEl.appendChild(btn);
+            });
+
+            if (countEl) countEl.innerText = `${cachedAiModelsList.length} model`;
+            if (noteEl) {
+                if (noteText) {
+                    noteEl.innerText = noteText;
+                    noteEl.classList.remove('hidden');
+                } else {
+                    noteEl.classList.add('hidden');
+                }
+            }
+            box.classList.remove('hidden');
+        }
+
+        function selectAiModelChip(modelId) {
+            const modelInput = document.getElementById('admin-ai-model');
+            if (modelInput) modelInput.value = modelId;
+            const noteEl = document.getElementById('admin-ai-models-note');
+            const noteText = (noteEl && !noteEl.classList.contains('hidden')) ? noteEl.innerText : '';
+            renderAiModelChips(cachedAiModelsList, noteText);
+        }
+
+        function getFallbackModelsForProvider(provider, format) {
+            if (format === 'gemini' || provider === 'google') {
+                return ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+            }
+            if (format === 'anthropic') {
+                return ['claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest', 'claude-3-7-sonnet-latest'];
+            }
+            if (provider === 'sumopod') {
+                return ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'deepseek-chat', 'gemini-2.5-flash'];
+            }
+            return ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'deepseek-chat', 'llama-3.3-70b-versatile'];
+        }
+
+        function extractModelIdsFromPayload(data, format) {
+            let rawList = [];
+            if (Array.isArray(data)) rawList = data;
+            else if (Array.isArray(data?.data)) rawList = data.data;
+            else if (Array.isArray(data?.models)) rawList = data.models;
+            else if (Array.isArray(data?.result)) rawList = data.result;
+            else if (Array.isArray(data?.items)) rawList = data.items;
+
+            const seen = new Set();
+            const out = [];
+            rawList.forEach(item => {
+                let id = '';
+                if (typeof item === 'string') {
+                    id = item.trim();
+                } else if (item && typeof item === 'object') {
+                    if (format === 'gemini' && Array.isArray(item.supportedGenerationMethods) && !item.supportedGenerationMethods.includes('generateContent')) {
+                        return;
+                    }
+                    id = String(item.id || item.name || item.model || '').trim();
+                    if (format === 'gemini' && id.startsWith('models/')) {
+                        id = id.slice(7);
+                    }
+                }
+                if (id && !seen.has(id)) {
+                    seen.add(id);
+                    out.push(id);
+                }
+            });
+            return out;
+        }
+
+        async function checkAvailableAiModels() {
+            const provider = document.getElementById('admin-ai-provider')?.value || 'sumopod';
+            const formatEl = document.getElementById('admin-ai-format');
+            const keyEl = document.getElementById('admin-ai-api-key');
+            const endpointEl = document.getElementById('admin-ai-endpoint');
+            const modelEl = document.getElementById('admin-ai-model');
+            const checkBtn = document.getElementById('admin-ai-check-models-btn');
+            const checkIcon = document.getElementById('admin-ai-check-icon');
+
+            const apiKey = (keyEl?.value || '').trim();
+            if (!apiKey) {
+                Swal.fire({ icon: 'warning', title: 'API Key Kosong', text: 'Masukkan API Key terlebih dahulu sebelum mengecek model.' });
+                return;
+            }
+
+            const resolved = resolveAiEndpointConfig({
+                provider,
+                format: formatEl?.value,
+                apiKey,
+                endpoint: endpointEl?.value,
+                model: modelEl?.value
+            });
+
+            if (!resolved.modelsEndpoint) {
+                Swal.fire({ icon: 'warning', title: 'Endpoint URL Dibutuhkan', text: 'Masukkan Endpoint URL API provider Custom Anda (misal: https://api.domain.com/v1).' });
+                return;
+            }
+
+            // Sync auto-detected format/endpoint back into inputs
+            if (formatEl) formatEl.value = resolved.format;
+            if (endpointEl && !endpointEl.value.trim()) {
+                endpointEl.value = resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint;
+            }
+
+            if (checkBtn) checkBtn.disabled = true;
+            if (checkIcon) checkIcon.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+            try {
+                let url = resolved.modelsEndpoint;
+                const headers = { 'Accept': 'application/json' };
+                if (resolved.format === 'gemini') {
+                    url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(apiKey);
+                } else if (resolved.format === 'anthropic') {
+                    headers['x-api-key'] = apiKey;
+                    headers['anthropic-version'] = '2023-06-01';
+                } else {
+                    headers['Authorization'] = 'Bearer ' + apiKey;
+                }
+
+                const res = await fetch(url, { method: 'GET', headers });
+                const data = await safeParseJsonResponse(res);
+
+                if (!res.ok) {
+                    throw new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
+                }
+
+                const models = extractModelIdsFromPayload(data, resolved.format);
+                if (models.length === 0) {
+                    const fallback = getFallbackModelsForProvider(resolved.provider, resolved.format);
+                    renderAiModelChips(fallback, 'Endpoint tidak mengembalikan daftar model; menampilkan model standar yang umum didukung.');
+                } else {
+                    renderAiModelChips(models);
+                    Swal.fire({
+                        icon: 'success',
+                        title: `${models.length} Model Ditemukan!`,
+                        text: 'Silakan pilih model pada daftar di bawah kolom API Key.',
+                        toast: true,
+                        position: 'bottom-end',
+                        timer: 2500,
+                        showConfirmButton: false
+                    });
+                }
+            } catch (err) {
+                console.warn('Check models notice:', err);
+                const fallback = getFallbackModelsForProvider(resolved.provider, resolved.format);
+                renderAiModelChips(fallback, `Daftar model otomatis tidak tersedia (${err.message}). Anda tetap bisa memilih model preset di atas atau ketik manual di Nama Model.`);
+            } finally {
+                if (checkBtn) checkBtn.disabled = false;
+                if (checkIcon) checkIcon.innerHTML = '&#8635;';
             }
         }
 
@@ -6191,19 +6491,33 @@
 
         async function saveAiAgentSettings() {
             const provider = document.getElementById('admin-ai-provider')?.value || 'sumopod';
-            const preset = AI_PROVIDER_PRESETS[provider] || AI_PROVIDER_PRESETS.custom;
+            const rawApiKey = (document.getElementById('admin-ai-api-key')?.value || '').trim();
+            const resolved = resolveAiEndpointConfig({
+                provider,
+                format: document.getElementById('admin-ai-format')?.value,
+                apiKey: rawApiKey,
+                endpoint: document.getElementById('admin-ai-endpoint')?.value,
+                model: document.getElementById('admin-ai-model')?.value
+            });
+
+            const savedEndpoint = (document.getElementById('admin-ai-endpoint')?.value || '').trim()
+                || (resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint);
 
             shopSettings.aiAgent = {
                 enabled: Boolean(document.getElementById('admin-ai-enabled')?.checked),
                 provider: provider,
-                format: document.getElementById('admin-ai-format')?.value || preset.format,
-                apiKey: (document.getElementById('admin-ai-api-key')?.value || '').trim(),
-                endpoint: (document.getElementById('admin-ai-endpoint')?.value || '').trim() || preset.endpoint,
-                model: (document.getElementById('admin-ai-model')?.value || '').trim() || preset.model,
+                format: resolved.format,
+                apiKey: rawApiKey,
+                endpoint: savedEndpoint,
+                model: resolved.model,
                 agentName: (document.getElementById('admin-ai-name')?.value || '').trim() || 'Asisten Portal',
                 welcomeMessage: (document.getElementById('admin-ai-welcome')?.value || '').trim() || 'Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?',
                 customInstructions: (document.getElementById('admin-ai-instructions')?.value || '').trim()
             };
+
+            if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = shopSettings.aiAgent.format;
+            if (document.getElementById('admin-ai-endpoint')) document.getElementById('admin-ai-endpoint').value = shopSettings.aiAgent.endpoint;
+            if (document.getElementById('admin-ai-model')) document.getElementById('admin-ai-model').value = shopSettings.aiAgent.model;
 
             try {
                 localStorage.setItem('serprima_shop_settings', JSON.stringify(shopSettings));
@@ -6230,30 +6544,38 @@
 
         async function testAiAgentConnection() {
             const provider = document.getElementById('admin-ai-provider')?.value || 'sumopod';
-            const preset = AI_PROVIDER_PRESETS[provider] || AI_PROVIDER_PRESETS.custom;
-            const cfg = {
+            const rawApiKey = (document.getElementById('admin-ai-api-key')?.value || '').trim();
+            const resolved = resolveAiEndpointConfig({
                 provider,
-                format: document.getElementById('admin-ai-format')?.value || preset.format,
-                apiKey: (document.getElementById('admin-ai-api-key')?.value || '').trim(),
-                endpoint: (document.getElementById('admin-ai-endpoint')?.value || '').trim() || preset.endpoint,
-                model: (document.getElementById('admin-ai-model')?.value || '').trim() || preset.model
-            };
+                format: document.getElementById('admin-ai-format')?.value,
+                apiKey: rawApiKey,
+                endpoint: document.getElementById('admin-ai-endpoint')?.value,
+                model: document.getElementById('admin-ai-model')?.value
+            });
 
-            if (!cfg.apiKey) {
+            if (!resolved.apiKey) {
                 Swal.fire({ icon: 'warning', title: 'API Key Kosong', text: 'Masukkan API Key terlebih dahulu untuk mengetes koneksi API.' });
                 return;
             }
-            if (!cfg.endpoint) {
+            if (!resolved.chatEndpoint) {
                 Swal.fire({ icon: 'warning', title: 'Endpoint URL Kosong', text: 'Masukkan Endpoint URL API provider Anda.' });
                 return;
             }
 
-            Swal.fire({ title: 'Menguji Koneksi AI...', text: `Menghubungi ${cfg.provider.toUpperCase()}...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = resolved.format;
+            if (document.getElementById('admin-ai-endpoint') && !document.getElementById('admin-ai-endpoint').value.trim()) {
+                document.getElementById('admin-ai-endpoint').value = resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint;
+            }
+            if (document.getElementById('admin-ai-model') && !document.getElementById('admin-ai-model').value.trim()) {
+                document.getElementById('admin-ai-model').value = resolved.model;
+            }
+
+            Swal.fire({ title: 'Menguji Koneksi AI...', text: `Menghubungi ${resolved.provider.toUpperCase()} (${resolved.model})...`, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             try {
                 const reply = await callCustomAiProvider(
                     'Kamu adalah asisten tes koneksi. Balas singkat: "Koneksi AI berhasil!"',
                     [{ role: 'user', content: 'Tes koneksi' }],
-                    cfg
+                    resolved
                 );
                 Swal.fire({ icon: 'success', title: 'Koneksi Berhasil!', text: String(reply).slice(0, 200) });
             } catch (err) {
@@ -6400,16 +6722,17 @@
         }
 
         async function callCustomAiProvider(systemPrompt, messages, cfg) {
-            const format = cfg.format || (AI_PROVIDER_PRESETS[cfg.provider]?.format || 'openai');
-            const endpointRaw = (cfg.endpoint || AI_PROVIDER_PRESETS[cfg.provider]?.endpoint || '').trim();
-            const model = (cfg.model || AI_PROVIDER_PRESETS[cfg.provider]?.model || 'gpt-4o-mini').trim();
-            const apiKey = (cfg.apiKey || '').trim();
+            const resolved = resolveAiEndpointConfig(cfg);
+            const format = resolved.format;
+            const endpointRaw = resolved.chatEndpoint;
+            const model = resolved.model;
+            const apiKey = resolved.apiKey;
 
             if (!apiKey) throw new Error('API Key belum diatur.');
             if (!endpointRaw) throw new Error('Endpoint URL belum diatur.');
 
             if (format === 'gemini') {
-                let url = endpointRaw.replace('{model}', encodeURIComponent(model));
+                let url = endpointRaw;
                 if (!url.includes('key=')) {
                     url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(apiKey);
                 }
@@ -6426,8 +6749,8 @@
                         generationConfig: { temperature: 0.4 }
                     })
                 });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+                const data = await safeParseJsonResponse(res);
+                if (!res.ok) throw new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
                 const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
                 if (!reply) throw new Error('Respons kosong dari Google AI Studio.');
                 return reply;
@@ -6448,8 +6771,8 @@
                         messages: messages.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
                     })
                 });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+                const data = await safeParseJsonResponse(res);
+                if (!res.ok) throw new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
                 const reply = Array.isArray(data?.content) ? data.content.map(c => c.text || '').join('').trim() : '';
                 if (!reply) throw new Error('Respons kosong dari API Anthropic.');
                 return reply;
@@ -6468,7 +6791,7 @@
                     temperature: 0.4
                 })
             });
-            const data = await res.json();
+            const data = await safeParseJsonResponse(res);
             if (!res.ok) throw new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
             const reply = data?.choices?.[0]?.message?.content || data?.output_text || data?.reply || data?.response || '';
             if (!String(reply).trim()) throw new Error('Respons kosong dari API AI.');
@@ -6558,7 +6881,7 @@
             let replyText = '';
 
             try {
-                if (cfg.apiKey && cfg.endpoint) {
+                if (cfg.apiKey) {
                     const systemPrompt = buildAiStoreContext();
                     const recentHistory = [...aiChatHistory.slice(-8), { role: 'user', content: userText }];
                     const rawReply = await callCustomAiProvider(systemPrompt, recentHistory, cfg);
