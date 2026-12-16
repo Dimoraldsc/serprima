@@ -2146,7 +2146,55 @@
         } else {
             try {
                 if (window.supabase) {
-                    supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+                    const serprimaCompatibleFetch = async (input, init = {}) => {
+                        const baseInit = init && typeof init === 'object' ? { ...init } : {};
+                        const cleanHeadersObj = {};
+                        const blockedCorsHeaders = new Set([
+                            'x-supabase-api-version',
+                            'accept-profile',
+                            'content-profile'
+                        ]);
+                        if (baseInit.headers) {
+                            if (typeof Headers === 'function' && baseInit.headers instanceof Headers) {
+                                baseInit.headers.forEach((v, k) => {
+                                    if (!blockedCorsHeaders.has(String(k).toLowerCase())) {
+                                        cleanHeadersObj[k] = v;
+                                    }
+                                });
+                            } else if (Array.isArray(baseInit.headers)) {
+                                baseInit.headers.forEach(([k, v]) => {
+                                    if (!blockedCorsHeaders.has(String(k).toLowerCase())) {
+                                        cleanHeadersObj[k] = v;
+                                    }
+                                });
+                            } else if (typeof baseInit.headers === 'object') {
+                                Object.keys(baseInit.headers).forEach(k => {
+                                    if (!blockedCorsHeaders.has(String(k).toLowerCase())) {
+                                        cleanHeadersObj[k] = baseInit.headers[k];
+                                    }
+                                });
+                            }
+                        }
+
+                        const resp = await fetch(input, { ...baseInit, headers: cleanHeadersObj });
+                        if (resp && resp.status >= 500 && (cleanHeadersObj.Authorization || cleanHeadersObj.authorization)) {
+                            const txt = typeof resp.clone === 'function'
+                                ? await resp.clone().text().catch(() => '')
+                                : '';
+                            if (txt.includes('PGRST300')) {
+                                const noAuthHeaders = { ...cleanHeadersObj };
+                                delete noAuthHeaders.Authorization;
+                                delete noAuthHeaders.authorization;
+                                return await fetch(input, { ...baseInit, headers: noAuthHeaders });
+                            }
+                        }
+                        return resp;
+                    };
+
+                    window.__serprimaCompatibleFetch = serprimaCompatibleFetch;
+                    supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey, {
+                        global: { fetch: serprimaCompatibleFetch }
+                    });
                 } else {
                     isCanvasPreview = true;
                 }
@@ -5397,10 +5445,17 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         } catch (copyErr) {}
                     }
                 } else {
+                    const isMissingTable = String(lastError?.code || '') === '42P01' || errMsg.includes('does not exist');
+                    const isFetchFail = errMsg.toLowerCase().includes('failed to fetch');
+                    const hintMsg = isMissingTable
+                        ? `${contextLabel} tersimpan di perangkat ini, namun tabel "shop_settings" belum dibuat di database server (${errMsg}). Jalankan 01_schema.sql / init_dokploy_full.sql di PostgreSQL server Anda.`
+                        : (isFetchFail
+                            ? `${contextLabel} tersimpan di perangkat ini, namun koneksi/CORS ke API database gagal (${errMsg}). Pastikan server ${supabaseUrl} aktif dan CORS mengizinkan header Supabase.`
+                            : `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${errMsg || 'periksa koneksi database'}).`);
                     Swal.fire({
                         icon: 'warning',
                         title: 'Tersimpan Lokal, Gagal Sinkron Database!',
-                        text: `${contextLabel} tersimpan di perangkat ini, namun database menolak/gagal menyimpan (${errMsg || 'periksa koneksi Supabase'}).`,
+                        text: hintMsg,
                         confirmButtonColor: '#ef4444'
                     });
                 }

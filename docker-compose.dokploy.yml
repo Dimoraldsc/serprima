@@ -53,7 +53,7 @@ services:
                 if ($$request_method = 'OPTIONS') {
                     add_header 'Access-Control-Allow-Origin' '*' always;
                     add_header 'Access-Control-Allow-Methods' 'GET, POST, PUT, PATCH, DELETE, OPTIONS' always;
-                    add_header 'Access-Control-Allow-Headers' 'apikey, authorization, content-type, prefer, range, x-client-info' always;
+                    add_header 'Access-Control-Allow-Headers' 'apikey, authorization, content-type, prefer, range, x-client-info, x-supabase-api-version, accept-profile, content-profile' always;
                     add_header 'Access-Control-Max-Age' 86400;
                     return 204;
                 }
