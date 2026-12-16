@@ -816,8 +816,13 @@
                             if (!resp || !resp.ok) return null;
                             const rows = await resp.json();
                             if (!Array.isArray(rows) || rows.length === 0) return null;
-                            const chosen = rows.find(r => r && r.id === 1 && r.settings_data)
-                                || rows.find(r => r && r.settings_data)
+                            const isStoreRow = r => {
+                                if (!r || !r.settings_data || r.id === 777) return false;
+                                const sd = typeof r.settings_data === 'string' ? (() => { try { return JSON.parse(r.settings_data); } catch (e) { return {}; } })() : r.settings_data;
+                                return !sd || sd.type !== 'web_monitoring';
+                            };
+                            const chosen = rows.find(r => r && r.id === 1 && isStoreRow(r))
+                                || rows.find(isStoreRow)
                                 || rows[0];
                             if (!chosen || !chosen.settings_data) return chosen;
                             const parsedDb = typeof chosen.settings_data === 'string'
@@ -1799,6 +1804,13 @@
 
                         <!-- Sidebar Navigation Links (Vertical on Desktop, Scrollable Pills on Mobile) -->
                         <nav class="p-2.5 md:p-3 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-x-visible custom-scrollbar text-xs font-semibold">
+                            <button onclick="switchAdminTab('monitoring')" id="tab-btn-monitoring" class="admin-tab-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <span class="flex items-center gap-2.5">
+                                    <i class="fa-solid fa-chart-pie w-4 text-center text-emerald-300"></i>
+                                    <span data-i18n="admin_tab_monitoring">Monitoring Web</span>
+                                </span>
+                                <span class="bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">LIVE</span>
+                            </button>
                             <button onclick="switchAdminTab('products')" id="tab-btn-products" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0">
                                 <i class="fa-solid fa-box w-4 text-center"></i>
                                 <span data-i18n="admin_tab_products">Post Barang & Varian</span>
@@ -2636,6 +2648,240 @@
                             <i class="fa-solid fa-cloud-arrow-up"></i>
                             <span data-i18n="admin_app_save_btn">Simpan Tampilan &amp; Background ke Database</span>
                         </button>
+                    </div>
+                </div>
+
+                <!-- Tab 0 / Monitoring Web: DealDeck Bento Sales, Operations & Global Visitor Country Analytics -->
+                <div id="tab-content-monitoring" class="space-y-4 hidden">
+                    <!-- Top Report Header + Period Switcher (Harian / Mingguan / Bulanan / Tahunan) -->
+                    <div class="bg-white rounded-3xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight" data-i18n="mon_title">Monitoring Web &amp; Sales Report</h4>
+                                <span class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span data-i18n="mon_live_badge">Live Tracking</span>
+                                </span>
+                            </div>
+                            <p id="mon-subtitle-date" class="text-xs text-slate-500 mt-0.5" data-i18n="mon_sub">Ringkasan operasional produk, pesanan, pendapatan &amp; trafik negara pengunjung sistem.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="inline-flex bg-[#F4F7FC] p-1 rounded-full border border-[#E5EBF5] text-[11px] font-bold" id="mon-period-pills">
+                                <button type="button" data-mon-period="today" onclick="switchMonitoringPeriod('today')" class="px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 transition cursor-pointer" data-i18n="mon_period_today">Harian</button>
+                                <button type="button" data-mon-period="week" onclick="switchMonitoringPeriod('week')" class="px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 transition cursor-pointer" data-i18n="mon_period_week">Mingguan</button>
+                                <button type="button" data-mon-period="month" onclick="switchMonitoringPeriod('month')" class="px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 transition cursor-pointer" data-i18n="mon_period_month">Bulanan</button>
+                                <button type="button" data-mon-period="year" onclick="switchMonitoringPeriod('year')" class="px-3 py-1 rounded-full bg-[#2F50ED] text-white shadow-sm transition cursor-pointer" data-i18n="mon_period_year">Tahunan</button>
+                                <button type="button" data-mon-period="all" onclick="switchMonitoringPeriod('all')" class="px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 transition cursor-pointer" data-i18n="admin_filter_all">Semua</button>
+                            </div>
+                            <button type="button" onclick="loadAdminMonitoringAnalytics(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-1.5 px-3 rounded-full text-[11px] flex items-center gap-1.5 transition cursor-pointer border border-slate-200">
+                                <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="refresh_btn">Segarkan</span>
+                            </button>
+                            <button type="button" onclick="printMonitoringWebReport()" class="bg-[#2F50ED] hover:bg-[#1E3CD6] text-white font-bold py-1.5 px-3.5 rounded-full text-[11px] shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+                                <i class="fa-solid fa-print"></i> <span data-i18n="mon_print_btn">Cetak Laporan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DealDeck Bento Grid: Left 7 Cols + Right 5 Cols -->
+                    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                        <!-- LEFT 7 COLS: 2x2 KPIs + Customer Habits Dual Bar Chart -->
+                        <div class="xl:col-span-7 space-y-4">
+                            <!-- 2x2 KPI Bento Cards -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <!-- Hero Card: Total Sales (Cobalt Gradient) -->
+                                <div class="rounded-3xl bg-gradient-to-br from-[#2F50ED] via-[#3B5BDB] to-[#4F7AF6] text-white p-5 shadow-md flex flex-col justify-between min-h-[146px] relative overflow-hidden">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="w-9 h-9 rounded-2xl bg-white text-[#2F50ED] flex items-center justify-center shadow-sm text-sm shrink-0">
+                                            <i class="fa-solid fa-wallet"></i>
+                                        </div>
+                                        <span id="mon-kpi-sales-badge" class="bg-[#4ADE80] text-[#052E16] font-extrabold text-[10px] px-2.5 py-0.5 rounded-full shadow-sm">+0%</span>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="text-xs font-semibold text-blue-100" data-i18n="mon_kpi_sales">Total Sales / Pendapatan</div>
+                                        <div class="flex items-end justify-between gap-2 mt-1">
+                                            <div id="mon-kpi-sales-val" class="text-2xl sm:text-[28px] font-black leading-none tracking-tight truncate">$0.00</div>
+                                            <div id="mon-kpi-sales-sub" class="text-[10px] text-blue-100/90 font-medium text-right leading-tight">Active revenue</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 2: Total Orders -->
+                                <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm flex flex-col justify-between min-h-[146px]">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="w-9 h-9 rounded-2xl bg-[#F4F7FC] text-slate-800 border border-[#E5EBF5] flex items-center justify-center text-sm shrink-0">
+                                            <i class="fa-solid fa-bag-shopping"></i>
+                                        </div>
+                                        <span id="mon-kpi-orders-badge" class="bg-[#DCFCE7] text-[#15803D] font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Order</span>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="text-xs font-semibold text-slate-500" data-i18n="kpi_total_orders">Total Orders</div>
+                                        <div class="flex items-end justify-between gap-2 mt-1">
+                                            <div id="mon-kpi-orders-val" class="text-2xl sm:text-[28px] font-black text-slate-900 leading-none tracking-tight">0</div>
+                                            <div id="mon-kpi-orders-sub" class="text-[10px] text-slate-400 font-medium text-right leading-tight">Dikonfirmasi &amp; proses</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 3: Web Visitors & Active Countries -->
+                                <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm flex flex-col justify-between min-h-[146px]">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="w-9 h-9 rounded-2xl bg-[#F4F7FC] text-slate-800 border border-[#E5EBF5] flex items-center justify-center text-sm shrink-0">
+                                            <i class="fa-solid fa-users-viewfinder"></i>
+                                        </div>
+                                        <span id="mon-kpi-visitors-badge" class="bg-[#EEF2FF] text-[#2F50ED] font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Negara</span>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="text-xs font-semibold text-slate-500" data-i18n="mon_kpi_visitors">Visitor (Kunjungan Web)</div>
+                                        <div class="flex items-end justify-between gap-2 mt-1">
+                                            <div id="mon-kpi-visitors-val" class="text-2xl sm:text-[28px] font-black text-slate-900 leading-none tracking-tight">0</div>
+                                            <div id="mon-kpi-visitors-sub" class="text-[10px] text-slate-400 font-medium text-right leading-tight">Akses sistem terdeteksi</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Card 4: Total Sold Products & Catalog -->
+                                <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm flex flex-col justify-between min-h-[146px]">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div class="w-9 h-9 rounded-2xl bg-[#F4F7FC] text-slate-800 border border-[#E5EBF5] flex items-center justify-center text-sm shrink-0">
+                                            <i class="fa-solid fa-truck-ramp-box"></i>
+                                        </div>
+                                        <span id="mon-kpi-sold-badge" class="bg-[#DCFCE7] text-[#15803D] font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Produk</span>
+                                    </div>
+                                    <div class="mt-4">
+                                        <div class="text-xs font-semibold text-slate-500" data-i18n="mon_kpi_sold">Total Sold Products</div>
+                                        <div class="flex items-end justify-between gap-2 mt-1">
+                                            <div id="mon-kpi-sold-val" class="text-2xl sm:text-[28px] font-black text-slate-900 leading-none tracking-tight">0</div>
+                                            <div id="mon-kpi-sold-sub" class="text-[10px] text-slate-400 font-medium text-right leading-tight">Item terjual &amp; katalog</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bottom Left Card: Customer Habits & Visitor Traffic Grouped Pill Bar Chart -->
+                            <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm space-y-4">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <h5 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="mon_habits_title">Kunjungan Web &amp; Aktivitas Pesanan</h5>
+                                        <p class="text-[11px] text-slate-500" data-i18n="mon_habits_sub">Perbandingan trafik pengunjung / produk dilihat vs transaksi penjualan</p>
+                                    </div>
+                                    <select id="mon-habits-period-select" onchange="switchMonitoringPeriod(this.value)" class="bg-[#F8FAFC] border border-[#E5EBF5] text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-full cursor-pointer focus:outline-none">
+                                        <option value="today">Harian</option>
+                                        <option value="week">Mingguan</option>
+                                        <option value="month">Bulanan</option>
+                                        <option value="year" selected>Tahunan</option>
+                                        <option value="all">Semua Waktu</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3">
+                                    <div class="flex items-center gap-4 text-[11px] font-semibold text-slate-600">
+                                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#DCE0EC] inline-block"></span> <span data-i18n="mon_legend_visits">Kunjungan / Dilihat</span></span>
+                                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#2F50ED] inline-block"></span> <span data-i18n="mon_legend_orders">Pesanan / Produk Terjual</span></span>
+                                    </div>
+                                    <div id="mon-habits-active-tooltip" class="inline-flex items-center gap-3 bg-[#111827] text-white text-[10px] font-bold px-3 py-1.5 rounded-xl shadow">
+                                        <span id="mon-tooltip-bucket" class="text-slate-300">-</span>
+                                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#DCE0EC]"></span> <span id="mon-tooltip-visits">0 Visits</span></span>
+                                        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#4F7AF6]"></span> <span id="mon-tooltip-sales">0 Orders</span></span>
+                                    </div>
+                                </div>
+
+                                <!-- Grouped Vertical Pill-Bar Chart Container -->
+                                <div id="mon-habits-chart-wrap" class="relative pt-2">
+                                    <!-- Dynamically rendered interactive vertical pill bars -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT 5 COLS: Product Statistic Radial Arc + Customer Growth Country Bubble Chart -->
+                        <div class="xl:col-span-5 space-y-4">
+                            <!-- Card: Product Statistic (Concentric Radial Arc SVG) -->
+                            <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm space-y-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h5 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="mon_prod_stat_title">Product Statistic</h5>
+                                        <p class="text-[11px] text-slate-500" data-i18n="mon_prod_stat_sub">Pantau performa kategori &amp; produk terjual</p>
+                                    </div>
+                                    <span id="mon-prod-period-badge" class="bg-[#F4F7FC] border border-[#E5EBF5] text-slate-600 text-[10px] font-bold px-2.5 py-1 rounded-full">Tahunan</span>
+                                </div>
+
+                                <div class="relative flex flex-col items-center justify-center py-1">
+                                    <svg id="mon-radial-svg" class="w-52 h-44" viewBox="0 0 220 190" aria-hidden="true"></svg>
+                                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pt-3">
+                                        <div id="mon-radial-total" class="text-2xl font-black text-slate-900 leading-none">0</div>
+                                        <div class="text-[10px] font-semibold text-slate-500 mt-1" data-i18n="mon_radial_lbl">Total Unit &amp; Katalog</div>
+                                        <span id="mon-radial-badge" class="mt-1.5 bg-[#DCFCE7] text-[#15803D] font-extrabold text-[9px] px-2 py-0.5 rounded-full">Live Data</span>
+                                    </div>
+                                </div>
+
+                                <div id="mon-top-categories-list" class="space-y-2.5 pt-1 border-t border-slate-100">
+                                    <!-- Top category stats rendered dynamically -->
+                                </div>
+                            </div>
+
+                            <!-- Card: Customer Growth by Countries (Bubble Cluster + Flag List) -->
+                            <div class="rounded-3xl bg-white border border-[#E5EBF5] p-5 shadow-sm space-y-4">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <h5 class="font-extrabold text-sm sm:text-base text-slate-900" data-i18n="mon_country_title">Kunjungan per Negara</h5>
+                                        <p class="text-[11px] text-slate-500" data-i18n="mon_country_sub">Asal negara pengunjung yang mengakses sistem</p>
+                                    </div>
+                                    <span id="mon-country-count-badge" class="bg-[#EEF2FF] text-[#2F50ED] text-[10px] font-extrabold px-2.5 py-1 rounded-full">0 Negara</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                    <!-- Overlapping Cobalt Blue Proportional Bubbles SVG -->
+                                    <div class="sm:col-span-5 flex items-center justify-center">
+                                        <svg id="mon-country-bubble-svg" class="w-40 h-40" viewBox="0 0 180 180"></svg>
+                                    </div>
+                                    <!-- Flag + Country Progress List -->
+                                    <div id="mon-country-bars-list" class="sm:col-span-7 space-y-2.5">
+                                        <!-- Country bars rendered dynamically -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Period Breakdown Cards (Harian / Mingguan / Bulanan / Tahunan) -->
+                    <div class="rounded-3xl bg-white border border-[#E5EBF5] p-4 sm:p-5 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h5 class="font-extrabold text-sm text-slate-900" data-i18n="mon_breakdown_title">Ringkasan Laporan Periodik (Harian, Mingguan, Bulanan &amp; Tahunan)</h5>
+                                <p class="text-[11px] text-slate-500" data-i18n="mon_breakdown_sub">Klik kartu periode untuk melihat rincian grafik &amp; cetak laporan sesuai rentang waktu.</p>
+                            </div>
+                        </div>
+                        <div id="mon-period-summary-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Live Country & Visitor Access Log Table -->
+                    <div class="rounded-3xl bg-white border border-[#E5EBF5] p-4 sm:p-5 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                            <div>
+                                <h5 class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                                    <i class="fa-solid fa-earth-asia text-[#2F50ED]"></i>
+                                    <span data-i18n="mon_visit_log_title">Riwayat Akses Pengunjung &amp; Lokasi Negara Terbaru</span>
+                                </h5>
+                                <p class="text-[11px] text-slate-500" data-i18n="mon_visit_log_sub">Menampilkan negara, kota, perangkat, serta produk atau halaman yang diakses pengunjung.</p>
+                            </div>
+                            <span id="mon-log-count-pill" class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2.5 py-1 rounded-full">0 Catatan</span>
+                        </div>
+                        <div class="overflow-x-auto custom-scrollbar">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-[#F8FAFC] text-slate-500 border-b border-slate-200 text-[10px] uppercase tracking-wider font-extrabold">
+                                        <th class="p-2.5">Waktu Akses</th>
+                                        <th class="p-2.5">Negara &amp; Kota</th>
+                                        <th class="p-2.5">Perangkat / Browser</th>
+                                        <th class="p-2.5">Aktivitas / Produk</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mon-visitor-log-tbody" class="divide-y divide-slate-100 text-slate-700">
+                                    <tr><td colspan="4" class="p-4 text-center text-slate-400">Memuat data kunjungan...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 
@@ -3796,6 +4042,31 @@
                 admin_tab_currency: "Kursu Osan",
                 admin_tab_banner: "Jere Banner Slider",
                 admin_tab_social: "Logo, Brand, Selu & Kurir",
+                admin_tab_monitoring: "Monitorizasaun Web",
+                mon_title: "Monitorizasaun Web & Relatóriu Vendas",
+                mon_live_badge: "Live Tracking",
+                mon_sub: "Rezumu operasionál produtu, pedidu, rendimentu no tráfiku nasaun vizitante sira.",
+                mon_period_today: "Loron-loron",
+                mon_period_week: "Semana",
+                mon_period_month: "Fulan",
+                mon_period_year: "Tinan",
+                mon_print_btn: "Imprime Relatóriu",
+                mon_kpi_sales: "Total Vendas / Rendimentu",
+                mon_kpi_visitors: "Vizitante (Aksesu Web)",
+                mon_kpi_sold: "Produtu Fa'an Hotu",
+                mon_habits_title: "Vizita Web & Atividade Kliente",
+                mon_habits_sub: "Komparasaun tráfiku vizitante / haree produtu vs tranzasaun vendas",
+                mon_legend_visits: "Vizita / Haree Produtu",
+                mon_legend_orders: "Pedidu / Fa'an",
+                mon_prod_stat_title: "Estatístika Produtu",
+                mon_prod_stat_sub: "Akompaña kategoria & produtu ne'ebé fa'an",
+                mon_radial_lbl: "Total Unidade & Katálogu",
+                mon_country_title: "Vizita tuir Nasaun",
+                mon_country_sub: "Nasaun orijen vizitante ne'ebé asesu sistema",
+                mon_breakdown_title: "Rezumu Relatóriu Periódiku (Loron, Semana, Fulan, Tinan)",
+                mon_breakdown_sub: "Klik kartaun períodu atu haree gráfiku no imprime relatóriu.",
+                mon_visit_log_title: "Istóriku Aksesu Vizitante & Nasaun Ikus",
+                mon_visit_log_sub: "Hatudu nasaun, sidade, dispositivu no atividade ikus iha loja.",
                 admin_tab_appearance: "Tema, Kór & Background",
                 admin_app_title: "Kustom Background, Kór, Gradiasi & Foto Sistema",
                 admin_app_sub: "Konfigura kór sólidu, gradiasi kustom, foto ida de'it, ka slide foto livre ba Login Admin, Splash Screen, Header, Banner, Footer, AI Widget, Kariñu, Rastreia, QRIS no Painel Admin.",
@@ -4164,6 +4435,31 @@
                 admin_tab_currency: "Kurs Mata Uang",
                 admin_tab_banner: "Atur Banner Slider",
                 admin_tab_social: "Logo, Brand, Pembayaran & Kurir",
+                admin_tab_monitoring: "Monitoring Web",
+                mon_title: "Monitoring Web & Sales Report",
+                mon_live_badge: "Live Tracking",
+                mon_sub: "Ringkasan operasional produk, pesanan, pendapatan & trafik negara pengunjung sistem.",
+                mon_period_today: "Harian",
+                mon_period_week: "Mingguan",
+                mon_period_month: "Bulanan",
+                mon_period_year: "Tahunan",
+                mon_print_btn: "Cetak Laporan",
+                mon_kpi_sales: "Total Sales / Pendapatan",
+                mon_kpi_visitors: "Visitor (Kunjungan Web)",
+                mon_kpi_sold: "Total Sold Products",
+                mon_habits_title: "Kunjungan Web & Aktivitas Pesanan",
+                mon_habits_sub: "Perbandingan trafik pengunjung / produk dilihat vs transaksi penjualan",
+                mon_legend_visits: "Kunjungan / Dilihat",
+                mon_legend_orders: "Pesanan / Produk Terjual",
+                mon_prod_stat_title: "Product Statistic",
+                mon_prod_stat_sub: "Pantau performa kategori & produk terjual",
+                mon_radial_lbl: "Total Unit & Katalog",
+                mon_country_title: "Kunjungan per Negara",
+                mon_country_sub: "Asal negara pengunjung yang mengakses sistem",
+                mon_breakdown_title: "Ringkasan Laporan Periodik (Harian, Mingguan, Bulanan & Tahunan)",
+                mon_breakdown_sub: "Klik kartu periode untuk melihat rincian grafik & cetak laporan sesuai rentang waktu.",
+                mon_visit_log_title: "Riwayat Akses Pengunjung & Lokasi Negara Terbaru",
+                mon_visit_log_sub: "Menampilkan negara, kota, perangkat, serta produk atau halaman yang diakses pengunjung.",
                 admin_tab_appearance: "Tema, Warna & Background",
                 admin_app_title: "Custom Background, Warna, Gradiasi & Foto Sistem",
                 admin_app_sub: "Atur background warna satuan, gradiasi kustom, foto tunggal, atau slide foto bebas untuk Login Admin, Splash Screen, Header, Banner, Footer, AI Widget, Keranjang, Lacak Order, Pembayaran QRIS, dan Panel Admin.",
@@ -4532,6 +4828,31 @@
                 admin_tab_currency: "Currency Rate",
                 admin_tab_banner: "Manage Banner Slider",
                 admin_tab_social: "Logo, Brand, Payment & Courier",
+                admin_tab_monitoring: "Web Monitoring",
+                mon_title: "Web Monitoring & Sales Report",
+                mon_live_badge: "Live Tracking",
+                mon_sub: "Operational summary of products, orders, revenue & visitor country traffic.",
+                mon_period_today: "Daily",
+                mon_period_week: "Weekly",
+                mon_period_month: "Monthly",
+                mon_period_year: "Yearly",
+                mon_print_btn: "Print Report",
+                mon_kpi_sales: "Total Sales / Revenue",
+                mon_kpi_visitors: "Web Visitors",
+                mon_kpi_sold: "Total Sold Products",
+                mon_habits_title: "Visitor Traffic & Order Activity",
+                mon_habits_sub: "Comparison of visitor traffic / seen products vs sales orders",
+                mon_legend_visits: "Visitors / Seen",
+                mon_legend_orders: "Orders / Sales",
+                mon_prod_stat_title: "Product Statistic",
+                mon_prod_stat_sub: "Track product category sales & stock performance",
+                mon_radial_lbl: "Total Units & Catalog",
+                mon_country_title: "Visitors by Country",
+                mon_country_sub: "Track visitors accessing the system by country",
+                mon_breakdown_title: "Periodic Report Summary (Daily, Weekly, Monthly & Yearly)",
+                mon_breakdown_sub: "Click any period card to inspect chart metrics and print its report.",
+                mon_visit_log_title: "Recent Visitor Access & Country Log",
+                mon_visit_log_sub: "Displays country, city, device, and latest storefront activity.",
                 admin_tab_appearance: "Theme, Color & Background",
                 admin_app_title: "Custom System Backgrounds, Colors, Gradients & Photos",
                 admin_app_sub: "Configure solid colors, custom gradients, single photo, or free multi-photo slideshow for Admin Login, Splash Screen, Header, Banner, Footer, AI Widget, Cart, Order Tracking, QRIS Payment, and Admin Panel.",
@@ -4900,6 +5221,31 @@
                 admin_tab_currency: "Taxa de Câmbio",
                 admin_tab_banner: "Gerir Banner Slider",
                 admin_tab_social: "Logo, Marca, Pagamento e Correio",
+                admin_tab_monitoring: "Monitorização Web",
+                mon_title: "Monitorização Web & Relatório de Vendas",
+                mon_live_badge: "Tempo Real",
+                mon_sub: "Resumo operacional de produtos, pedidos, receita e tráfego por país.",
+                mon_period_today: "Diário",
+                mon_period_week: "Semanal",
+                mon_period_month: "Mensal",
+                mon_period_year: "Anual",
+                mon_print_btn: "Imprimir Relatório",
+                mon_kpi_sales: "Total de Vendas / Receita",
+                mon_kpi_visitors: "Visitantes Web",
+                mon_kpi_sold: "Produtos Vendidos",
+                mon_habits_title: "Tráfego de Visitantes e Pedidos",
+                mon_habits_sub: "Comparação entre visitas / visualizações e pedidos realizados",
+                mon_legend_visits: "Visitas / Visualizados",
+                mon_legend_orders: "Pedidos / Vendas",
+                mon_prod_stat_title: "Estatística de Produtos",
+                mon_prod_stat_sub: "Acompanhe o desempenho por categoria e unidades",
+                mon_radial_lbl: "Total Unidades e Catálogo",
+                mon_country_title: "Visitantes por País",
+                mon_country_sub: "Origem por país dos utilizadores que acederam ao sistema",
+                mon_breakdown_title: "Resumo de Relatórios (Diário, Semanal, Mensal e Anual)",
+                mon_breakdown_sub: "Clique num cartão de período para ver gráficos detalhados e imprimir.",
+                mon_visit_log_title: "Registo Recente de Visitantes e Países",
+                mon_visit_log_sub: "Mostra país, cidade, dispositivo e atividade recente na loja.",
                 admin_tab_appearance: "Tema, Cor e Fundo",
                 admin_app_title: "Personalizar Fundo, Cores, Gradientes e Fotos",
                 admin_app_sub: "Configure cor sólida, gradiente personalizado, foto única ou apresentação de fotos para Login Admin, Splash Screen, Cabeçalho, Banner, Rodapé, Widget AI, Carrinho, Rastreamento, QRIS e Painel Admin.",
@@ -6416,8 +6762,13 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                             .limit(10);
 
                         if (!rowsError && Array.isArray(rowsData) && rowsData.length > 0) {
-                            dbRow = rowsData.find(r => r && r.id === 1 && r.settings_data)
-                                || rowsData.find(r => r && r.settings_data)
+                            const isValidBrandRow = r => {
+                                if (!r || !r.settings_data || r.id === 777) return false;
+                                const sd = parseShopSettingsRawData(r.settings_data);
+                                return !sd || sd.type !== 'web_monitoring';
+                            };
+                            dbRow = rowsData.find(r => r && r.id === 1 && isValidBrandRow(r))
+                                || rowsData.find(isValidBrandRow)
                                 || rowsData[0];
                         } else {
                             const { data: singleData } = await supabaseClient
@@ -7107,7 +7458,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             activeModalProduct = product;
             try { localStorage.setItem('serprima_active_public_modal', 'product:' + product.id); } catch (e) {}
-            autoDetectClientLocation(); 
+            autoDetectClientLocation();
+            if (typeof recordProductViewTelemetry === 'function') {
+                recordProductViewTelemetry(product.title);
+            } 
 
             try {
                 const cleanUrl = window.location.pathname + `?product=${product.id}`;
@@ -10963,23 +11317,31 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         }
 
         function switchAdminTab(tabName) {
-            const tabs = ['products', 'orders', 'currency', 'banner', 'social', 'appearance', 'ai'];
+            const tabs = ['monitoring', 'products', 'orders', 'currency', 'banner', 'social', 'appearance', 'ai'];
             if (tabs.includes(tabName)) {
                 try { localStorage.setItem('serprima_admin_active_tab', tabName); } catch (e) {}
             }
             tabs.forEach(t => {
                 const btn = document.getElementById(`tab-btn-${t}`);
                 const content = document.getElementById(`tab-content-${t}`);
+                const isMon = t === 'monitoring';
                 if (t === tabName) {
-                    if (btn) btn.className = "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0";
+                    if (btn) btn.className = isMon
+                        ? "admin-tab-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0"
+                        : "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0";
                     if (content) content.classList.remove('hidden');
                 } else {
-                    if (btn) btn.className = "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0";
+                    if (btn) btn.className = isMon
+                        ? "admin-tab-btn flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0"
+                        : "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0";
                     if (content) content.classList.add('hidden');
                 }
             });
             if (tabName === 'appearance' && typeof renderAdminAppearanceEditor === 'function') {
                 renderAdminAppearanceEditor();
+            }
+            if (tabName === 'monitoring' && typeof loadAdminMonitoringAnalytics === 'function') {
+                loadAdminMonitoringAnalytics();
             }
             updateAdminDashboardKpis();
         }
@@ -13183,6 +13545,799 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
         }
 
+        // =========================================================================
+        // MONITORING WEB, VISITOR GEO-COUNTRY TELEMETRY & DEALDECK BENTO ANALYTICS
+        // =========================================================================
+        const MONITORING_STORAGE_KEY = 'serprima_web_monitoring_v1';
+        const MONITORING_GEO_CACHE_KEY = 'serprima_visitor_geo_v1';
+        const MONITORING_DB_ROW_ID = 777;
+        let activeMonitoringPeriod = 'year';
+        let webMonitoringState = {
+            type: 'web_monitoring',
+            totalVisits: 0,
+            totalProductViews: 0,
+            countryCounts: {},
+            countryNames: {},
+            dailyBuckets: {},
+            recentVisits: []
+        };
+
+        function getCountryFlagEmoji(countryCode) {
+            const cc = String(countryCode || '').trim().toUpperCase();
+            if (!/^[A-Z]{2}$/.test(cc)) return '🌍';
+            try {
+                return String.fromCodePoint(...[...cc].map(ch => 127397 + ch.charCodeAt(0)));
+            } catch (e) {
+                return '🌍';
+            }
+        }
+
+        function inferGeoFromBrowserTimezone() {
+            let tz = '';
+            try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+            const tzMap = {
+                'Asia/Dili': { countryCode: 'TL', countryName: 'Timor-Leste', city: 'Dili' },
+                'Asia/Jakarta': { countryCode: 'ID', countryName: 'Indonesia', city: 'Jakarta' },
+                'Asia/Makassar': { countryCode: 'ID', countryName: 'Indonesia', city: 'Makassar' },
+                'Asia/Jayapura': { countryCode: 'ID', countryName: 'Indonesia', city: 'Jayapura' },
+                'Asia/Singapore': { countryCode: 'SG', countryName: 'Singapore', city: 'Singapore' },
+                'Asia/Kuala_Lumpur': { countryCode: 'MY', countryName: 'Malaysia', city: 'Kuala Lumpur' },
+                'Australia/Darwin': { countryCode: 'AU', countryName: 'Australia', city: 'Darwin' },
+                'Australia/Sydney': { countryCode: 'AU', countryName: 'Australia', city: 'Sydney' },
+                'Australia/Melbourne': { countryCode: 'AU', countryName: 'Australia', city: 'Melbourne' },
+                'Europe/Lisbon': { countryCode: 'PT', countryName: 'Portugal', city: 'Lisbon' },
+                'Europe/London': { countryCode: 'GB', countryName: 'United Kingdom', city: 'London' },
+                'Asia/Tokyo': { countryCode: 'JP', countryName: 'Japan', city: 'Tokyo' },
+                'Asia/Seoul': { countryCode: 'KR', countryName: 'South Korea', city: 'Seoul' },
+                'America/New_York': { countryCode: 'US', countryName: 'United States', city: 'New York' },
+                'America/Los_Angeles': { countryCode: 'US', countryName: 'United States', city: 'Los Angeles' }
+            };
+            if (tzMap[tz]) return tzMap[tz];
+            if (tz.startsWith('Australia/')) return { countryCode: 'AU', countryName: 'Australia', city: tz.split('/')[1] || 'Australia' };
+            if (tz.startsWith('America/')) return { countryCode: 'US', countryName: 'United States', city: tz.split('/')[1] || 'USA' };
+            if (tz.startsWith('Asia/')) return { countryCode: 'TL', countryName: 'Timor-Leste', city: 'Dili' };
+            return { countryCode: 'TL', countryName: 'Timor-Leste', city: 'Dili' };
+        }
+
+        function detectDeviceLabel() {
+            const ua = String(navigator.userAgent || '');
+            const device = /Mobi|Android|iPhone|iPad/i.test(ua)
+                ? (/iPhone|iPad/i.test(ua) ? 'iOS Mobile' : 'Android Mobile')
+                : (/Mac/i.test(ua) ? 'macOS Desktop' : (/Windows/i.test(ua) ? 'Windows PC' : 'Desktop Web'));
+            const browser = /Edg/i.test(ua) ? 'Edge'
+                : (/Chrome/i.test(ua) ? 'Chrome'
+                : (/Safari/i.test(ua) ? 'Safari'
+                : (/Firefox/i.test(ua) ? 'Firefox' : 'Browser')));
+            return `${device} • ${browser}`;
+        }
+
+        function loadLocalMonitoringState() {
+            try {
+                const raw = localStorage.getItem(MONITORING_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        webMonitoringState = mergeMonitoringStates(webMonitoringState, parsed);
+                    }
+                }
+            } catch (e) {}
+            return webMonitoringState;
+        }
+
+        function saveLocalMonitoringState(state) {
+            try {
+                localStorage.setItem(MONITORING_STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function mergeMonitoringStates(baseState, incomingState) {
+            const a = baseState || {};
+            const b = incomingState || {};
+            const merged = {
+                type: 'web_monitoring',
+                totalVisits: Math.max(Number(a.totalVisits || 0), Number(b.totalVisits || 0)),
+                totalProductViews: Math.max(Number(a.totalProductViews || 0), Number(b.totalProductViews || 0)),
+                countryCounts: { ...(a.countryCounts || {}) },
+                countryNames: { ...(a.countryNames || {}), ...(b.countryNames || {}) },
+                dailyBuckets: { ...(a.dailyBuckets || {}) },
+                recentVisits: []
+            };
+            Object.entries(b.countryCounts || {}).forEach(([cc, cnt]) => {
+                merged.countryCounts[cc] = Math.max(Number(merged.countryCounts[cc] || 0), Number(cnt || 0));
+            });
+            Object.entries(b.dailyBuckets || {}).forEach(([dayKey, vals]) => {
+                const prev = merged.dailyBuckets[dayKey] || { visits: 0, productViews: 0 };
+                merged.dailyBuckets[dayKey] = {
+                    visits: Math.max(Number(prev.visits || 0), Number(vals?.visits || 0)),
+                    productViews: Math.max(Number(prev.productViews || 0), Number(vals?.productViews || 0))
+                };
+            });
+            const seenIds = new Set();
+            const combined = [...(Array.isArray(b.recentVisits) ? b.recentVisits : []), ...(Array.isArray(a.recentVisits) ? a.recentVisits : [])];
+            combined.sort((x, y) => new Date(y?.ts || 0).getTime() - new Date(x?.ts || 0).getTime());
+            for (const row of combined) {
+                if (!row || !row.ts) continue;
+                const key = row.id || `${row.ts}_${row.countryCode}_${row.activity}`;
+                if (seenIds.has(key)) continue;
+                seenIds.add(key);
+                merged.recentVisits.push(row);
+                if (merged.recentVisits.length >= 250) break;
+            }
+            return merged;
+        }
+
+        async function resolveVisitorGeoCountry() {
+            try {
+                const cachedRaw = localStorage.getItem(MONITORING_GEO_CACHE_KEY);
+                if (cachedRaw) {
+                    const cached = JSON.parse(cachedRaw);
+                    if (cached && cached.countryCode && (Date.now() - Number(cached.cachedAt || 0)) < 12 * 3600 * 1000) {
+                        return cached;
+                    }
+                }
+            } catch (e) {}
+
+            const fetchJsonTimeout = async (url) => {
+                const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                const timer = ctrl ? setTimeout(() => ctrl.abort(), 2400) : null;
+                try {
+                    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
+                    if (!res || !res.ok) return null;
+                    return await res.json();
+                } catch (e) {
+                    return null;
+                } finally {
+                    if (timer) clearTimeout(timer);
+                }
+            };
+
+            let geo = null;
+            const d1 = await fetchJsonTimeout('https://ipwho.is/');
+            if (d1 && d1.success !== false && d1.country_code) {
+                geo = { countryCode: String(d1.country_code).toUpperCase(), countryName: d1.country || d1.country_code, city: d1.city || '' };
+            }
+            if (!geo) {
+                const d2 = await fetchJsonTimeout('https://ipapi.co/json/');
+                if (d2 && d2.country_code) {
+                    geo = { countryCode: String(d2.country_code).toUpperCase(), countryName: d2.country_name || d2.country_code, city: d2.city || '' };
+                }
+            }
+            if (!geo) {
+                const d3 = await fetchJsonTimeout('https://api.country.is/');
+                if (d3 && d3.country) {
+                    const cc = String(d3.country).toUpperCase();
+                    geo = { countryCode: cc, countryName: cc, city: '' };
+                }
+            }
+            if (!geo) {
+                geo = inferGeoFromBrowserTimezone();
+            }
+            const finalGeo = { ...geo, cachedAt: Date.now() };
+            try { localStorage.setItem(MONITORING_GEO_CACHE_KEY, JSON.stringify(finalGeo)); } catch (e) {}
+            return finalGeo;
+        }
+
+        async function fetchRemoteMonitoringState() {
+            if (isCanvasPreview || typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')) {
+                return null;
+            }
+            const baseApiUrl = String(supabaseUrl).replace(/\/+$/, '');
+            const url = `${baseApiUrl}/rest/v1/shop_settings?id=eq.${MONITORING_DB_ROW_ID}&select=*`;
+            const res = await directPostgrestRequest('GET', url, null);
+            if (res && res.ok && Array.isArray(res.rows) && res.rows[0]) {
+                const parsed = parseShopSettingsRawData(res.rows[0].settings_data);
+                if (parsed && parsed.type === 'web_monitoring') {
+                    return parsed;
+                }
+            }
+            return null;
+        }
+
+        async function pushMonitoringStateToDb(stateToSave) {
+            if (isCanvasPreview || typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')) {
+                return false;
+            }
+            const baseApiUrl = String(supabaseUrl).replace(/\/+$/, '');
+            const nowIso = new Date().toISOString();
+            const restBase = `${baseApiUrl}/rest/v1/shop_settings`;
+            const payload = { settings_data: stateToSave, updated_at: nowIso };
+            const patchRes = await directPostgrestRequest('PATCH', `${restBase}?id=eq.${MONITORING_DB_ROW_ID}`, payload, 'return=representation');
+            if (patchRes && patchRes.ok && Array.isArray(patchRes.rows) && patchRes.rows.length > 0) {
+                return true;
+            }
+            const upsertRes = await directPostgrestRequest('POST', `${restBase}?on_conflict=id`, { id: MONITORING_DB_ROW_ID, ...payload, created_at: nowIso }, 'resolution=merge-duplicates,return=representation');
+            return Boolean(upsertRes && upsertRes.ok);
+        }
+
+        async function trackWebVisitorTelemetry(activityLabel = 'Buka Beranda Toko') {
+            loadLocalMonitoringState();
+            const geo = await resolveVisitorGeoCountry();
+            const now = new Date();
+            const iso = now.toISOString();
+            const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const cc = String(geo.countryCode || 'TL').toUpperCase();
+            const cname = geo.countryName || cc;
+
+            let isNewVisitSession = true;
+            try {
+                if (sessionStorage.getItem('serprima_mon_session_counted') === '1' && activityLabel === 'Buka Beranda Toko') {
+                    isNewVisitSession = false;
+                } else {
+                    sessionStorage.setItem('serprima_mon_session_counted', '1');
+                }
+            } catch (e) {}
+
+            // Ambil state terbaru di DB dahulu agar hitungan antar perangkat terakumulasi akurat
+            const remote = await fetchRemoteMonitoringState().catch(() => null);
+            if (remote) {
+                webMonitoringState = mergeMonitoringStates(webMonitoringState, remote);
+            }
+
+            if (!webMonitoringState.dailyBuckets[dayKey]) {
+                webMonitoringState.dailyBuckets[dayKey] = { visits: 0, productViews: 0 };
+            }
+
+            if (isNewVisitSession) {
+                webMonitoringState.totalVisits = Number(webMonitoringState.totalVisits || 0) + 1;
+                webMonitoringState.countryCounts[cc] = Number(webMonitoringState.countryCounts[cc] || 0) + 1;
+                webMonitoringState.countryNames[cc] = cname;
+                webMonitoringState.dailyBuckets[dayKey].visits = Number(webMonitoringState.dailyBuckets[dayKey].visits || 0) + 1;
+            }
+
+            if (activityLabel !== 'Buka Beranda Toko') {
+                webMonitoringState.totalProductViews = Number(webMonitoringState.totalProductViews || 0) + 1;
+                webMonitoringState.dailyBuckets[dayKey].productViews = Number(webMonitoringState.dailyBuckets[dayKey].productViews || 0) + 1;
+            }
+
+            if (isNewVisitSession || activityLabel !== 'Buka Beranda Toko') {
+                const entry = {
+                    id: `v_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    ts: iso,
+                    countryCode: cc,
+                    countryName: cname,
+                    city: geo.city || '',
+                    device: detectDeviceLabel(),
+                    activity: activityLabel
+                };
+                webMonitoringState.recentVisits.unshift(entry);
+                if (webMonitoringState.recentVisits.length > 250) {
+                    webMonitoringState.recentVisits = webMonitoringState.recentVisits.slice(0, 250);
+                }
+                saveLocalMonitoringState(webMonitoringState);
+                await pushMonitoringStateToDb(webMonitoringState).catch(() => {});
+            }
+        }
+
+        function recordProductViewTelemetry(productTitle) {
+            if (!productTitle) return;
+            trackWebVisitorTelemetry(`Lihat Produk: ${String(productTitle).slice(0, 55)}`).catch(() => {});
+        }
+
+        function parseMonitoringDateSafe(dateInput) {
+            if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+                const [y, m, d] = dateInput.trim().split('-').map(Number);
+                return new Date(y, m - 1, d, 12, 0, 0);
+            }
+            return new Date(dateInput);
+        }
+
+        function isDateInMonitoringPeriod(dateInput, period, refDate = new Date()) {
+            if (period === 'all') return true;
+            const d = parseMonitoringDateSafe(dateInput);
+            if (Number.isNaN(d.getTime())) return false;
+            const startOfToday = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
+            if (period === 'today') return d >= startOfToday;
+            if (period === 'week') {
+                const startOfWeek = new Date(startOfToday);
+                startOfWeek.setDate(startOfToday.getDate() - 6);
+                return d >= startOfWeek;
+            }
+            if (period === 'month') {
+                return d.getFullYear() === refDate.getFullYear() && d.getMonth() === refDate.getMonth();
+            }
+            if (period === 'year') {
+                return d.getFullYear() === refDate.getFullYear();
+            }
+            return true;
+        }
+
+        function computeMonitoringPeriodMetrics(period, now = new Date()) {
+            const validOrders = (Array.isArray(globalOrders) ? globalOrders : []).filter(o => o && !isOrderMarkedDeleted(o.order_code, o.id) && !isOrderExpired48Hours(o));
+            const periodOrders = validOrders.filter(o => isDateInMonitoringPeriod(o.created_at || now.toISOString(), period, now));
+
+            let salesTotal = 0;
+            let soldItemsCount = 0;
+            const categoryUnits = {};
+            const productTitleToCat = {};
+            (Array.isArray(globalProducts) ? globalProducts : []).forEach(p => {
+                if (p && p.title) productTitleToCat[p.title.toLowerCase()] = p.category || 'Lainnya';
+            });
+
+            periodOrders.forEach(o => {
+                salesTotal += (parseFloat(o.total_price) || 0);
+                let items = [];
+                try {
+                    items = typeof o.items === 'string' ? JSON.parse(o.items) : (Array.isArray(o.items) ? o.items : []);
+                } catch (e) { items = []; }
+                if (Array.isArray(items) && items.length > 0) {
+                    items.forEach(it => {
+                        const qty = Math.max(1, parseInt(it?.qty || 1, 10));
+                        soldItemsCount += qty;
+                        const cat = it?.category || productTitleToCat[String(it?.title || '').toLowerCase()] || 'Umum';
+                        categoryUnits[cat] = (categoryUnits[cat] || 0) + qty;
+                    });
+                } else {
+                    soldItemsCount += 1;
+                }
+            });
+
+            // Jika belum ada order beritem di kategori, tampilkan distribusi kategori dari katalog aktif
+            const catalogCatCounts = {};
+            (Array.isArray(globalProducts) ? globalProducts : []).forEach(p => {
+                const cat = (p && p.category) ? p.category : 'Umum';
+                catalogCatCounts[cat] = (catalogCatCounts[cat] || 0) + Math.max(1, parseInt(p?.sold || 1, 10));
+            });
+
+            const recent = Array.isArray(webMonitoringState.recentVisits) ? webMonitoringState.recentVisits : [];
+            const periodVisits = recent.filter(v => isDateInMonitoringPeriod(v.ts, period, now));
+            const countryMap = {};
+            const countryNameMap = { ...(webMonitoringState.countryNames || {}) };
+
+            if (period === 'all') {
+                Object.entries(webMonitoringState.countryCounts || {}).forEach(([cc, cnt]) => {
+                    if (Number(cnt) > 0) countryMap[cc] = Number(cnt);
+                });
+                // Pastikan recentVisits juga tercakup bila countryCounts belum sinkron
+                recent.forEach(v => {
+                    const cc = String(v.countryCode || 'TL').toUpperCase();
+                    if (!countryMap[cc]) countryMap[cc] = 0;
+                    countryNameMap[cc] = v.countryName || countryNameMap[cc] || cc;
+                });
+            } else {
+                periodVisits.forEach(v => {
+                    const cc = String(v.countryCode || 'TL').toUpperCase();
+                    countryMap[cc] = (countryMap[cc] || 0) + 1;
+                    if (v.countryName) countryNameMap[cc] = v.countryName;
+                });
+            }
+
+            let visitorCount = period === 'all'
+                ? Math.max(Number(webMonitoringState.totalVisits || 0), recent.length)
+                : periodVisits.filter(v => v.activity === 'Buka Beranda Toko' || !String(v.activity || '').startsWith('Lihat Produk')).length;
+
+            // Cek dailyBuckets untuk cakupan tanggal yang lebih tua dari recentVisits (>250 log)
+            if (period !== 'all' && webMonitoringState.dailyBuckets) {
+                let bucketSum = 0;
+                Object.entries(webMonitoringState.dailyBuckets).forEach(([dayStr, val]) => {
+                    if (isDateInMonitoringPeriod(dayStr + 'T12:00:00', period, now)) {
+                        bucketSum += Number(val?.visits || 0);
+                    }
+                });
+                visitorCount = Math.max(visitorCount, bucketSum);
+            }
+
+            const countriesSorted = Object.entries(countryMap)
+                .map(([code, count]) => ({ code, name: countryNameMap[code] || code, count }))
+                .sort((a, b) => b.count - a.count);
+
+            return {
+                period,
+                orders: periodOrders,
+                salesTotal,
+                ordersCount: periodOrders.length,
+                soldItemsCount,
+                visitorCount,
+                countries: countriesSorted,
+                recentVisits: periodVisits,
+                categoryUnits: Object.keys(categoryUnits).length > 0 ? categoryUnits : catalogCatCounts
+            };
+        }
+
+        function buildMonitoringChartBuckets(period, metrics, now = new Date()) {
+            const locale = currentLang === 'en' ? 'en-US' : 'id-ID';
+            let buckets = [];
+
+            if (period === 'today') {
+                buckets = [
+                    { label: '00h', match: d => d.getHours() < 4, visits: 0, orders: 0 },
+                    { label: '04h', match: d => d.getHours() >= 4 && d.getHours() < 8, visits: 0, orders: 0 },
+                    { label: '08h', match: d => d.getHours() >= 8 && d.getHours() < 12, visits: 0, orders: 0 },
+                    { label: '12h', match: d => d.getHours() >= 12 && d.getHours() < 16, visits: 0, orders: 0 },
+                    { label: '16h', match: d => d.getHours() >= 16 && d.getHours() < 20, visits: 0, orders: 0 },
+                    { label: '20h', match: d => d.getHours() >= 20, visits: 0, orders: 0 }
+                ];
+            } else if (period === 'week') {
+                for (let i = 6; i >= 0; i--) {
+                    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+                    const ymd = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                    const lbl = dt.toLocaleDateString(locale, { weekday: 'short' });
+                    buckets.push({
+                        label: lbl,
+                        ymd,
+                        match: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` === ymd,
+                        visits: 0,
+                        orders: 0
+                    });
+                }
+            } else if (period === 'month') {
+                const ranges = [
+                    { label: '1-5', min: 1, max: 5 },
+                    { label: '6-10', min: 6, max: 10 },
+                    { label: '11-15', min: 11, max: 15 },
+                    { label: '16-20', min: 16, max: 20 },
+                    { label: '21-25', min: 21, max: 25 },
+                    { label: '26+', min: 26, max: 31 }
+                ];
+                buckets = ranges.map(r => ({
+                    label: r.label,
+                    match: d => d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() && d.getDate() >= r.min && d.getDate() <= r.max,
+                    visits: 0,
+                    orders: 0
+                }));
+            } else {
+                const monthNames = currentLang === 'en'
+                    ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+                    : ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                // DealDeck style compact 7-12 bars (tampilkan 7 bulan aktif sekitar bulan berjalan di tahun, atau 12 bulan ringkas)
+                for (let m = 0; m < 12; m++) {
+                    buckets.push({
+                        label: monthNames[m],
+                        monthIdx: m,
+                        match: d => d.getMonth() === m && (period === 'all' || d.getFullYear() === now.getFullYear()),
+                        visits: 0,
+                        orders: 0
+                    });
+                }
+            }
+
+            metrics.orders.forEach(o => {
+                const d = new Date(o.created_at || now.toISOString());
+                const hit = buckets.find(b => b.match(d));
+                if (hit) hit.orders += 1;
+            });
+
+            if (period === 'today') {
+                metrics.recentVisits.forEach(v => {
+                    const d = new Date(v.ts);
+                    const hit = buckets.find(b => b.match(d));
+                    if (hit) hit.visits += 1;
+                });
+            } else {
+                Object.entries(webMonitoringState.dailyBuckets || {}).forEach(([ymd, val]) => {
+                    const d = new Date(ymd + 'T12:00:00');
+                    if (!isDateInMonitoringPeriod(d, period, now)) return;
+                    const hit = buckets.find(b => b.match(d));
+                    if (hit) hit.visits += Number(val?.visits || 0) + Number(val?.productViews || 0);
+                });
+                if (buckets.every(b => b.visits === 0)) {
+                    metrics.recentVisits.forEach(v => {
+                        const d = new Date(v.ts);
+                        const hit = buckets.find(b => b.match(d));
+                        if (hit) hit.visits += 1;
+                    });
+                }
+            }
+            return buckets;
+        }
+
+        function switchMonitoringPeriod(period) {
+            activeMonitoringPeriod = period || 'year';
+            renderMonitoringDashboard();
+        }
+
+        async function loadAdminMonitoringAnalytics(forceRemote = false) {
+            loadLocalMonitoringState();
+            renderMonitoringDashboard();
+            try {
+                if (forceRemote && typeof loadAdminOrders === 'function') {
+                    await loadAdminOrders().catch(() => {});
+                }
+                const remote = await fetchRemoteMonitoringState();
+                if (remote) {
+                    webMonitoringState = mergeMonitoringStates(webMonitoringState, remote);
+                    saveLocalMonitoringState(webMonitoringState);
+                }
+            } catch (e) {}
+            renderMonitoringDashboard();
+        }
+
+        function selectMonitoringTooltipBucket(label, visits, orders) {
+            const bEl = document.getElementById('mon-tooltip-bucket');
+            const vEl = document.getElementById('mon-tooltip-visits');
+            const oEl = document.getElementById('mon-tooltip-sales');
+            if (bEl) bEl.innerText = label;
+            if (vEl) vEl.innerText = `${visits} Visits`;
+            if (oEl) oEl.innerText = `${orders} Orders`;
+        }
+
+        function renderMonitoringDashboard() {
+            const container = document.getElementById('tab-content-monitoring');
+            if (!container) return;
+
+            const now = new Date();
+            const periodNames = {
+                tl: { today: 'Loron-loron', week: 'Semana', month: 'Fulan', year: 'Tinan', all: 'Hotu' },
+                id: { today: 'Harian', week: 'Mingguan', month: 'Bulanan', year: 'Tahunan', all: 'Semua Waktu' },
+                en: { today: 'Daily', week: 'Weekly', month: 'Monthly', year: 'Yearly', all: 'All Time' },
+                pt: { today: 'Diário', week: 'Semanal', month: 'Mensal', year: 'Anual', all: 'Todos' }
+            };
+            const pMap = periodNames[currentLang] || periodNames.id;
+            const periodLabel = pMap[activeMonitoringPeriod] || pMap.year;
+
+            // Update active pill & select
+            document.querySelectorAll('#mon-period-pills button[data-mon-period]').forEach(btn => {
+                const p = btn.getAttribute('data-mon-period');
+                btn.className = (p === activeMonitoringPeriod)
+                    ? 'px-3 py-1 rounded-full bg-[#2F50ED] text-white shadow-sm transition cursor-pointer'
+                    : 'px-3 py-1 rounded-full text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            });
+            const selEl = document.getElementById('mon-habits-period-select');
+            if (selEl && selEl.value !== activeMonitoringPeriod) selEl.value = activeMonitoringPeriod;
+            const prodBadge = document.getElementById('mon-prod-period-badge');
+            if (prodBadge) prodBadge.innerText = periodLabel;
+
+            const metrics = computeMonitoringPeriodMetrics(activeMonitoringPeriod, now);
+
+            // 1. Update 2x2 Bento KPIs
+            const salesStr = typeof formatPrice === 'function' ? formatPrice(metrics.salesTotal) : `$${metrics.salesTotal.toFixed(2)}`;
+            const salesEl = document.getElementById('mon-kpi-sales-val');
+            const salesBadge = document.getElementById('mon-kpi-sales-badge');
+            const salesSub = document.getElementById('mon-kpi-sales-sub');
+            if (salesEl) salesEl.innerText = salesStr;
+            if (salesBadge) salesBadge.innerText = periodLabel;
+            if (salesSub) salesSub.innerText = `${metrics.ordersCount} transaksi aktif`;
+
+            const ordersEl = document.getElementById('mon-kpi-orders-val');
+            const ordersBadge = document.getElementById('mon-kpi-orders-badge');
+            if (ordersEl) ordersEl.innerText = metrics.ordersCount.toLocaleString('id-ID');
+            if (ordersBadge) ordersBadge.innerText = `${periodLabel}`;
+
+            const visEl = document.getElementById('mon-kpi-visitors-val');
+            const visBadge = document.getElementById('mon-kpi-visitors-badge');
+            if (visEl) visEl.innerText = metrics.visitorCount.toLocaleString('id-ID');
+            if (visBadge) visBadge.innerText = `${metrics.countries.length} Negara`;
+
+            const activeProdTotal = Array.isArray(globalProducts) ? globalProducts.length : 0;
+            const soldEl = document.getElementById('mon-kpi-sold-val');
+            const soldBadge = document.getElementById('mon-kpi-sold-badge');
+            const soldSub = document.getElementById('mon-kpi-sold-sub');
+            if (soldEl) soldEl.innerText = metrics.soldItemsCount.toLocaleString('id-ID');
+            if (soldBadge) soldBadge.innerText = `${activeProdTotal} Katalog`;
+            if (soldSub) soldSub.innerText = `${activeProdTotal} produk aktif di toko`;
+
+            // 2. Render Grouped Pill-Bar Chart (Customer Habits & Visitor Traffic)
+            const buckets = buildMonitoringChartBuckets(activeMonitoringPeriod, metrics, now);
+            const maxVal = Math.max(1, ...buckets.map(b => Math.max(b.visits, b.orders)));
+            const chartWrap = document.getElementById('mon-habits-chart-wrap');
+            if (chartWrap) {
+                const topBucket = [...buckets].sort((a, b) => (b.visits + b.orders) - (a.visits + a.orders))[0] || buckets[0];
+                if (topBucket) selectMonitoringTooltipBucket(topBucket.label, topBucket.visits, topBucket.orders);
+
+                chartWrap.innerHTML = `
+                    <div class="grid gap-1.5 sm:gap-2 items-end h-48 pt-3 pb-1 border-b border-dashed border-slate-200" style="grid-template-columns: repeat(${buckets.length}, minmax(0, 1fr));">
+                        ${buckets.map(b => {
+                            const vPct = b.visits > 0 ? Math.max(12, Math.round((b.visits / maxVal) * 100)) : 6;
+                            const oPct = b.orders > 0 ? Math.max(12, Math.round((b.orders / maxVal) * 100)) : 6;
+                            return `
+                                <div onclick="selectMonitoringTooltipBucket('${b.label}', ${b.visits}, ${b.orders})"
+                                    onmouseenter="selectMonitoringTooltipBucket('${b.label}', ${b.visits}, ${b.orders})"
+                                    class="h-full flex flex-col items-center justify-end gap-1 group cursor-pointer" title="${b.label}: ${b.visits} Kunjungan, ${b.orders} Pesanan">
+                                    <div class="w-full flex items-end justify-center gap-1 flex-1">
+                                        <div class="w-2.5 sm:w-3.5 rounded-full bg-[#DCE0EC] group-hover:bg-[#BCC4DA] transition-all duration-300" style="height: ${vPct}%;"></div>
+                                        <div class="w-2.5 sm:w-3.5 rounded-full bg-[#2F50ED] group-hover:bg-[#1E3CD6] shadow-sm transition-all duration-300" style="height: ${oPct}%;"></div>
+                                    </div>
+                                    <span class="text-[10px] font-bold text-slate-400 group-hover:text-slate-900">${b.label}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            // 3. Render Concentric Multi-Ring Radial SVG (Product Statistic)
+            const catEntries = Object.entries(metrics.categoryUnits || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
+            const totalCatUnits = catEntries.reduce((sum, [, v]) => sum + v, 0);
+            const radialTotalEl = document.getElementById('mon-radial-total');
+            if (radialTotalEl) radialTotalEl.innerText = (metrics.soldItemsCount > 0 ? metrics.soldItemsCount : activeProdTotal).toLocaleString('id-ID');
+
+            const radialSvg = document.getElementById('mon-radial-svg');
+            const ringColors = ['#2F50ED', '#607BFF', '#EF4444', '#10B981'];
+            if (radialSvg) {
+                const cx = 110, cy = 100;
+                const radii = [80, 65, 50, 35];
+                let pathsHtml = '';
+                radii.forEach((r, idx) => {
+                    const circ = 2 * Math.PI * r;
+                    const entry = catEntries[idx];
+                    const share = (entry && totalCatUnits > 0) ? Math.min(0.85, Math.max(0.18, (entry[1] / totalCatUnits) * 0.9)) : 0.25;
+                    const trackDash = `${(circ * 0.78).toFixed(1)} ${circ.toFixed(1)}`;
+                    const valDash = `${(circ * share).toFixed(1)} ${circ.toFixed(1)}`;
+                    pathsHtml += `
+                        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#E8EDF7" stroke-width="8" stroke-linecap="round"
+                            stroke-dasharray="${trackDash}" transform="rotate(130 ${cx} ${cy})" />
+                        ${entry ? `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ringColors[idx]}" stroke-width="8" stroke-linecap="round"
+                            stroke-dasharray="${valDash}" transform="rotate(130 ${cx} ${cy})" />` : ''}
+                    `;
+                });
+                radialSvg.innerHTML = pathsHtml;
+            }
+
+            const catListEl = document.getElementById('mon-top-categories-list');
+            if (catListEl) {
+                if (catEntries.length === 0) {
+                    catListEl.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">Belum ada data kategori produk.</div>';
+                } else {
+                    catListEl.innerHTML = catEntries.map(([cat, qty], idx) => {
+                        const pct = totalCatUnits > 0 ? Math.round((qty / totalCatUnits) * 100) : 0;
+                        return `
+                            <div class="flex items-center justify-between gap-2 text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${ringColors[idx]}"></span>
+                                    <span class="font-bold text-slate-700 truncate">${cat}</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="font-extrabold text-slate-900">${qty.toLocaleString('id-ID')}</span>
+                                    <span class="bg-[#EEF2FF] text-[#2F50ED] font-extrabold text-[10px] px-2 py-0.5 rounded-full">${pct}%</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // 4. Render Customer Growth by Country (Proportional Bubble Cluster + Flag Progress Bars)
+            const countBadge = document.getElementById('mon-country-count-badge');
+            if (countBadge) countBadge.innerText = `${metrics.countries.length} Negara`;
+
+            const bubbleSvg = document.getElementById('mon-country-bubble-svg');
+            const topCountries = metrics.countries.slice(0, 4);
+            if (bubbleSvg) {
+                if (topCountries.length === 0) {
+                    bubbleSvg.innerHTML = `
+                        <circle cx="90" cy="90" r="56" fill="#2F50ED" opacity="0.12"></circle>
+                        <text x="90" y="94" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">Menunggu Kunjungan</text>
+                    `;
+                } else {
+                    const layoutSpecs = [
+                        { cx: 108, cy: 76, r: 44, fill: '#2F50ED' },
+                        { cx: 64, cy: 118, r: 36, fill: '#4F6DF5' },
+                        { cx: 120, cy: 132, r: 28, fill: '#758BFD' },
+                        { cx: 52, cy: 62, r: 24, fill: '#99A9FF' }
+                    ];
+                    bubbleSvg.innerHTML = topCountries.map((c, idx) => {
+                        const sp = layoutSpecs[idx];
+                        return `
+                            <g>
+                                <circle cx="${sp.cx}" cy="${sp.cy}" r="${sp.r}" fill="${sp.fill}" stroke="#ffffff" stroke-width="2"></circle>
+                                <text x="${sp.cx}" y="${sp.cy - 2}" text-anchor="middle" fill="#ffffff" font-size="${idx === 0 ? 14 : 11}" font-weight="800">${c.count}</text>
+                                <text x="${sp.cx}" y="${sp.cy + 11}" text-anchor="middle" fill="#E0E7FF" font-size="8.5" font-weight="700">${c.code}</text>
+                            </g>
+                        `;
+                    }).join('');
+                }
+            }
+
+            const countryListEl = document.getElementById('mon-country-bars-list');
+            if (countryListEl) {
+                if (metrics.countries.length === 0) {
+                    countryListEl.innerHTML = '<div class="text-[11px] text-slate-400">Belum ada kunjungan tercatat pada periode ini.</div>';
+                } else {
+                    const maxCountryVis = Math.max(1, metrics.countries[0].count);
+                    countryListEl.innerHTML = metrics.countries.slice(0, 6).map(c => {
+                        const barW = Math.max(10, Math.round((c.count / maxCountryVis) * 100));
+                        return `
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="font-bold text-slate-800 flex items-center gap-1.5 truncate">
+                                        <span class="text-sm">${getCountryFlagEmoji(c.code)}</span>
+                                        <span class="truncate">${c.name}</span>
+                                    </span>
+                                    <span class="font-extrabold text-slate-900 shrink-0">${c.count.toLocaleString('id-ID')}</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                                    <div class="h-full rounded-full bg-[#2F50ED] transition-all duration-500" style="width: ${barW}%"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            // 5. Render 4 Periodic Summary Cards (Harian, Mingguan, Bulanan, Tahunan)
+            const summaryGrid = document.getElementById('mon-period-summary-grid');
+            if (summaryGrid) {
+                const periods = [
+                    { key: 'today', label: pMap.today || 'Harian', icon: 'fa-calendar-day', color: 'text-blue-600 bg-blue-50' },
+                    { key: 'week', label: pMap.week || 'Mingguan', icon: 'fa-calendar-week', color: 'text-emerald-600 bg-emerald-50' },
+                    { key: 'month', label: pMap.month || 'Bulanan', icon: 'fa-calendar-days', color: 'text-violet-600 bg-violet-50' },
+                    { key: 'year', label: pMap.year || 'Tahunan', icon: 'fa-calendar-check', color: 'text-amber-600 bg-amber-50' }
+                ];
+                summaryGrid.innerHTML = periods.map(p => {
+                    const m = computeMonitoringPeriodMetrics(p.key, now);
+                    const topC = m.countries[0];
+                    const revText = typeof formatPrice === 'function' ? formatPrice(m.salesTotal) : `$${m.salesTotal.toFixed(2)}`;
+                    const isSel = activeMonitoringPeriod === p.key;
+                    return `
+                        <button type="button" onclick="switchMonitoringPeriod('${p.key}')" class="text-left p-3.5 rounded-2xl border transition cursor-pointer ${isSel ? 'border-2 border-[#2F50ED] bg-[#EEF2FF]/60 shadow-sm' : 'border-slate-200 bg-slate-50/70 hover:bg-white'}">
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="font-extrabold text-xs text-slate-900">${p.label}</span>
+                                <span class="w-7 h-7 rounded-xl ${p.color} flex items-center justify-center text-xs"><i class="fa-solid ${p.icon}"></i></span>
+                            </div>
+                            <div class="text-sm font-black text-[#2F50ED]">${revText}</div>
+                            <div class="text-[11px] text-slate-600 font-semibold mt-1">${m.ordersCount} Pesanan • ${m.visitorCount} Kunjungan</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5 truncate">Negara Top: ${topC ? `${getCountryFlagEmoji(topC.code)} ${topC.name} (${topC.count})` : '-'}</div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // 6. Render Live Country & Visitor Log Table
+            const logBody = document.getElementById('mon-visitor-log-tbody');
+            const logPill = document.getElementById('mon-log-count-pill');
+            if (logPill) logPill.innerText = `${metrics.recentVisits.length} Catatan`;
+            if (logBody) {
+                if (metrics.recentVisits.length === 0) {
+                    logBody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada riwayat akses pengunjung pada periode ini.</td></tr>';
+                } else {
+                    logBody.innerHTML = metrics.recentVisits.slice(0, 30).map(v => {
+                        const dt = new Date(v.ts);
+                        const timeStr = Number.isNaN(dt.getTime()) ? '-' : dt.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                        const flag = getCountryFlagEmoji(v.countryCode);
+                        const locText = v.city ? `${v.countryName || v.countryCode} (${v.city})` : (v.countryName || v.countryCode);
+                        return `
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-2.5 whitespace-nowrap font-mono text-[11px] text-slate-500">${timeStr}</td>
+                                <td class="p-2.5 font-bold text-slate-800 whitespace-nowrap">${flag} ${locText}</td>
+                                <td class="p-2.5 text-slate-600 text-[11px]">${v.device || '-'}</td>
+                                <td class="p-2.5 text-slate-700 font-medium">${v.activity || 'Akses Toko'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            }
+        }
+
+        function printMonitoringWebReport() {
+            const now = new Date();
+            const periodMap = { today: 'HARIAN', week: 'MINGGUAN', month: 'BULANAN', year: 'TAHUNAN', all: 'SEMUA WAKTU' };
+            const cur = computeMonitoringPeriodMetrics(activeMonitoringPeriod, now);
+            const brand = (shopSettings && shopSettings.brandName) ? shopSettings.brandName : 'Serprima Online Shop';
+            const rowsSummary = ['today', 'week', 'month', 'year'].map(pk => {
+                const m = computeMonitoringPeriodMetrics(pk, now);
+                const rev = typeof formatPrice === 'function' ? formatPrice(m.salesTotal) : `$${m.salesTotal.toFixed(2)}`;
+                return `<tr><td><b>${periodMap[pk]}</b></td><td>${m.ordersCount}</td><td>${m.soldItemsCount}</td><td>${rev}</td><td>${m.visitorCount}</td><td>${m.countries[0] ? `${m.countries[0].name} (${m.countries[0].count})` : '-'}</td></tr>`;
+            }).join('');
+            const countryRows = cur.countries.map((c, idx) => `<tr><td>${idx + 1}</td><td>${c.name} (${c.code})</td><td><b>${c.count}</b></td></tr>`).join('') || '<tr><td colspan="3">Belum ada data kunjungan negara.</td></tr>';
+            const reportHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Monitoring Web - ${brand}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; color: #0f172a; padding: 24px; font-size: 12px; }
+                    h1 { margin: 0 0 4px; color: #1e3a8a; font-size: 20px; }
+                    p.sub { margin: 0 0 16px; color: #64748b; }
+                    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+                    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; background: #f8fafc; }
+                    .card b { display: block; font-size: 16px; margin-top: 4px; color: #1e293b; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+                    th { background: #1e3a8a; color: #fff; font-size: 11px; }
+                </style></head><body>
+                <h1>${brand} — Laporan Monitoring Web &amp; Operasional (${periodMap[activeMonitoringPeriod] || 'TAHUNAN'})</h1>
+                <p class="sub">Dicetak pada: ${now.toLocaleString('id-ID')} | Produk Aktif: ${(globalProducts || []).length}</p>
+                <div class="cards">
+                    <div class="card">Total Pendapatan<b>${typeof formatPrice === 'function' ? formatPrice(cur.salesTotal) : `$${cur.salesTotal.toFixed(2)}`}</b></div>
+                    <div class="card">Total Pesanan<b>${cur.ordersCount}</b></div>
+                    <div class="card">Total Visitor<b>${cur.visitorCount}</b></div>
+                    <div class="card">Produk Terjual<b>${cur.soldItemsCount}</b></div>
+                </div>
+                <h3>Ringkasan Laporan Harian, Mingguan, Bulanan &amp; Tahunan</h3>
+                <table><thead><tr><th>Periode</th><th>Pesanan</th><th>Produk Terjual</th><th>Pendapatan</th><th>Visitor</th><th>Negara Terbanyak</th></tr></thead><tbody>${rowsSummary}</tbody></table>
+                <h3>Statistik Negara Pengunjung (${periodMap[activeMonitoringPeriod] || 'TAHUNAN'})</h3>
+                <table><thead><tr><th>#</th><th>Negara</th><th>Jumlah Kunjungan</th></tr></thead><tbody>${countryRows}</tbody></table>
+            </body></html>`;
+            if (typeof executePrint === 'function') {
+                executePrint(reportHtml);
+            }
+        }
+
         function filterCategory(cat) {
             currentCategory = cat;
             try { localStorage.setItem('serprima_active_category', cat); } catch (e) {}
@@ -13438,6 +14593,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 applyAiAgentUiSettings();
                 fitAiLauncherToWhiteMargin();
                 autoDetectClientLocation();
+                if (typeof trackWebVisitorTelemetry === 'function') {
+                    trackWebVisitorTelemetry('Buka Beranda Toko').catch(() => {});
+                }
 
                 // Jalankan sinkronisasi Settings DB dan Products DB secara PARALEL (lebih cepat!)
                 const [settingsResult] = await Promise.allSettled([
