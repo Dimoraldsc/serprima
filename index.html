@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Serprima - Belanja Mudah & Cepat</title>
+    <link id="dynamic-favicon" rel="icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
+    <link id="dynamic-shortcut-icon" rel="shortcut icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="https://i.ibb.co/1t3zb4T7/Logo-Serprima-No-Background.png">
     
     <!-- Open Graph Tags -->
     <meta name="description" content="Katalog Produk Terlaris - Belanja Mudah, Cepat. | Find your dream products | Sosa Matenek & Lais.">
@@ -1327,7 +1330,7 @@
                             <label class="block font-bold text-gray-700 mb-1">Custom API Key *</label>
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                 <div class="relative flex-1">
-                                    <input type="password" id="admin-ai-api-key" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
+                                    <input type="password" id="admin-ai-api-key" oninput="handleAiApiKeyInput(this.value)" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
                                         class="w-full p-2.5 pr-10 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                                     <button type="button" onclick="toggleInputVisibility('admin-ai-api-key', 'admin-ai-key-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Tampilkan / Sembunyikan API Key">
                                         <i id="admin-ai-key-eye" class="fa-solid fa-eye-slash text-sm"></i>
@@ -1754,8 +1757,36 @@
             }
         }
 
+        function updateFaviconLogo(logoUrl) {
+            const cleanUrl = (logoUrl && typeof logoUrl === 'string' && logoUrl.trim() !== '')
+                ? logoUrl.trim()
+                : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ee2b9d'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='34' fill='white'%3ES%3C/text%3E%3C/svg%3E";
+            const specs = [
+                { id: 'dynamic-favicon', rel: 'icon' },
+                { id: 'dynamic-shortcut-icon', rel: 'shortcut icon' },
+                { id: 'dynamic-apple-icon', rel: 'apple-touch-icon' }
+            ];
+            specs.forEach(({ id, rel }) => {
+                const oldEl = document.getElementById(id);
+                if (oldEl && oldEl.parentNode) {
+                    const fresh = document.createElement('link');
+                    fresh.id = id;
+                    fresh.rel = rel;
+                    fresh.href = cleanUrl;
+                    oldEl.parentNode.replaceChild(fresh, oldEl);
+                } else if (document.head) {
+                    const fresh = document.createElement('link');
+                    fresh.id = id;
+                    fresh.rel = rel;
+                    fresh.href = cleanUrl;
+                    document.head.appendChild(fresh);
+                }
+            });
+        }
+
         function applyBrandSettings() {
             const headerContainer = document.getElementById('header-brand-container');
+            updateFaviconLogo(shopSettings.brandLogoUrl);
             
             // Update Splash Screen Elements
             const splashLogo = document.getElementById('splash-logo-container');
@@ -4411,6 +4442,7 @@
         }
 
         function closeProductDetailModal() {
+            try { localStorage.setItem('serprima_active_public_modal', ''); } catch (e) {}
             const modal = document.getElementById('product-detail-modal');
             if (modal) {
                 modal.classList.add('hidden');
@@ -4443,6 +4475,7 @@
             if (!product) return;
 
             activeModalProduct = product;
+            try { localStorage.setItem('serprima_active_public_modal', 'product:' + product.id); } catch (e) {}
             autoDetectClientLocation(); 
 
             try {
@@ -4785,10 +4818,12 @@
             renderCartItems();
             renderCheckoutDropdowns();
             document.getElementById('cart-modal').classList.remove('hidden');
+            try { localStorage.setItem('serprima_active_public_modal', 'cart'); } catch (e) {}
         }
 
         function closeCartModal() {
             document.getElementById('cart-modal').classList.add('hidden');
+            try { localStorage.setItem('serprima_active_public_modal', ''); } catch (e) {}
         }
 
         function updateCartBadge() {
@@ -5260,10 +5295,12 @@
 
         function openTrackingModal() {
             document.getElementById('tracking-modal').classList.remove('hidden');
+            try { localStorage.setItem('serprima_active_public_modal', 'tracking'); } catch (e) {}
         }
 
         function closeTrackingModal() {
             document.getElementById('tracking-modal').classList.add('hidden');
+            try { localStorage.setItem('serprima_active_public_modal', ''); } catch (e) {}
         }
 
         async function searchOrderTracking(isRefresh = false) {
@@ -5944,12 +5981,17 @@
             const modal = document.getElementById('admin-modal');
             modal.classList.remove('hidden');
             changeLanguage(currentLang);
+            try { localStorage.setItem('serprima_admin_modal_open', 'true'); } catch (e) {}
 
             const hintPass = document.getElementById('admin-login-hint-pass');
             if (hintPass) hintPass.innerText = adminState.adminPass;
 
             if (adminState.isLoggedIn) {
                 setAdminModalFullscreen(true);
+                try {
+                    localStorage.setItem('serprima_admin_logged_in', 'true');
+                    localStorage.setItem('serprima_admin_view_mode', 'dashboard');
+                } catch (e) {}
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.remove('hidden');
@@ -5969,8 +6011,13 @@
                     previewBrandLogoAdmin(shopSettings.brandLogoUrl || '');
                 }
                 loadAdminOrders();
+                try {
+                    const savedTab = localStorage.getItem('serprima_admin_active_tab');
+                    if (savedTab) switchAdminTab(savedTab);
+                } catch (e) {}
             } else {
                 setAdminModalFullscreen(false);
+                try { localStorage.setItem('serprima_admin_view_mode', 'login'); } catch (e) {}
                 document.getElementById('admin-login-view').classList.remove('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-dashboard-view').classList.add('hidden');
@@ -5979,6 +6026,7 @@
 
         function closeAdminModal() {
             document.getElementById('admin-modal').classList.add('hidden');
+            try { localStorage.setItem('serprima_admin_modal_open', 'false'); } catch (e) {}
         }
 
         function submitAdminLogin() {
@@ -5989,6 +6037,11 @@
 
             if ((idInput === validAdminId || idInput === 'admin') && passInput === adminState.adminPass) {
                 adminState.isLoggedIn = true;
+                try {
+                    localStorage.setItem('serprima_admin_logged_in', 'true');
+                    localStorage.setItem('serprima_admin_modal_open', 'true');
+                    localStorage.setItem('serprima_admin_view_mode', 'dashboard');
+                } catch (e) {}
                 setAdminModalFullscreen(true);
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.add('hidden');
@@ -6005,6 +6058,10 @@
                 renderAdminCategories();
                 populateAiAdminFields();
                 loadAdminOrders();
+                try {
+                    const savedTab = localStorage.getItem('serprima_admin_active_tab');
+                    if (savedTab) switchAdminTab(savedTab);
+                } catch (e) {}
                 Swal.fire({
                     icon: 'success',
                     title: 'Login Berhasil!',
@@ -6025,6 +6082,12 @@
 
         function logoutAdmin() {
             adminState.isLoggedIn = false;
+            try {
+                localStorage.removeItem('serprima_admin_logged_in');
+                localStorage.setItem('serprima_admin_modal_open', 'false');
+                localStorage.removeItem('serprima_admin_active_tab');
+                localStorage.removeItem('serprima_admin_view_mode');
+            } catch (e) {}
             setAdminModalFullscreen(false);
             const idInput = document.getElementById('admin-id-input');
             const passInput = document.getElementById('admin-pass-input');
@@ -6055,9 +6118,11 @@
         function toggleMasterResetView(showMaster) {
             setAdminModalFullscreen(false);
             if (showMaster) {
+                try { localStorage.setItem('serprima_admin_view_mode', 'master'); } catch (e) {}
                 document.getElementById('admin-login-view').classList.add('hidden');
                 document.getElementById('master-reset-view').classList.remove('hidden');
             } else {
+                try { localStorage.setItem('serprima_admin_view_mode', 'login'); } catch (e) {}
                 document.getElementById('master-reset-view').classList.add('hidden');
                 document.getElementById('admin-login-view').classList.remove('hidden');
             }
@@ -6136,6 +6201,16 @@
         let isAiReplying = false;
         let cachedAiModelsList = [];
 
+        const PRESET_AI_ENDPOINTS = new Set([
+            'https://ai.sumopod.com/v1/chat/completions',
+            'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+            'https://api.ciora.ai/v1/chat/completions',
+            'https://api.openai.com/v1/chat/completions',
+            'https://openrouter.ai/api/v1/chat/completions',
+            'https://api.groq.com/openai/v1/chat/completions',
+            'https://api.anthropic.com/v1/messages'
+        ]);
+
         function detectProviderDefaultsByKey(apiKey) {
             const key = String(apiKey || '').trim();
             if (key.startsWith('AIza')) {
@@ -6150,54 +6225,120 @@
             if (key.startsWith('sk-ant-')) {
                 return { provider: 'custom', format: 'anthropic', endpoint: 'https://api.anthropic.com/v1/messages', model: 'claude-3-5-sonnet-latest' };
             }
-            if (key.startsWith('sk-')) {
+            if (key.startsWith('sk-proj-') || key.startsWith('sk-')) {
                 return { provider: 'custom', format: 'openai', endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' };
             }
             return null;
         }
 
+        function handleAiApiKeyInput(val) {
+            const key = String(val || '').trim();
+            if (!key) return;
+            const providerEl = document.getElementById('admin-ai-provider');
+            const formatEl = document.getElementById('admin-ai-format');
+            const endpointEl = document.getElementById('admin-ai-endpoint');
+            const modelEl = document.getElementById('admin-ai-model');
+
+            const detected = detectProviderDefaultsByKey(key);
+            if (!detected) return;
+
+            const currentEndpoint = endpointEl ? endpointEl.value.trim() : '';
+            const currentProvider = providerEl ? providerEl.value : 'custom';
+            const isStrongKeySignature = key.startsWith('AIza') || key.startsWith('sk-or-v1-') || key.startsWith('gsk_') || key.startsWith('sk-ant-');
+
+            if (isStrongKeySignature && (!currentEndpoint || PRESET_AI_ENDPOINTS.has(currentEndpoint))) {
+                if (providerEl && (currentProvider === 'custom' || detected.provider === 'google')) {
+                    providerEl.value = detected.provider;
+                }
+                if (formatEl) formatEl.value = detected.format;
+                if (endpointEl) endpointEl.value = detected.endpoint;
+                if (modelEl && (!modelEl.value.trim() || PRESET_AI_ENDPOINTS.has(currentEndpoint))) {
+                    modelEl.value = detected.model;
+                }
+            } else if (currentProvider === 'custom' && !currentEndpoint) {
+                if (formatEl) formatEl.value = detected.format;
+                if (endpointEl) endpointEl.value = detected.endpoint;
+                if (modelEl && !modelEl.value.trim()) modelEl.value = detected.model;
+            }
+        }
+
         function resolveAiEndpointConfig(cfg) {
             const apiKey = String(cfg.apiKey || '').trim();
             let provider = cfg.provider || 'sumopod';
-            const preset = AI_PROVIDER_PRESETS[provider] || AI_PROVIDER_PRESETS.custom;
+            let preset = AI_PROVIDER_PRESETS[provider] || AI_PROVIDER_PRESETS.custom;
             let format = cfg.format || preset.format || 'openai';
             let endpoint = String(cfg.endpoint || '').trim();
             let model = String(cfg.model || '').trim();
 
-            if (!endpoint) {
+            const detected = detectProviderDefaultsByKey(apiKey);
+            const isStrongKeySignature = apiKey.startsWith('AIza') || apiKey.startsWith('sk-or-v1-') || apiKey.startsWith('gsk_') || apiKey.startsWith('sk-ant-');
+
+            // Auto-fix when endpoint is empty OR still holds another preset's URL
+            if (isStrongKeySignature && (!endpoint || PRESET_AI_ENDPOINTS.has(endpoint))) {
+                if (apiKey.startsWith('AIza')) {
+                    provider = 'google';
+                    preset = AI_PROVIDER_PRESETS.google;
+                    format = 'gemini';
+                    endpoint = preset.endpoint;
+                    if (!model || model === 'gpt-4o-mini') model = preset.model;
+                } else if (detected) {
+                    format = detected.format;
+                    endpoint = detected.endpoint;
+                    if (!model) model = detected.model;
+                }
+            } else if (!endpoint) {
                 if (provider !== 'custom' && preset.endpoint) {
                     endpoint = preset.endpoint;
-                } else {
-                    const detected = detectProviderDefaultsByKey(apiKey);
-                    if (detected) {
-                        format = detected.format;
-                        endpoint = detected.endpoint;
-                        if (!model) model = detected.model;
-                    }
+                } else if (detected) {
+                    format = detected.format;
+                    endpoint = detected.endpoint;
+                    if (!model) model = detected.model;
                 }
+            } else if (provider !== 'custom' && preset.endpoint && PRESET_AI_ENDPOINTS.has(endpoint) && endpoint !== preset.endpoint) {
+                // Provider switched (e.g. to Google) while old preset endpoint lingered
+                endpoint = preset.endpoint;
+                format = preset.format;
             }
 
             if (!model) {
-                const detected = detectProviderDefaultsByKey(apiKey);
                 model = preset.model || (detected ? detected.model : '') || (format === 'gemini' ? 'gemini-2.5-flash' : (format === 'anthropic' ? 'claude-3-5-sonnet-latest' : 'gpt-4o-mini'));
             }
 
             let chatEndpoint = endpoint.replace(/\/+$/, '');
             let modelsEndpoint = '';
 
+            // Prevent OpenAI-compatible hosts (e.g. SumoPod/Ciora) from accidentally using Gemini ?key= auth
+            if (format === 'gemini' && /ai\.sumopod\.com|api\.ciora\.ai|api\.openai\.com|openrouter\.ai|api\.groq\.com|\/chat\/completions/i.test(chatEndpoint)) {
+                format = 'openai';
+            } else if (/generativelanguage\.googleapis\.com/i.test(chatEndpoint) && !/\/openai/i.test(chatEndpoint)) {
+                format = 'gemini';
+            }
+
+            if (format === 'gemini' && !/gemini|gemma|learnlm/i.test(model)) {
+                model = 'gemini-2.5-flash';
+            } else if (format === 'anthropic' && !/claude/i.test(model)) {
+                model = 'claude-3-5-sonnet-latest';
+            } else if (/api\.openai\.com/i.test(chatEndpoint) && !/^(gpt-|o1|o3|o4|chatgpt-)/i.test(model)) {
+                model = 'gpt-4o-mini';
+            }
+
             if (format === 'gemini') {
-                if (!chatEndpoint) {
+                if (!chatEndpoint || !/generativelanguage\.googleapis\.com/i.test(chatEndpoint) && PRESET_AI_ENDPOINTS.has(endpoint)) {
                     chatEndpoint = AI_PROVIDER_PRESETS.google.endpoint;
                 }
                 if (chatEndpoint.includes('{model}')) {
                     chatEndpoint = chatEndpoint.replace('{model}', encodeURIComponent(model));
                 } else if (/\/models\/[^/:]+:generateContent/i.test(chatEndpoint)) {
                     chatEndpoint = chatEndpoint.replace(/\/models\/[^/:]+:generateContent/i, `/models/${encodeURIComponent(model)}:generateContent`);
-                } else if (/\/v1beta(\/models)?$/i.test(chatEndpoint)) {
+                } else if (/\/v\d+(?:beta)?(\/models)?$/i.test(chatEndpoint)) {
                     chatEndpoint = chatEndpoint.replace(/\/models$/i, '') + `/models/${encodeURIComponent(model)}:generateContent`;
+                } else if (!/:generateContent/i.test(chatEndpoint)) {
+                    chatEndpoint = `${chatEndpoint}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
                 }
-                const baseGemini = chatEndpoint.split('/models/')[0];
-                modelsEndpoint = `${baseGemini}/models`;
+                const geminiVerMatch = chatEndpoint.match(/^(https?:\/\/[^/]+\/v\d+(?:beta)?)/i);
+                modelsEndpoint = geminiVerMatch
+                    ? `${geminiVerMatch[1]}/models`
+                    : 'https://generativelanguage.googleapis.com/v1beta/models';
             } else if (format === 'anthropic') {
                 if (!chatEndpoint) {
                     chatEndpoint = 'https://api.anthropic.com/v1/messages';
@@ -6397,9 +6538,13 @@
                 return;
             }
 
-            // Sync auto-detected format/endpoint back into inputs
+            // Sync auto-detected provider/format/endpoint back into inputs
+            const providerEl = document.getElementById('admin-ai-provider');
+            if (providerEl && resolved.provider && providerEl.value !== resolved.provider) {
+                providerEl.value = resolved.provider;
+            }
             if (formatEl) formatEl.value = resolved.format;
-            if (endpointEl && !endpointEl.value.trim()) {
+            if (endpointEl) {
                 endpointEl.value = resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint;
             }
 
@@ -6407,23 +6552,50 @@
             if (checkIcon) checkIcon.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
 
             try {
-                let url = resolved.modelsEndpoint;
-                const headers = { 'Accept': 'application/json' };
-                if (resolved.format === 'gemini') {
-                    url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(apiKey);
-                } else if (resolved.format === 'anthropic') {
-                    headers['x-api-key'] = apiKey;
-                    headers['anthropic-version'] = '2023-06-01';
-                } else {
-                    headers['Authorization'] = 'Bearer ' + apiKey;
+                const candidateUrls = [resolved.modelsEndpoint];
+                if (resolved.format === 'openai') {
+                    try {
+                        const u = new URL(resolved.modelsEndpoint);
+                        if (u.pathname.includes('/v1/models')) {
+                            candidateUrls.push(u.origin + '/models');
+                        } else if (u.pathname === '/models') {
+                            candidateUrls.push(u.origin + '/v1/models');
+                        }
+                    } catch (e) {}
                 }
 
-                const res = await fetch(url, { method: 'GET', headers });
-                const data = await safeParseJsonResponse(res);
+                let data = null;
+                let lastErr = null;
+                for (const baseModelUrl of candidateUrls) {
+                    let url = baseModelUrl;
+                    let fetchOpts = { method: 'GET' };
+                    if (resolved.format === 'gemini') {
+                        url += (url.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(apiKey);
+                    } else if (resolved.format === 'anthropic') {
+                        fetchOpts.headers = {
+                            'Accept': 'application/json',
+                            'x-api-key': apiKey,
+                            'anthropic-version': '2023-06-01'
+                        };
+                    } else {
+                        fetchOpts.headers = {
+                            'Accept': 'application/json',
+                            'Authorization': 'Bearer ' + apiKey
+                        };
+                    }
 
-                if (!res.ok) {
-                    throw new Error(data?.error?.message || data?.message || `HTTP ${res.status}`);
+                    const res = await fetch(url, fetchOpts);
+                    const parsed = await safeParseJsonResponse(res);
+                    if (res.ok) {
+                        data = parsed;
+                        lastErr = null;
+                        break;
+                    }
+                    lastErr = new Error(parsed?.error?.message || parsed?.message || `HTTP ${res.status}`);
+                    if (res.status !== 404) break;
                 }
+
+                if (lastErr) throw lastErr;
 
                 const models = extractModelIdsFromPayload(data, resolved.format);
                 if (models.length === 0) {
@@ -6500,12 +6672,12 @@
                 model: document.getElementById('admin-ai-model')?.value
             });
 
-            const savedEndpoint = (document.getElementById('admin-ai-endpoint')?.value || '').trim()
-                || (resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint);
+            const savedEndpoint = (resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint)
+                || (document.getElementById('admin-ai-endpoint')?.value || '').trim();
 
             shopSettings.aiAgent = {
                 enabled: Boolean(document.getElementById('admin-ai-enabled')?.checked),
-                provider: provider,
+                provider: resolved.provider,
                 format: resolved.format,
                 apiKey: rawApiKey,
                 endpoint: savedEndpoint,
@@ -6515,6 +6687,7 @@
                 customInstructions: (document.getElementById('admin-ai-instructions')?.value || '').trim()
             };
 
+            if (document.getElementById('admin-ai-provider')) document.getElementById('admin-ai-provider').value = shopSettings.aiAgent.provider;
             if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = shopSettings.aiAgent.format;
             if (document.getElementById('admin-ai-endpoint')) document.getElementById('admin-ai-endpoint').value = shopSettings.aiAgent.endpoint;
             if (document.getElementById('admin-ai-model')) document.getElementById('admin-ai-model').value = shopSettings.aiAgent.model;
@@ -6562,9 +6735,13 @@
                 return;
             }
 
+            if (document.getElementById('admin-ai-provider')) document.getElementById('admin-ai-provider').value = resolved.provider;
             if (document.getElementById('admin-ai-format')) document.getElementById('admin-ai-format').value = resolved.format;
-            if (document.getElementById('admin-ai-endpoint') && !document.getElementById('admin-ai-endpoint').value.trim()) {
+            if (document.getElementById('admin-ai-endpoint')) {
                 document.getElementById('admin-ai-endpoint').value = resolved.format === 'gemini' ? AI_PROVIDER_PRESETS.google.endpoint : resolved.chatEndpoint;
+            }
+            if (document.getElementById('admin-ai-model')) {
+                document.getElementById('admin-ai-model').value = resolved.model;
             }
             if (document.getElementById('admin-ai-model') && !document.getElementById('admin-ai-model').value.trim()) {
                 document.getElementById('admin-ai-model').value = resolved.model;
@@ -6820,6 +6997,7 @@
             if (chatBox) chatBox.classList.remove('hidden');
 
             applyAiAgentUiSettings();
+            try { localStorage.setItem('serprima_ai_chat_open', 'true'); } catch (e) {}
             const input = document.getElementById('ai-chat-input');
             if (input) setTimeout(() => input.focus(), 50);
         }
@@ -6831,6 +7009,7 @@
             if (chatBox) chatBox.classList.add('hidden');
             if (pill) pill.classList.add('hidden');
             if (launcher) launcher.classList.remove('hidden');
+            try { localStorage.setItem('serprima_ai_chat_open', 'false'); } catch (e) {}
         }
 
         function appendAiChatBubble(role, text, isTyping = false) {
@@ -6905,6 +7084,9 @@
 
         function switchAdminTab(tabName) {
             const tabs = ['products', 'orders', 'currency', 'banner', 'social', 'ai'];
+            if (tabs.includes(tabName)) {
+                try { localStorage.setItem('serprima_admin_active_tab', tabName); } catch (e) {}
+            }
             tabs.forEach(t => {
                 const btn = document.getElementById(`tab-btn-${t}`);
                 const content = document.getElementById(`tab-content-${t}`);
@@ -8498,6 +8680,7 @@
 
         function filterCategory(cat) {
             currentCategory = cat;
+            try { localStorage.setItem('serprima_active_category', cat); } catch (e) {}
             document.querySelectorAll('.cat-btn').forEach(btn => {
                 btn.classList.remove('bg-serprima', 'text-white');
                 btn.classList.add('bg-white', 'text-gray-700');
@@ -8655,6 +8838,10 @@
 
         function showSection(section) {
             if (section === 'home') {
+                try {
+                    localStorage.setItem('serprima_active_category', 'all');
+                    localStorage.setItem('serprima_active_public_modal', '');
+                } catch (e) {}
                 window.location.href = window.location.pathname;
             } else {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -8666,10 +8853,36 @@
         }
 
         window.onload = async function() {
-            startSplashGreetingCycle();
+            let shouldRestoreAdminModal = false;
+            let restoredAdminViewMode = 'dashboard';
+            let restoredPublicModal = '';
+            let restoredAiChatOpen = false;
+            try {
+                adminState.isLoggedIn = localStorage.getItem('serprima_admin_logged_in') === 'true';
+                shouldRestoreAdminModal = localStorage.getItem('serprima_admin_modal_open') === 'true';
+                restoredAdminViewMode = localStorage.getItem('serprima_admin_view_mode') || 'dashboard';
+                const savedCat = localStorage.getItem('serprima_active_category');
+                if (savedCat) currentCategory = savedCat;
+                restoredPublicModal = localStorage.getItem('serprima_active_public_modal') || '';
+                restoredAiChatOpen = localStorage.getItem('serprima_ai_chat_open') === 'true';
+            } catch (e) {}
+
+            if (adminState.isLoggedIn) {
+                const adminBtn = document.getElementById('nav-admin-btn');
+                if (adminBtn) adminBtn.classList.remove('hidden');
+            }
+
+            if (shouldRestoreAdminModal && adminState.isLoggedIn) {
+                const splash = document.getElementById('splash-screen');
+                if (splash) splash.classList.add('hidden');
+            } else {
+                startSplashGreetingCycle();
+            }
+
             applyDarkMode();
             initDarkModeAdminTrigger();
             applyThemeColor(shopSettings.themeColor);
+            updateFaviconLogo(shopSettings.brandLogoUrl);
             
             // Sistem akan menarik data Logo dan Nama dari DB saat memuat
             await loadShopSettingsFromDB(); 
@@ -8686,19 +8899,40 @@
             renderAdminPaymentMethods();
             renderAdminExpeditions();
             renderAdminCategories();
+            populateAiAdminFields();
             previewBrandLogoAdmin(shopSettings.brandLogoUrl);
 
-            // Efek Animasi Menghilangkan Splash Screen setelah semua data siap
-            setTimeout(() => {
-                const splash = document.getElementById('splash-screen');
-                if (splash) {
-                    splash.style.opacity = '0';
-                    if (splashGreetingInterval) clearInterval(splashGreetingInterval);
-                    setTimeout(() => {
-                        splash.classList.add('hidden');
-                    }, 700); // Waktu tunggu agar efek transisi pudar (fade-out) selesai
+            if (shouldRestoreAdminModal) {
+                openAdminModal();
+                if (!adminState.isLoggedIn && restoredAdminViewMode === 'master') {
+                    toggleMasterResetView(true);
                 }
-            }, 2500); // Memberikan durasi tayang yang pas untuk rotasi ucapan berbagai bahasa
+            } else if (restoredPublicModal === 'cart') {
+                openCartModal();
+            } else if (restoredPublicModal === 'tracking') {
+                openTrackingModal();
+            } else if (restoredPublicModal && restoredPublicModal.startsWith('product:')) {
+                const prodId = restoredPublicModal.slice('product:'.length);
+                openProductDetailModal(prodId);
+            }
+
+            if (restoredAiChatOpen) {
+                openAiSupportChat();
+            }
+
+            // Efek Animasi Menghilangkan Splash Screen setelah semua data siap
+            if (!(shouldRestoreAdminModal && adminState.isLoggedIn)) {
+                setTimeout(() => {
+                    const splash = document.getElementById('splash-screen');
+                    if (splash) {
+                        splash.style.opacity = '0';
+                        if (splashGreetingInterval) clearInterval(splashGreetingInterval);
+                        setTimeout(() => {
+                            splash.classList.add('hidden');
+                        }, 700); // Waktu tunggu agar efek transisi pudar (fade-out) selesai
+                    }
+                }, 2500); // Memberikan durasi tayang yang pas untuk rotasi ucapan berbagai bahasa
+            }
         };
     </script>
 </body>
