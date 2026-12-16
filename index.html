@@ -734,176 +734,176 @@
     </div>
 
     <!-- DIRECT QRIS / TUQR & MOSAN WALLET PAYMENT FORM MODAL -->
-    <div id="qris-direct-modal" class="fixed inset-0 bg-slate-900/75 z-[60] flex items-center justify-center p-2 sm:p-4 hidden backdrop-blur-sm overflow-y-auto">
-        <div class="bg-[#f8fafc] rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[95vh]">
-            <!-- Modal Top Header matching screenshot -->
-            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
-                        <i class="fa-solid fa-qrcode text-lg"></i>
+    <div id="qris-direct-modal" class="fixed inset-0 bg-slate-900/75 z-[60] flex items-center justify-center p-2 sm:p-3 hidden backdrop-blur-sm overflow-y-auto">
+        <div class="bg-[#f8fafc] rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <!-- Modal Top Header matching screenshot (Compact 100% view) -->
+            <div class="bg-white border-b border-slate-200 px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i class="fa-solid fa-qrcode text-sm"></i>
                     </div>
                     <div class="min-w-0">
-                        <span class="inline-block bg-indigo-50 text-indigo-700 font-extrabold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full">PEMBAYARAN PESANAN • <span id="qris-modal-brand-badge">SERPRIMA</span></span>
-                        <h3 id="qris-direct-modal-title" class="font-extrabold text-sm sm:text-lg text-slate-900 truncate">Pembayaran Wajib QRIS / TuQR &amp; Mosan Wallet</h3>
+                        <span class="inline-block bg-indigo-50 text-indigo-700 font-extrabold text-[9px] tracking-wider uppercase px-2 py-0.5 rounded-full">PEMBAYARAN PESANAN • <span id="qris-modal-brand-badge">SERPRIMA</span></span>
+                        <h3 id="qris-direct-modal-title" class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">Pembayaran Wajib QRIS / TuQR &amp; Mosan Wallet</h3>
                     </div>
                 </div>
-                <button type="button" onclick="closeDirectQrisModal()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                <button type="button" onclick="closeDirectQrisModal()" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer shrink-0">
                     <i class="fa-solid fa-xmark"></i> <span class="hidden sm:inline">Tutup</span>
                 </button>
             </div>
 
             <!-- Scrollable Content Body -->
-            <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1">
+            <div class="p-3 sm:p-4 overflow-y-auto custom-scrollbar space-y-2.5 flex-1">
                 <!-- Mode Pill Strip matching screenshot top tabs -->
-                <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm text-xs font-bold">
-                    <button type="button" onclick="switchDirectQrisJalur('auto')" id="qris-top-tab-auto" class="py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate">
+                <div class="grid grid-cols-3 gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm text-[11px] font-bold">
+                    <button type="button" onclick="switchDirectQrisJalur('auto')" id="qris-top-tab-auto" class="py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white shadow transition cursor-pointer truncate">
                         <i class="fa-solid fa-bolt mr-1"></i> Bayar QRIS / TuQR
                     </button>
-                    <button type="button" onclick="switchDirectQrisJalur('manual')" id="qris-top-tab-manual" class="py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
+                    <button type="button" onclick="switchDirectQrisJalur('manual')" id="qris-top-tab-manual" class="py-1.5 px-2.5 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
                         <i class="fa-solid fa-upload mr-1"></i> Upload Bukti Manual
                     </button>
-                    <button type="button" onclick="switchToCartFromQris()" class="py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
+                    <button type="button" onclick="switchToCartFromQris()" class="py-1.5 px-2.5 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
                         <i class="fa-solid fa-cart-shopping mr-1"></i> Kembali ke Keranjang
                     </button>
                 </div>
 
                 <!-- Top Row: Cek Status Order + Info Batas Waktu -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     <!-- Left: Cek Status / Cari Data Pesanan -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
-                        <div class="text-xs font-extrabold text-slate-900">Cek Status / Cari Data Pesanan</div>
-                        <p class="text-[11px] text-slate-500">Masukkan <b>Kode Order</b> (#SERP-...) untuk cek status pembayaran.</p>
-                        <div class="flex gap-2">
-                            <input type="text" id="direct-qris-lookup-input" placeholder="#SERP-... (contoh: #SERP-1234)" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <button type="button" onclick="lookupOrderInQrisModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition cursor-pointer shrink-0">Cari Data</button>
+                    <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 shadow-sm">
+                        <div class="text-[11px] font-extrabold text-slate-900">Cek Status / Cari Data Pesanan</div>
+                        <p class="text-[10px] text-slate-500">Masukkan <b>Kode Order</b> (#SERP-...) untuk cek status pembayaran.</p>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="direct-qris-lookup-input" placeholder="#SERP-... (contoh: #SERP-1234)" class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="lookupOrderInQrisModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow transition cursor-pointer shrink-0">Cari Data</button>
                         </div>
-                        <div id="direct-qris-lookup-result" class="hidden text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700"></div>
+                        <div id="direct-qris-lookup-result" class="hidden text-[10px] font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700"></div>
                     </div>
 
                     <!-- Right: Info Pesanan & Batas Waktu 48 Jam -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
+                    <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-1.5 shadow-sm">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-extrabold text-slate-900">Info Pesanan &amp; Status Pembayaran</span>
-                            <span id="direct-qris-order-count-pill" class="bg-indigo-50 text-indigo-700 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Item</span>
+                            <span class="text-[11px] font-extrabold text-slate-900">Info Pesanan &amp; Status Pembayaran</span>
+                            <span id="direct-qris-order-count-pill" class="bg-indigo-50 text-indigo-700 font-extrabold text-[9px] px-2 py-0.5 rounded-full">0 Item</span>
                         </div>
                         <!-- AUTO ORDER CODE #SERP BOX -->
-                        <div id="direct-qris-order-code-box" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div id="direct-qris-order-code-box" class="bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="text-[9px] font-extrabold text-indigo-700 uppercase tracking-wider">KODE ORDER ANDA (SALIN &amp; CATAT UNTUK LACAK PRODUK)</div>
-                                <div id="direct-qris-generated-code" class="font-black text-base text-indigo-900 tracking-wide select-all">#SERP-0000</div>
+                                <div class="text-[8px] font-extrabold text-indigo-700 uppercase tracking-wider">KODE ORDER ANDA (SALIN &amp; CATAT UNTUK LACAK)</div>
+                                <div id="direct-qris-generated-code" class="font-black text-sm text-indigo-900 tracking-wide select-all leading-tight">#SERP-0000</div>
                             </div>
-                            <button type="button" onclick="copyTextField('direct-qris-generated-code')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow-sm transition cursor-pointer shrink-0 flex items-center gap-1">
+                            <button type="button" onclick="copyTextField('direct-qris-generated-code')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-md shadow-sm transition cursor-pointer shrink-0 flex items-center gap-1">
                                 <i class="fa-regular fa-copy"></i> <span>Salin</span>
                             </button>
                         </div>
-                        <p id="direct-qris-info-summary" class="text-[11px] text-slate-500">Salin Kode Order di atas, lalu scan QRIS sesuai nominal untuk menyelesaikan pembayaran.</p>
-                        <div class="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5">
-                            <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wide">BATAS WAKTU PEMBAYARAN (48 JAM)</div>
-                            <div id="direct-qris-countdown" class="text-xs font-extrabold text-amber-700 mt-0.5">48:00:00 tersisa setelah checkout dibuka</div>
+                        <p id="direct-qris-info-summary" class="text-[10px] text-slate-500 leading-snug">Salin Kode Order di atas, lalu scan QRIS sesuai nominal.</p>
+                        <div class="bg-amber-50 border border-amber-300 rounded-lg px-2.5 py-1.5">
+                            <div class="text-[9px] font-extrabold text-amber-800 uppercase tracking-wide">BATAS WAKTU PEMBAYARAN (48 JAM)</div>
+                            <div id="direct-qris-countdown" class="text-[10px] font-extrabold text-amber-700">48:00:00 tersisa setelah checkout dibuka</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Main 3 Columns matching screenshot -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5 items-stretch">
                     <!-- Column 1: Scan QRIS / TuQR -->
-                    <div class="rounded-2xl p-5 text-center text-white flex flex-col items-center justify-between gap-3 shadow-lg" style="background: linear-gradient(160deg, #4f46e5 0%, #3730a3 100%);">
-                        <span class="text-sm font-extrabold tracking-wide text-indigo-100">Scan QRIS / TuQR</span>
-                        <div class="relative p-3 inline-block">
-                            <span class="absolute top-0 left-0 w-5 h-5 border-t-[3px] border-l-[3px] border-yellow-400 rounded-tl-md"></span>
-                            <span class="absolute top-0 right-0 w-5 h-5 border-t-[3px] border-r-[3px] border-yellow-400 rounded-tr-md"></span>
-                            <span class="absolute bottom-0 left-0 w-5 h-5 border-b-[3px] border-l-[3px] border-yellow-400 rounded-bl-md"></span>
-                            <span class="absolute bottom-0 right-0 w-5 h-5 border-b-[3px] border-r-[3px] border-yellow-400 rounded-br-md"></span>
-                            <div class="bg-white p-2.5 rounded-2xl shadow-inner">
-                                <img id="direct-qris-img" src="" alt="QRIS TuQR Code" class="w-44 h-44 object-contain mx-auto rounded">
+                    <div class="rounded-xl p-3.5 text-center text-white flex flex-col items-center justify-between gap-2 shadow-md" style="background: linear-gradient(160deg, #4f46e5 0%, #3730a3 100%);">
+                        <span class="text-xs font-extrabold tracking-wide text-indigo-100">Scan QRIS / TuQR</span>
+                        <div class="relative p-2 inline-block">
+                            <span class="absolute top-0 left-0 w-4 h-4 border-t-[2.5px] border-l-[2.5px] border-yellow-400 rounded-tl-md"></span>
+                            <span class="absolute top-0 right-0 w-4 h-4 border-t-[2.5px] border-r-[2.5px] border-yellow-400 rounded-tr-md"></span>
+                            <span class="absolute bottom-0 left-0 w-4 h-4 border-b-[2.5px] border-l-[2.5px] border-yellow-400 rounded-bl-md"></span>
+                            <span class="absolute bottom-0 right-0 w-4 h-4 border-b-[2.5px] border-r-[2.5px] border-yellow-400 rounded-br-md"></span>
+                            <div class="bg-white p-1.5 rounded-xl shadow-inner">
+                                <img id="direct-qris-img" src="" alt="QRIS TuQR Code" class="w-28 h-28 object-contain mx-auto rounded">
                             </div>
                         </div>
-                        <button type="button" onclick="downloadDirectQrisImg()" class="bg-white hover:bg-indigo-50 text-indigo-700 font-extrabold text-xs px-5 py-2 rounded-xl shadow transition cursor-pointer flex items-center gap-1.5">
+                        <button type="button" onclick="downloadDirectQrisImg()" class="bg-white hover:bg-indigo-50 text-indigo-700 font-extrabold text-[10px] px-3.5 py-1.5 rounded-lg shadow transition cursor-pointer flex items-center gap-1">
                             <i class="fa-solid fa-download"></i> DOWNLOAD QR
                         </button>
-                        <div id="direct-qris-footer-pill" class="w-full bg-white/15 border border-white/20 rounded-xl px-3 py-2 text-[11px] font-semibold text-indigo-50 truncate">
+                        <div id="direct-qris-footer-pill" class="w-full bg-white/15 border border-white/20 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-indigo-50 truncate">
                             Mosan Wallet • +67075536720 • $0.00
                         </div>
                     </div>
 
                     <!-- Column 2: Beneficiary Details -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3 shadow-sm">
-                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <span class="font-extrabold text-sm text-slate-900">Beneficiary details</span>
-                            <span id="direct-qris-beneficiary-total" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-xs px-3 py-1 rounded-full">$0.00</span>
+                    <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between gap-2 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-xs text-slate-900">Beneficiary details</span>
+                            <span id="direct-qris-beneficiary-total" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">$0.00</span>
                         </div>
-                        <div class="space-y-3 text-xs flex-1">
-                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                        <div class="space-y-2 text-[11px] flex-1">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
                                 <div>
-                                    <div class="text-[10px] font-bold text-slate-400 uppercase">PHONE NUMBER</div>
-                                    <div id="direct-qris-phone" class="font-extrabold text-sm text-slate-900">+67075536720</div>
+                                    <div class="text-[9px] font-bold text-slate-400 uppercase">PHONE NUMBER</div>
+                                    <div id="direct-qris-phone" class="font-extrabold text-xs text-slate-900">+67075536720</div>
                                 </div>
-                                <button type="button" onclick="copyTextField('direct-qris-phone')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"><i class="fa-regular fa-copy"></i></button>
+                                <button type="button" onclick="copyTextField('direct-qris-phone')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded-md cursor-pointer"><i class="fa-regular fa-copy"></i></button>
                             </div>
-                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-1.5">
                                 <div class="min-w-0">
-                                    <div class="text-[10px] font-bold text-slate-400 uppercase">IBAN / ACCOUNT</div>
-                                    <div id="direct-qris-iban" class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">TL381110000000011156011</div>
+                                    <div class="text-[9px] font-bold text-slate-400 uppercase">IBAN / ACCOUNT</div>
+                                    <div id="direct-qris-iban" class="font-extrabold text-xs text-slate-900 truncate">TL381110000000011156011</div>
                                 </div>
-                                <button type="button" onclick="copyTextField('direct-qris-iban')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0"><i class="fa-regular fa-copy"></i></button>
+                                <button type="button" onclick="copyTextField('direct-qris-iban')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold px-2 py-1 rounded-md cursor-pointer shrink-0"><i class="fa-regular fa-copy"></i></button>
                             </div>
-                            <div class="border-b border-slate-100 pb-2">
-                                <div class="text-[10px] font-bold text-slate-400 uppercase">NAME</div>
-                                <div id="direct-qris-owner" class="font-extrabold text-sm text-slate-900 uppercase">ANDRE DE CARVALHO</div>
+                            <div class="border-b border-slate-100 pb-1.5">
+                                <div class="text-[9px] font-bold text-slate-400 uppercase">NAME</div>
+                                <div id="direct-qris-owner" class="font-extrabold text-xs text-slate-900 uppercase">ANDRE DE CARVALHO</div>
                             </div>
                             <div>
-                                <div class="text-[10px] font-bold text-slate-400 uppercase">BANK / WALLET</div>
-                                <div id="direct-qris-bank" class="font-extrabold text-sm text-slate-900">Mosan Wallet</div>
+                                <div class="text-[9px] font-bold text-slate-400 uppercase">BANK / WALLET</div>
+                                <div id="direct-qris-bank" class="font-extrabold text-xs text-slate-900">Mosan Wallet</div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Column 3: Jalur 1 (Otomatis) & Jalur 2 (Manual) Verification -->
-                    <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3 shadow-sm">
-                        <div class="grid grid-cols-2 gap-2">
-                            <button type="button" id="direct-jalur-btn-auto" onclick="switchDirectQrisJalur('auto')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow transition cursor-pointer">
+                    <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between gap-2 shadow-sm">
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="direct-jalur-btn-auto" onclick="switchDirectQrisJalur('auto')" class="py-1.5 px-2 rounded-lg bg-emerald-600 text-white font-extrabold text-[11px] shadow transition cursor-pointer">
                                 Jalur 1 (Otomatis)
                             </button>
-                            <button type="button" id="direct-jalur-btn-manual" onclick="switchDirectQrisJalur('manual')" class="py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer">
+                            <button type="button" id="direct-jalur-btn-manual" onclick="switchDirectQrisJalur('manual')" class="py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition cursor-pointer">
                                 Jalur 2 (Manual)
                             </button>
                         </div>
 
                         <!-- Compact Buyer Data sync -->
-                        <div class="space-y-2 text-xs">
-                            <input type="text" id="direct-qris-buyer-name" placeholder="Nama Lengkap Pembeli *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <input type="text" id="direct-qris-buyer-address" placeholder="Alamat Pengiriman Lengkap *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <div class="space-y-1.5 text-[11px]">
+                            <input type="text" id="direct-qris-buyer-name" placeholder="Nama Lengkap Pembeli *" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="text" id="direct-qris-buyer-address" placeholder="Alamat Pengiriman Lengkap *" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
 
                         <!-- Jalur 1 Auto Panel -->
-                        <div id="direct-jalur-panel-auto" class="space-y-2.5 text-xs">
+                        <div id="direct-jalur-panel-auto" class="space-y-1.5 text-[11px]">
                             <div class="font-extrabold text-emerald-700">Otomatis (Scan QRIS / TuQR)</div>
-                            <p class="text-[11px] text-slate-600">Bayar sesuai nominal <b id="direct-qris-nominal-text">$0.00</b> untuk konfirmasi pesanan.</p>
-                            <input type="text" id="direct-qris-ref" placeholder="Ref / ID Transaksi QRIS *" class="w-full px-3 py-2.5 border border-emerald-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <input type="text" id="direct-qris-nominal-input" readonly value="$0.00" class="w-full px-3 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs font-extrabold text-slate-800">
-                            <button type="button" onclick="submitDirectQrisOrder('auto')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <p class="text-[10px] text-slate-600 leading-tight">Bayar sesuai nominal <b id="direct-qris-nominal-text">$0.00</b> untuk konfirmasi.</p>
+                            <input type="text" id="direct-qris-ref" placeholder="Ref / ID Transaksi QRIS *" class="w-full px-2.5 py-1.5 border border-emerald-200 rounded-lg text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="text" id="direct-qris-nominal-input" readonly value="$0.00" class="w-full px-2.5 py-1.5 border border-slate-200 bg-slate-50 rounded-lg text-[11px] font-extrabold text-slate-800">
+                            <button type="button" onclick="submitDirectQrisOrder('auto')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] py-2 rounded-lg shadow transition cursor-pointer flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-square-check"></i> Verifikasi &amp; Aktifkan Pesanan
                             </button>
                         </div>
 
                         <!-- Jalur 2 Manual Proof Panel -->
-                        <div id="direct-jalur-panel-manual" class="hidden space-y-2.5 text-xs">
+                        <div id="direct-jalur-panel-manual" class="hidden space-y-1.5 text-[11px]">
                             <div class="font-extrabold text-indigo-700">Manual (Upload Bukti QRIS / Transfer)</div>
-                            <p class="text-[11px] text-slate-600">Unggah screenshot/foto bukti bayar QRIS untuk dikonfirmasi oleh Admin.</p>
-                            <input type="file" id="direct-qris-proof-file" accept="image/*" onchange="previewDirectQrisProof(event)" class="w-full text-xs text-slate-700 bg-slate-50 border border-slate-200 p-2 rounded-xl cursor-pointer">
-                            <div id="direct-qris-proof-preview-wrap" class="hidden flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
-                                <img id="direct-qris-proof-preview-img" src="" alt="Preview Bukti QRIS" class="w-10 h-10 object-cover rounded-lg border bg-white">
+                            <p class="text-[10px] text-slate-600 leading-tight">Unggah screenshot/foto bukti bayar untuk dikonfirmasi Admin.</p>
+                            <input type="file" id="direct-qris-proof-file" accept="image/*" onchange="previewDirectQrisProof(event)" class="w-full text-[11px] text-slate-700 bg-slate-50 border border-slate-200 p-1.5 rounded-lg cursor-pointer">
+                            <div id="direct-qris-proof-preview-wrap" class="hidden flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-lg p-1.5">
+                                <img id="direct-qris-proof-preview-img" src="" alt="Preview Bukti QRIS" class="w-8 h-8 object-cover rounded border bg-white">
                                 <span class="text-[10px] font-bold text-emerald-700">Foto bukti siap dikirim</span>
                             </div>
-                            <button type="button" onclick="submitDirectQrisOrder('manual')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <button type="button" onclick="submitDirectQrisOrder('manual')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px] py-2 rounded-lg shadow transition cursor-pointer flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-paper-plane"></i> Kirim Bukti &amp; Proses Pesanan
                             </button>
                         </div>
 
-                        <button type="button" onclick="switchToCartFromQris()" class="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">
+                        <button type="button" onclick="switchToCartFromQris()" class="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] py-1.5 rounded-lg transition cursor-pointer">
                             &larr; Kembali ke Keranjang
                         </button>
-                        <p class="text-[10px] text-slate-400 leading-tight">*Salin &amp; catat Kode Order <b>#SERP</b> di atas agar Anda bisa melacak status pesanan kapan saja di menu <b>Lacak Produk</b>.</p>
+                        <p class="text-[9px] text-slate-400 leading-tight">*Salin &amp; catat Kode Order <b>#SERP</b> di atas untuk melacak di menu <b>Lacak Produk</b>.</p>
                     </div>
                 </div>
             </div>
@@ -5856,17 +5856,17 @@
             if (currentDirectQrisJalur === 'auto') {
                 if (autoPanel) autoPanel.classList.remove('hidden');
                 if (manualPanel) manualPanel.classList.add('hidden');
-                if (autoBtn) autoBtn.className = 'py-2 px-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow transition cursor-pointer';
-                if (manualBtn) manualBtn.className = 'py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer';
-                if (topAuto) topAuto.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate';
-                if (topManual) topManual.className = 'py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
+                if (autoBtn) autoBtn.className = 'py-1.5 px-2 rounded-lg bg-emerald-600 text-white font-extrabold text-[11px] shadow transition cursor-pointer';
+                if (manualBtn) manualBtn.className = 'py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition cursor-pointer';
+                if (topAuto) topAuto.className = 'py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white shadow transition cursor-pointer truncate';
+                if (topManual) topManual.className = 'py-1.5 px-2.5 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
             } else {
                 if (autoPanel) autoPanel.classList.add('hidden');
                 if (manualPanel) manualPanel.classList.remove('hidden');
-                if (autoBtn) autoBtn.className = 'py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer';
-                if (manualBtn) manualBtn.className = 'py-2 px-3 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow transition cursor-pointer';
-                if (topAuto) topAuto.className = 'py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
-                if (topManual) topManual.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate';
+                if (autoBtn) autoBtn.className = 'py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-[11px] transition cursor-pointer';
+                if (manualBtn) manualBtn.className = 'py-1.5 px-2 rounded-lg bg-indigo-600 text-white font-extrabold text-[11px] shadow transition cursor-pointer';
+                if (topAuto) topAuto.className = 'py-1.5 px-2.5 rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
+                if (topManual) topManual.className = 'py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white shadow transition cursor-pointer truncate';
             }
         }
 
