@@ -1112,8 +1112,8 @@
     <div id="admin-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
         <div id="admin-modal-card" class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             
-            <!-- Modal Header -->
-            <div class="p-4 border-b bg-gray-900 text-white flex justify-between items-center gap-2">
+            <!-- Modal Header (Shown for Login / Master Reset views) -->
+            <div id="admin-modal-top-header" class="p-4 border-b bg-[#172B69] text-white flex justify-between items-center gap-2 shrink-0">
                 <h3 class="font-bold text-base flex items-center gap-2 min-w-0 truncate">
                     <i class="fa-solid fa-user-shield text-yellow-400"></i>
                     <span id="admin-modal-title" data-i18n="admin_panel_title">Painel Admin Serprima</span>
@@ -1225,32 +1225,192 @@
                 </div>
             </div>
 
-            <!-- ADMIN DASHBOARD PANEL -->
-            <div id="admin-dashboard-view" class="flex-1 flex flex-col hidden overflow-hidden">
-                <!-- Dashboard Navigation Tabs -->
-                <div class="bg-gray-100 border-b flex flex-wrap text-[11px] sm:text-xs font-bold">
-                    <button onclick="switchAdminTab('products')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-serprima text-serprima font-bold cursor-pointer transition text-center" id="tab-btn-products">
-                        <i class="fa-solid fa-box mr-1"></i> <span data-i18n="admin_tab_products">Post Barang & Varian</span>
-                    </button>
-                    <button onclick="switchAdminTab('orders')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center" id="tab-btn-orders">
-                        <i class="fa-solid fa-clipboard-list mr-1"></i> <span data-i18n="admin_tab_orders">Data Pedidu (Orders)</span>
-                    </button>
-                    <button onclick="switchAdminTab('currency')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center" id="tab-btn-currency">
-                        <i class="fa-solid fa-coins mr-1"></i> <span data-i18n="admin_tab_currency">Kurs Mata Uang</span>
-                    </button>
-                    <button onclick="switchAdminTab('banner')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center" id="tab-btn-banner">
-                        <i class="fa-solid fa-images mr-1"></i> <span data-i18n="admin_tab_banner">Atur Banner Slider</span>
-                    </button>
-                    <button onclick="switchAdminTab('social')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center" id="tab-btn-social">
-                        <i class="fa-solid fa-sliders mr-1"></i> <span data-i18n="admin_tab_social">Logo, Brand, Pembayaran & Kurir</span>
-                    </button>
-                    <button onclick="switchAdminTab('ai')" class="admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center" id="tab-btn-ai">
-                        <i class="fa-solid fa-robot mr-1 text-blue-600"></i> <span data-i18n="admin_tab_ai">AI Agent Support</span>
-                    </button>
-                </div>
+            <!-- ADMIN DASHBOARD PANEL (SilverLogix SaaS Layout) -->
+            <div id="admin-dashboard-view" class="flex-1 flex flex-col md:flex-row hidden overflow-hidden bg-[#F4F7FC]">
+                <!-- LEFT NAVY SIDEBAR -->
+                <aside class="w-full md:w-60 bg-[#172B69] text-white flex flex-col justify-between shrink-0 md:h-full border-b md:border-b-0 md:border-r border-[#102050]">
+                    <div>
+                        <!-- Brand Header in Sidebar -->
+                        <div class="px-4 py-4 flex items-center justify-between gap-2 border-b border-white/10">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-layer-group text-sky-300 text-base"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <div id="admin-sidebar-brand-name" class="font-extrabold text-sm tracking-tight text-white truncate">Serprima Admin</div>
+                                    <div class="text-[10px] text-blue-200 truncate" data-i18n="admin_sidebar_sub">Store Operations</div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="closeAdminModal()" class="md:hidden text-blue-200 hover:text-white text-lg px-1 cursor-pointer">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <!-- Sidebar Navigation Links (Vertical on Desktop, Scrollable Pills on Mobile) -->
+                        <nav class="p-2.5 md:p-3 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-x-visible custom-scrollbar text-xs font-semibold">
+                            <button onclick="switchAdminTab('products')" id="tab-btn-products" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-box w-4 text-center"></i>
+                                <span data-i18n="admin_tab_products">Post Barang & Varian</span>
+                            </button>
+                            <button onclick="switchAdminTab('orders')" id="tab-btn-orders" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-clipboard-list w-4 text-center"></i>
+                                <span data-i18n="admin_tab_orders">Data Pedidu (Orders)</span>
+                            </button>
+                            <button onclick="switchAdminTab('currency')" id="tab-btn-currency" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-coins w-4 text-center"></i>
+                                <span data-i18n="admin_tab_currency">Kurs Mata Uang</span>
+                            </button>
+                            <button onclick="switchAdminTab('banner')" id="tab-btn-banner" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-images w-4 text-center"></i>
+                                <span data-i18n="admin_tab_banner">Atur Banner Slider</span>
+                            </button>
+                            <button onclick="switchAdminTab('social')" id="tab-btn-social" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-sliders w-4 text-center"></i>
+                                <span data-i18n="admin_tab_social">Logo, Brand, Bayar & Kurir</span>
+                            </button>
+                            <button onclick="switchAdminTab('ai')" id="tab-btn-ai" class="admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0">
+                                <i class="fa-solid fa-robot w-4 text-center text-sky-300"></i>
+                                <span data-i18n="admin_tab_ai">AI Agent Support</span>
+                            </button>
+                        </nav>
+                    </div>
+
+                    <!-- Sidebar Bottom Tracking Card & Admin Session -->
+                    <div class="hidden md:block p-3 space-y-3">
+                        <div class="bg-white/10 border border-white/15 rounded-2xl p-3 space-y-2 text-[11px]">
+                            <p class="text-blue-100 leading-snug font-medium" data-i18n="admin_sidebar_track_desc">Pantau pengiriman &amp; konfirmasi pesanan secara real-time.</p>
+                            <button type="button" onclick="closeAdminModal(); openTrackingModal();" class="w-full bg-white hover:bg-blue-50 text-[#172B69] font-extrabold py-2 px-3 rounded-xl flex items-center justify-between text-xs shadow-sm transition cursor-pointer">
+                                <span data-i18n="admin_sidebar_track_btn">Track Now</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </button>
+                        </div>
+
+                        <div class="border-t border-white/10 pt-2.5 flex items-center justify-between text-[11px]">
+                            <span class="text-blue-200 flex items-center gap-1 min-w-0 truncate">
+                                <b id="admin-logged-in-label" class="text-white font-bold truncate">••••••</b>
+                                <button type="button" onclick="toggleAdminNameVisibility()" class="p-1 focus:outline-none shrink-0" title="Tampilkan / Sembunyikan ID Admin">
+                                    <i id="admin-name-eye-icon" class="fa-solid fa-eye-slash text-blue-200 hover:text-white transition cursor-pointer"></i>
+                                </button>
+                            </span>
+                            <button onclick="logoutAdmin()" class="bg-white/15 hover:bg-red-500/80 text-white font-bold py-1 px-2.5 rounded-lg cursor-pointer transition shrink-0 text-[10px]">
+                                <i class="fa-solid fa-right-from-bracket mr-1"></i><span data-i18n="admin_logout_btn">Logout</span>
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- RIGHT WORKSPACE AREA -->
+                <div class="flex-1 flex flex-col overflow-hidden bg-[#F4F7FC]">
+                    <!-- Clean White SaaS Top Bar -->
+                    <div class="bg-white border-b border-[#E5EBF5] px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                        <div class="relative flex-1 max-w-sm">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="admin-global-search-input" oninput="handleAdminGlobalSearch(this.value)" data-i18n-placeholder="admin_topbar_search_ph" placeholder="Cari produk, order #SERP, pelanggan..." class="w-full pl-8 pr-3 py-1.5 bg-[#F4F7FC] border border-[#E5EBF5] rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#4F7AF6]">
+                        </div>
+                        <div class="flex items-center gap-2 sm:gap-3 text-xs">
+                            <span id="admin-topbar-date" class="hidden sm:inline-flex items-center gap-1.5 bg-[#F4F7FC] border border-[#E5EBF5] text-slate-600 font-semibold px-3 py-1.5 rounded-xl text-[11px]"></span>
+                            <button type="button" onclick="switchAdminTab('orders')" class="relative w-8 h-8 rounded-xl bg-[#F4F7FC] border border-[#E5EBF5] text-[#172B69] hover:bg-[#E7EEFC] flex items-center justify-center cursor-pointer" title="Lihat Pesanan Masuk">
+                                <i class="fa-solid fa-bell text-xs"></i>
+                                <span id="admin-notif-badge" class="hidden absolute -top-1 -right-1 bg-[#EF4444] text-white text-[9px] font-extrabold px-1.5 rounded-full">0</span>
+                            </button>
+                            <select id="admin-dashboard-lang-selector" onchange="changeLanguage(this.value)" title="Bahasa Panel Admin" class="bg-[#F4F7FC] text-[#172B69] border border-[#E5EBF5] rounded-xl px-2 py-1.5 text-[11px] font-bold focus:outline-none cursor-pointer">
+                                <option value="tl">&#127481;&#127473; TL</option>
+                                <option value="id">&#127470;&#127465; ID</option>
+                                <option value="en">&#127482;&#127480; EN</option>
+                                <option value="pt">&#127477;&#127481; PT</option>
+                            </select>
+                            <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-[#E5EBF5]">
+                                <div class="w-7 h-7 rounded-full bg-[#172B69] text-white flex items-center justify-center text-[11px] font-bold">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                </div>
+                                <div class="leading-tight">
+                                    <div class="font-bold text-[11px] text-slate-800" id="admin-topbar-brand">Serprima</div>
+                                    <div class="text-[9px] text-emerald-600 font-bold" data-i18n="admin_role_label">Head Admin</div>
+                                </div>
+                            </div>
+                            <button onclick="logoutAdmin()" class="md:hidden bg-slate-700 hover:bg-slate-800 text-white font-bold py-1.5 px-2.5 rounded-xl text-[10px] cursor-pointer">
+                                <span data-i18n="admin_logout_btn">Logout</span>
+                            </button>
+                            <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 flex items-center justify-center cursor-pointer transition" title="Tutup Panel Admin">
+                                <i class="fa-solid fa-xmark text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SCROLLABLE WORKSPACE CONTENT -->
+                    <div class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-5">
+                        <!-- Dashboard Heading + 4 KPI Metric Cards Row (SilverLogix Style) -->
+                        <div class="space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight" data-i18n="admin_dash_heading">Dashboard</h4>
+                                    <p class="text-xs text-slate-500" data-i18n="admin_dash_sub">Ringkasan operasional produk, pesanan &amp; pendapatan toko</p>
+                                </div>
+                                <select onchange="applyOrderFilter(this.value)" id="admin-kpi-period-select" class="bg-white border border-[#E5EBF5] text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl shadow-sm focus:outline-none cursor-pointer">
+                                    <option value="all" data-i18n="admin_filter_all">Semua Waktu</option>
+                                    <option value="today" data-i18n="admin_filter_today">Hari Ini</option>
+                                    <option value="week" data-i18n="admin_filter_week">Minggu Ini</option>
+                                    <option value="month" data-i18n="admin_filter_month">Bulan Ini</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                                <!-- KPI 1: Total Orders -->
+                                <div onclick="switchAdminTab('orders')" class="bg-white rounded-2xl border border-[#E5EBF5] p-3.5 shadow-sm hover:shadow transition cursor-pointer flex items-center justify-between gap-2">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-xl bg-[#EEF2FF] text-[#37419A] flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-truck-fast"></i></span>
+                                            <span class="text-[11px] font-bold text-slate-500 truncate" data-i18n="kpi_total_orders">Total Pesanan</span>
+                                        </div>
+                                        <div id="kpi-total-orders" class="text-xl font-black text-slate-900 pl-1">0</div>
+                                        <div class="text-[10px] font-bold text-emerald-600 pl-1">&#8593; Live Database</div>
+                                    </div>
+                                    <svg class="w-12 h-8 text-indigo-400 shrink-0 hidden sm:block" viewBox="0 0 60 30" fill="none"><path d="M2 24 C12 20, 18 14, 28 16 C38 18, 46 8, 58 5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                                </div>
+
+                                <!-- KPI 2: Active Products -->
+                                <div onclick="switchAdminTab('products')" class="bg-white rounded-2xl border border-[#E5EBF5] p-3.5 shadow-sm hover:shadow transition cursor-pointer flex items-center justify-between gap-2">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-xl bg-[#ECFDF5] text-[#10B981] flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-boxes-stacked"></i></span>
+                                            <span class="text-[11px] font-bold text-slate-500 truncate" data-i18n="kpi_total_products">Produk Aktif</span>
+                                        </div>
+                                        <div id="kpi-total-products" class="text-xl font-black text-slate-900 pl-1">0</div>
+                                        <div class="text-[10px] font-bold text-emerald-600 pl-1">&#8593; Katalog Aktif</div>
+                                    </div>
+                                    <svg class="w-12 h-8 text-emerald-400 shrink-0 hidden sm:block" viewBox="0 0 60 30" fill="none"><path d="M2 22 C15 10, 25 18, 36 10 C45 4, 52 9, 58 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                                </div>
+
+                                <!-- KPI 3: Pending / Confirmation Orders -->
+                                <div onclick="switchAdminTab('orders')" class="bg-white rounded-2xl border border-[#E5EBF5] p-3.5 shadow-sm hover:shadow transition cursor-pointer flex items-center justify-between gap-2">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-xl bg-[#FFFBEB] text-[#F59E0B] flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                                            <span class="text-[11px] font-bold text-slate-500 truncate" data-i18n="kpi_pending_orders">Perlu Konfirmasi</span>
+                                        </div>
+                                        <div id="kpi-pending-orders" class="text-xl font-black text-slate-900 pl-1">0</div>
+                                        <div class="text-[10px] font-bold text-amber-600 pl-1">&#9203; Batas 48 Jam</div>
+                                    </div>
+                                    <svg class="w-12 h-8 text-amber-400 shrink-0 hidden sm:block" viewBox="0 0 60 30" fill="none"><path d="M2 14 C14 8, 26 24, 38 15 C46 10, 52 18, 58 22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                                </div>
+
+                                <!-- KPI 4: Total Revenue -->
+                                <div onclick="switchAdminTab('orders')" class="bg-white rounded-2xl border border-[#E5EBF5] p-3.5 shadow-sm hover:shadow transition cursor-pointer flex items-center justify-between gap-2">
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-xl bg-[#F5F3FF] text-[#7C3AED] flex items-center justify-center text-xs shrink-0"><i class="fa-solid fa-sack-dollar"></i></span>
+                                            <span class="text-[11px] font-bold text-slate-500 truncate" data-i18n="kpi_total_revenue">Total Pendapatan</span>
+                                        </div>
+                                        <div id="kpi-total-revenue" class="text-lg sm:text-xl font-black text-slate-900 pl-1 truncate">$0.00</div>
+                                        <div class="text-[10px] font-bold text-violet-600 pl-1">&#8593; Active Orders</div>
+                                    </div>
+                                    <svg class="w-12 h-8 text-violet-400 shrink-0 hidden sm:block" viewBox="0 0 60 30" fill="none"><path d="M2 25 C14 22, 24 18, 36 12 C46 7, 52 10, 58 4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                                </div>
+                            </div>
+                        </div>
 
                 <!-- Tab 1: Product & Variant Management -->
-                <div id="tab-content-products" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1">
+                <div id="tab-content-products" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4">
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-3">
                         <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2">
                             <i class="fa-solid fa-boxes-stacked text-serprima"></i>
@@ -1396,7 +1556,7 @@
                 </div>
 
                 <!-- Tab 2: Orders Management -->
-                <div id="tab-content-orders" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 hidden">
+                <div id="tab-content-orders" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4 hidden">
                     <div class="flex flex-col gap-3 border-b pb-3">
                         <div class="flex justify-between items-center">
                             <h4 class="font-bold text-sm text-gray-800" data-i18n="admin_orders_title">Daftar Pesanan Masuk & Laporan Jualan</h4>
@@ -1455,16 +1615,16 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full text-xs text-left border rounded-xl overflow-hidden shadow-sm">
-                            <thead class="bg-gray-100 uppercase text-gray-700">
+                        <table class="w-full text-xs text-left border border-[#E5EBF5] rounded-xl overflow-hidden">
+                            <thead class="bg-[#EEF3FB] text-[#172B69] font-bold">
                                 <tr>
-                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_no">No</th>
-                                    <th class="p-2 border" data-i18n="admin_prod_col_img">Gambar</th>
-                                    <th class="p-2 border" data-i18n="admin_prod_col_name">Produk</th>
-                                    <th class="p-2 border" data-i18n="admin_prod_col_price">Harga Jual</th>
-                                    <th class="p-2 border" data-i18n="admin_prod_col_orig">Harga Coret</th>
-                                    <th class="p-2 border" data-i18n="admin_prod_col_var">Varian</th>
-                                    <th class="p-2 border text-center" data-i18n="admin_prod_col_act">Aksi & Urutan</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]">Order ID</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]" data-i18n="admin_order_col_client">Pelanggan &amp; Alamat</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]" data-i18n="admin_order_col_pay">Pembayaran &amp; Kurir</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]">Total</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]">Status</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5]" data-i18n="admin_order_col_update">Update Status</th>
+                                    <th class="p-2.5 border-b border-[#DCE5F5] text-center" data-i18n="admin_order_col_act">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="admin-orders-list-body"></tbody>
@@ -1473,7 +1633,7 @@
                 </div>
 
                 <!-- Tab 3: Currency Settings -->
-                <div id="tab-content-currency" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 hidden">
+                <div id="tab-content-currency" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4 hidden">
                     <h4 class="font-bold text-sm text-gray-800 border-b pb-2" data-i18n="admin_curr_title">Pengaturan Kurs & Mata Uang Display</h4>
                     <div class="space-y-3 text-xs max-w-sm">
                         <div>
@@ -1494,7 +1654,7 @@
                 </div>
 
                 <!-- Tab 4: Multi-Image Banner Slider Settings -->
-                <div id="tab-content-banner" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 hidden">
+                <div id="tab-content-banner" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4 hidden">
                     <h4 class="font-bold text-sm text-gray-800 border-b pb-2" data-i18n="admin_banner_title">Atur Promo Banner Slider (Bebas Tambah Banyak Gambar)</h4>
                     <div class="space-y-3 text-xs">
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1539,7 +1699,7 @@
                 </div>
 
                 <!-- Tab 5: Logo, Brand, Theme Color, Payment Methods with QR Code & Courier Settings -->
-                <div id="tab-content-social" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 hidden">
+                <div id="tab-content-social" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4 hidden">
                     <h4 class="font-bold text-sm text-gray-800 border-b pb-2" data-i18n="admin_social_header">Pengaturan Logo, Brand, Tema Warna, Metode Pembayaran (dengan QR Code) & Kurir</h4>
                     <div class="space-y-4 text-xs">
                         <div>
@@ -1702,7 +1862,7 @@
                 </div>
 
                 <!-- Tab 6: Custom AI Agent Support Settings -->
-                <div id="tab-content-ai" class="p-5 overflow-y-auto custom-scrollbar space-y-4 flex-1 hidden">
+                <div id="tab-content-ai" class="bg-white rounded-2xl border border-[#E5EBF5] shadow-sm p-4 sm:p-5 space-y-4 hidden">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                         <div>
                             <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2">
@@ -1810,19 +1970,7 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- Dashboard Footer -->
-                <div class="p-3 border-t bg-gray-100 flex justify-between items-center text-xs">
-                    <span class="text-gray-500 flex items-center gap-1">
-                        <span data-i18n="admin_logged_in_as">Logged in as:</span> 
-                        <b id="admin-logged-in-label" class="text-gray-800 font-bold">••••••</b>
-                        <button type="button" onclick="toggleAdminNameVisibility()" class="p-1 focus:outline-none" title="Tampilkan / Sembunyikan ID Admin">
-                            <i id="admin-name-eye-icon" class="fa-solid fa-eye-slash text-gray-400 hover:text-serprima transition cursor-pointer"></i>
-                        </button>
-                    </span>
-                    <button onclick="logoutAdmin()" class="bg-gray-700 hover:bg-gray-800 text-white font-bold py-1.5 px-3 rounded-lg cursor-pointer">
-                        <span data-i18n="admin_logout_btn">Logout</span>
-                    </button>
+                    </div>
                 </div>
             </div>
 
@@ -2643,6 +2791,21 @@
                 trust_pay_sub: "QRIS, Transfer Bank & COD",
                 trust_support_title: "Suporte AI 24/7",
                 trust_support_sub: "Prontu ajuda & rastreia pedidu",
+                admin_sidebar_sub: "Operasionál Loja",
+                admin_sidebar_track_desc: "Haree entrega & konfirmasaun pedidu iha tempu reál.",
+                admin_sidebar_track_btn: "Rastreia Agora",
+                admin_topbar_search_ph: "Buka produtu, pedidu #SERP, kliante...",
+                admin_role_label: "Admin Prinsipál",
+                admin_dash_heading: "Painel Kontrolu",
+                admin_dash_sub: "Rezumu operasionál produtu, pedidu & rendimentu loja",
+                kpi_total_orders: "Total Pedidu",
+                kpi_total_products: "Produtu Ativu",
+                kpi_pending_orders: "Presiza Konfirmasaun",
+                kpi_total_revenue: "Total Rendimentu",
+                admin_order_col_client: "Kliante & Enderesu",
+                admin_order_col_pay: "Pagamentu & Kurir",
+                admin_order_col_update: "Atualiza Estadu",
+                admin_order_col_act: "Asaun",
                 admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
                 admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
                 admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
@@ -2972,6 +3135,21 @@
                 trust_pay_sub: "QRIS, Transfer Bank & COD",
                 trust_support_title: "Dukungan AI 24/7",
                 trust_support_sub: "Siap bantu & lacak order",
+                admin_sidebar_sub: "Operasional Toko",
+                admin_sidebar_track_desc: "Pantau pengiriman & konfirmasi pesanan secara real-time.",
+                admin_sidebar_track_btn: "Lacak Sekarang",
+                admin_topbar_search_ph: "Cari produk, order #SERP, pelanggan...",
+                admin_role_label: "Head Admin",
+                admin_dash_heading: "Dashboard",
+                admin_dash_sub: "Ringkasan operasional produk, pesanan & pendapatan toko",
+                kpi_total_orders: "Total Pesanan",
+                kpi_total_products: "Produk Aktif",
+                kpi_pending_orders: "Perlu Konfirmasi",
+                kpi_total_revenue: "Total Pendapatan",
+                admin_order_col_client: "Pelanggan & Alamat",
+                admin_order_col_pay: "Pembayaran & Kurir",
+                admin_order_col_update: "Update Status",
+                admin_order_col_act: "Aksi",
                 admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
                 admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
                 admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
@@ -3301,6 +3479,21 @@
                 trust_pay_sub: "QRIS, Bank Transfer & COD",
                 trust_support_title: "24/7 AI Support",
                 trust_support_sub: "Here to help & track orders",
+                admin_sidebar_sub: "Store Operations",
+                admin_sidebar_track_desc: "Monitor deliveries & confirm orders in real time.",
+                admin_sidebar_track_btn: "Track Now",
+                admin_topbar_search_ph: "Search products, #SERP orders, customers...",
+                admin_role_label: "Head Admin",
+                admin_dash_heading: "Dashboard",
+                admin_dash_sub: "Overview of your store operations & analytics",
+                kpi_total_orders: "Total Orders",
+                kpi_total_products: "Active Products",
+                kpi_pending_orders: "Pending Orders",
+                kpi_total_revenue: "Total Revenue",
+                admin_order_col_client: "Customer & Address",
+                admin_order_col_pay: "Payment & Courier",
+                admin_order_col_update: "Update Status",
+                admin_order_col_act: "Actions",
                 admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
                 admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
                 admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
@@ -3630,6 +3823,21 @@
                 trust_pay_sub: "QRIS, Transferência & COD",
                 trust_support_title: "Suporte IA 24/7",
                 trust_support_sub: "Pronto para ajudar e rastrear",
+                admin_sidebar_sub: "Operações da Loja",
+                admin_sidebar_track_desc: "Acompanhe entregas e confirme pedidos em tempo real.",
+                admin_sidebar_track_btn: "Rastrear Agora",
+                admin_topbar_search_ph: "Buscar produtos, pedidos #SERP, clientes...",
+                admin_role_label: "Admin Principal",
+                admin_dash_heading: "Painel",
+                admin_dash_sub: "Resumo operacional de produtos, pedidos e receita",
+                kpi_total_orders: "Total de Pedidos",
+                kpi_total_products: "Produtos Ativos",
+                kpi_pending_orders: "Pendentes",
+                kpi_total_revenue: "Receita Total",
+                admin_order_col_client: "Cliente e Endereço",
+                admin_order_col_pay: "Pagamento e Envio",
+                admin_order_col_update: "Atualizar Estado",
+                admin_order_col_act: "Ações",
                 admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
                 admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
                 admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
@@ -7638,6 +7846,7 @@
         function setAdminModalFullscreen(isFull) {
             const modal = document.getElementById('admin-modal');
             const card = document.getElementById('admin-modal-card');
+            const topHeader = document.getElementById('admin-modal-top-header');
             if (!modal || !card) return;
 
             if (isFull) {
@@ -7645,12 +7854,15 @@
                 modal.classList.add('p-0');
                 card.classList.remove('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
                 card.classList.add('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
+                if (topHeader) topHeader.classList.add('hidden');
             } else {
                 modal.classList.remove('p-0');
                 modal.classList.add('p-4');
                 card.classList.remove('max-w-none', 'w-screen', 'h-screen', 'h-[100dvh]', 'max-h-none', 'rounded-none');
                 card.classList.add('max-w-3xl', 'rounded-2xl', 'max-h-[90vh]');
+                if (topHeader) topHeader.classList.remove('hidden');
             }
+            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
         }
 
         function openAdminModal() {
@@ -8802,6 +9014,56 @@
             }
         }
 
+        function updateAdminDashboardKpis() {
+            const validOrders = (Array.isArray(globalOrders) ? globalOrders : []).filter(o => !isOrderExpiredUnpaid(o));
+            const totalOrdersEl = document.getElementById('kpi-total-orders');
+            const totalProductsEl = document.getElementById('kpi-total-products');
+            const pendingEl = document.getElementById('kpi-pending-orders');
+            const revenueEl = document.getElementById('kpi-total-revenue');
+            const notifEl = document.getElementById('admin-notif-badge');
+            const dateEl = document.getElementById('admin-topbar-date');
+            const sidebarBrand = document.getElementById('admin-sidebar-brand-name');
+            const topbarBrand = document.getElementById('admin-topbar-brand');
+
+            const pendingCount = validOrders.filter(o => isOrderUnpaid(o) || o.status === 'Menunggu Konfirmasi').length;
+            const totalRev = validOrders.reduce((acc, o) => acc + (parseFloat(o.total_price) || 0), 0);
+
+            if (totalOrdersEl) totalOrdersEl.innerText = String(validOrders.length);
+            if (totalProductsEl) totalProductsEl.innerText = String(Array.isArray(globalProducts) ? globalProducts.length : 0);
+            if (pendingEl) pendingEl.innerText = String(pendingCount);
+            if (revenueEl) revenueEl.innerText = typeof formatPrice === 'function' ? formatPrice(totalRev) : `$${totalRev.toFixed(2)}`;
+            if (notifEl) {
+                notifEl.innerText = String(pendingCount);
+                if (pendingCount > 0) notifEl.classList.remove('hidden');
+                else notifEl.classList.add('hidden');
+            }
+            if (dateEl) {
+                const localeMap = { tl: 'id-ID', id: 'id-ID', en: 'en-US', pt: 'pt-PT' };
+                dateEl.innerHTML = `<i class="fa-regular fa-calendar mr-1 text-[#4F7AF6]"></i> ${new Date().toLocaleDateString(localeMap[currentLang] || 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+            }
+            const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima';
+            if (sidebarBrand) sidebarBrand.innerText = `${brand} Admin`;
+            if (topbarBrand) topbarBrand.innerText = brand;
+        }
+
+        function handleAdminGlobalSearch(query) {
+            let activeTab = 'products';
+            try { activeTab = localStorage.getItem('serprima_admin_active_tab') || 'products'; } catch (e) {}
+            if (activeTab === 'orders') {
+                const orderSearch = document.getElementById('admin-order-search-input');
+                if (orderSearch) {
+                    orderSearch.value = query;
+                    filterAdminOrders();
+                }
+            } else {
+                const prodSearch = document.getElementById('admin-product-search-input');
+                if (prodSearch) {
+                    prodSearch.value = query;
+                    filterAdminProducts();
+                }
+            }
+        }
+
         function switchAdminTab(tabName) {
             const tabs = ['products', 'orders', 'currency', 'banner', 'social', 'ai'];
             if (tabs.includes(tabName)) {
@@ -8811,13 +9073,14 @@
                 const btn = document.getElementById(`tab-btn-${t}`);
                 const content = document.getElementById(`tab-content-${t}`);
                 if (t === tabName) {
-                    if (btn) btn.className = "admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-serprima text-serprima font-bold cursor-pointer transition text-center";
+                    if (btn) btn.className = "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-[#4F7AF6] text-white shadow-md whitespace-nowrap cursor-pointer transition text-left shrink-0";
                     if (content) content.classList.remove('hidden');
                 } else {
-                    if (btn) btn.className = "admin-tab-btn flex-auto p-2 sm:p-3 border-b-2 border-transparent text-gray-600 hover:text-serprima hover:bg-gray-200 font-bold cursor-pointer transition text-center";
+                    if (btn) btn.className = "admin-tab-btn flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[#CBD5F0] hover:bg-white/10 hover:text-white whitespace-nowrap cursor-pointer transition text-left shrink-0";
                     if (content) content.classList.add('hidden');
                 }
             });
+            updateAdminDashboardKpis();
         }
 
         function applyOrderFilter(filterType) {
@@ -8971,6 +9234,7 @@
 
             const countEl = document.getElementById('admin-order-search-count-num');
             if (countEl) countEl.innerText = `${filteredOrders.length} / ${globalOrders.length}`;
+            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
 
             if (filteredOrders.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-gray-400">
@@ -9011,28 +9275,34 @@
                                 ? labelPending
                                 : (st === 'Dikonfirmasi' ? labelConfirmed : labelProcess))));
 
+                const statusDotColor = (st === 'Selesai' || st === "To'o Ona" || st === 'Dikonfirmasi')
+                    ? 'bg-emerald-500'
+                    : (st === 'Dikirim' || st === 'Envia' || st === 'Menunggu Konfirmasi'
+                        ? 'bg-amber-500'
+                        : (unpaidOrder ? 'bg-red-500' : 'bg-blue-500'));
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-gray-50 transition-colors";
+                tr.className = "hover:bg-[#F8FAFF] transition-colors border-b border-[#EEF2F9]";
                 tr.innerHTML = `
-                    <td class="p-2 border font-bold text-serprima">${o.order_code || '#SERP-1001'}</td>
-                    <td class="p-2 border">
+                    <td class="p-2.5 font-bold text-[#3B66E0]">${o.order_code || '#SERP-1001'}</td>
+                    <td class="p-2.5">
                         <div class="font-bold text-gray-800">${o.buyer_name}</div>
                         <div class="text-[10px] text-gray-500 line-clamp-1" title="${o.buyer_address}">${o.buyer_address}</div>
                         <div class="text-[9px] text-indigo-600 font-bold mt-1 bg-indigo-50 inline-block px-1.5 py-0.5 rounded">${new Date(o.created_at).toLocaleString('id-ID')}</div>
                     </td>
-                    <td class="p-2 border text-[11px] text-gray-600">
+                    <td class="p-2.5 text-[11px] text-gray-600">
                         <div class="truncate w-32" title="${o.payment_method}"><b>${t.admin_order_pay || 'Bayar:'}</b> ${o.payment_method && o.payment_method.includes(' || PROOF:') ? o.payment_method.split(' || PROOF:')[0] : (o.payment_method || 'COD')}</div>
                         ${o.payment_method && o.payment_method.includes(' || PROOF:') ? `<button onclick="viewPaymentProof('${o.order_code}')" class="mt-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded text-[9px] font-bold border border-blue-300 flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-image"></i> ${t.admin_order_proof_btn || 'Lihat Bukti'}</button>` : ''}
                         ${st === 'Menunggu Konfirmasi' ? `<button onclick="confirmAdminPayment('${o.id || o.order_code}')" class="mt-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[9px] font-bold flex items-center gap-1 cursor-pointer shadow-sm"><i class="fa-solid fa-check"></i> Konfirmasi Bayar</button>` : ''}
                         <div class="truncate w-32 mt-1" title="${o.expedition}"><b>${t.admin_order_courier || 'Kurir:'}</b> ${o.expedition || 'Kurir Toko'}</div>
                     </td>
-                    <td class="p-2 border font-black text-gray-900">${formatPrice(o.total_price)}</td>
-                    <td class="p-2 border font-bold">
-                        <span class="${statusBadgeClass} text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap">
+                    <td class="p-2.5 font-black text-gray-900">${formatPrice(o.total_price)}</td>
+                    <td class="p-2.5 font-bold">
+                        <span class="${statusBadgeClass} inline-flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full whitespace-nowrap">
+                            <span class="w-1.5 h-1.5 rounded-full ${statusDotColor}"></span>
                             ${statusBadgeText}
                         </span>
                     </td>
-                    <td class="p-2 border">
+                    <td class="p-2.5">
                         <select onchange="updateOrderStatus('${o.id || o.order_code}', this.value)" class="p-1.5 border border-gray-300 rounded-lg text-[11px] font-bold bg-white w-full focus:ring-1 focus:ring-serprima focus:outline-none">
                             <option value="Menunggu Pembayaran QRIS" ${unpaidOrder ? 'selected' : ''}>${labelUnpaid} (48j)</option>
                             <option value="Menunggu Konfirmasi" ${st === 'Menunggu Konfirmasi' ? 'selected' : ''}>${labelPending}</option>
@@ -9987,6 +10257,7 @@
 
             const countEl = document.getElementById('admin-search-count-num');
             if (countEl) countEl.innerText = `${matchedCount} / ${globalProducts.length}`;
+            if (typeof updateAdminDashboardKpis === 'function') updateAdminDashboardKpis();
         }
 
         function moveProductUp(index) {
@@ -10482,6 +10753,8 @@
             if (mainLangSel && mainLangSel.value !== lang) mainLangSel.value = lang;
             const adminLangSel = document.getElementById('admin-lang-selector');
             if (adminLangSel && adminLangSel.value !== lang) adminLangSel.value = lang;
+            const adminDashLangSel = document.getElementById('admin-dashboard-lang-selector');
+            if (adminDashLangSel && adminDashLangSel.value !== lang) adminDashLangSel.value = lang;
             const t = translations[lang] || translations['tl'];
 
             // Translasi dinamis Meta Tags (SEO & Sharing)
