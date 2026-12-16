@@ -5394,11 +5394,17 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const dbg = (typeof window !== 'undefined' && window.__lastDbHttpDebug) ? window.__lastDbHttpDebug : null;
             const st = httpStatus || errObj?.status || (dbg && dbg.status) || '';
             const code = errObj?.code || (dbg && dbg.code) || '';
-            const msg = errObj?.message || (dbg && dbg.message) || 'Unknown database error';
+            const rawMsg = errObj?.message && errObj.message !== '{}' ? errObj.message : '';
+            const dbgMsg = dbg && dbg.message && dbg.message !== '{}' ? dbg.message : '';
+            const msg = rawMsg || dbgMsg || (dbg && dbg.rawBody && dbg.rawBody !== '{}' ? dbg.rawBody : '') || (dbg && dbg.statusText) || 'Unknown database error';
             const details = errObj?.details || (dbg && dbg.details) || '';
             const hint = errObj?.hint || (dbg && dbg.hint) || '';
+            const reqInfo = (errObj?.method || dbg?.method) && (errObj?.url || dbg?.url)
+                ? `${errObj?.method || dbg.method} ${errObj?.url || dbg.url}`
+                : '';
             const parts = [];
             if (st) parts.push(`HTTP ${st}`);
+            if (reqInfo) parts.push(reqInfo);
             if (code) parts.push(`Code: ${code}`);
             if (msg) parts.push(msg);
             if (details) parts.push(`Details: ${details}`);
@@ -5409,6 +5415,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 message: msg,
                 details,
                 hint,
+                reqInfo,
                 summary: parts.join(' | ')
             };
         }
@@ -5441,60 +5448,103 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 localStorage.setItem('serprima_shop_settings_version', SHOP_SETTINGS_SEED_VERSION);
             } catch (e) { console.warn("Local storage save error:", e); }
 
-            if (isCanvasPreview || !supabaseClient) {
+            if (isCanvasPreview || (!supabaseClient && (typeof supabaseUrl === 'undefined' || !supabaseUrl || supabaseUrl.includes('GANTI-DENGAN')))) {
                 return { ok: true, localOnly: true };
             }
 
+            const baseApiUrl = String(typeof supabaseUrl !== 'undefined' ? supabaseUrl : '').replace(/\/+$/, '');
+            const apiKeyVal = String(typeof supabaseKey !== 'undefined' ? supabaseKey : '');
             const nowIso = new Date().toISOString();
             const targetId = activeShopSettingsRowId || 1;
+            const shopSettingsRestBase = `${baseApiUrl}/rest/v1/shop_settings`;
             let lastError = null;
             let lastStatus = null;
             if (typeof window !== 'undefined') window.__lastDbHttpDebug = null;
 
+            const directPostgrestRequest = async (method, url, payloadObj, preferHeader) => {
+                const execFetch = (typeof window !== 'undefined' && typeof window.__serprimaCompatibleFetch === 'function')
+                    ? window.__serprimaCompatibleFetch
+                    : fetch;
+                const headers = {
+                    'apikey': apiKeyVal,
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'Prefer': preferHeader
+                };
+                if (apiKeyVal && apiKeyVal.startsWith('eyJ')) {
+                    headers['Authorization'] = `Bearer ${apiKeyVal}`;
+                }
+
+                const resp = await execFetch(url, {
+                    method,
+                    headers,
+                    body: JSON.stringify(payloadObj)
+                });
+
+                const rawText = await resp.text().catch(() => '');
+                let parsedJson = null;
+                try { parsedJson = rawText ? JSON.parse(rawText) : null; } catch (e) {}
+
+                if (!resp.ok) {
+                    const errObj = {
+                        method,
+                        url,
+                        status: resp.status,
+                        statusText: resp.statusText || '',
+                        code: parsedJson?.code || '',
+                        message: parsedJson?.message || (rawText && rawText !== '{}' ? rawText : '') || resp.statusText || `HTTP ${resp.status}`,
+                        details: parsedJson?.details || '',
+                        hint: parsedJson?.hint || '',
+                        rawBody: rawText
+                    };
+                    if (typeof window !== 'undefined') window.__lastDbHttpDebug = errObj;
+                    return { ok: false, status: resp.status, rows: null, error: errObj };
+                }
+
+                const rows = Array.isArray(parsedJson) ? parsedJson : (parsedJson && typeof parsedJson === 'object' ? [parsedJson] : []);
+                return { ok: true, status: resp.status, rows, error: null };
+            };
+
             const trySavePayload = async (useExtended) => {
                 const writeBody = buildShopSettingsDbPayload(nowIso, useExtended);
 
-                const { data: updatedRows, error: updateError, status: updateStatus } = await supabaseClient
-                    .from('shop_settings')
-                    .update(writeBody)
-                    .eq('id', targetId)
-                    .select();
+                // 1. Direct PATCH ke /rest/v1/shop_settings?id=eq.1
+                const patchUrl = `${shopSettingsRestBase}?id=eq.${encodeURIComponent(targetId)}`;
+                const patchRes = await directPostgrestRequest('PATCH', patchUrl, writeBody, 'return=representation');
 
-                if (!updateError && Array.isArray(updatedRows) && updatedRows.length > 0) {
-                    activeShopSettingsRowId = updatedRows[0].id || targetId;
+                if (patchRes.ok && Array.isArray(patchRes.rows) && patchRes.rows.length > 0) {
+                    activeShopSettingsRowId = patchRes.rows[0].id || targetId;
                     window.__dbHasShopSettingsRow = true;
-                    return { ok: true, data: updatedRows[0], status: updateStatus };
+                    return { ok: true, method: 'PATCH', url: patchUrl, data: patchRes.rows[0], status: patchRes.status };
                 }
-                if (updateError) {
-                    lastError = updateError;
-                    lastStatus = updateStatus || updateError.status || lastStatus;
-                    if (useExtended && String(updateError.code || '') === 'PGRST204') {
+                if (!patchRes.ok) {
+                    lastError = patchRes.error;
+                    lastStatus = patchRes.status || lastStatus;
+                    if (useExtended && String(patchRes.error?.code || '') === 'PGRST204') {
                         return { retryCoreOnly: true };
                     }
+                    // Jika 404/400/401/403/500 pada PATCH bukan karena baris kosong, tetap coba POST UPSERT di bawah sebelum gagal
                 }
 
-                const { data: upsertedRows, error: upsertError, status: upsertStatus } = await supabaseClient
-                    .from('shop_settings')
-                    .upsert({ id: targetId, ...writeBody }, { onConflict: 'id' })
-                    .select();
+                // 2. Direct POST UPSERT ke /rest/v1/shop_settings?on_conflict=id
+                const upsertUrl = `${shopSettingsRestBase}?on_conflict=id`;
+                const upsertBody = { id: targetId, ...writeBody };
+                const upsertRes = await directPostgrestRequest('POST', upsertUrl, upsertBody, 'resolution=merge-duplicates,return=representation');
 
-                if (!upsertError && (!upsertedRows || upsertedRows.length > 0)) {
-                    if (Array.isArray(upsertedRows) && upsertedRows[0]?.id) {
-                        activeShopSettingsRowId = upsertedRows[0].id;
+                if (upsertRes.ok) {
+                    if (Array.isArray(upsertRes.rows) && upsertRes.rows[0]?.id) {
+                        activeShopSettingsRowId = upsertRes.rows[0].id;
                     }
                     window.__dbHasShopSettingsRow = true;
-                    return { ok: true, data: upsertedRows?.[0] || null, status: upsertStatus };
+                    return { ok: true, method: 'POST', url: upsertUrl, data: upsertRes.rows?.[0] || null, status: upsertRes.status };
                 }
-                if (upsertError) {
-                    lastError = upsertError;
-                    lastStatus = upsertStatus || upsertError.status || lastStatus;
-                    if (useExtended && String(upsertError.code || '') === 'PGRST204') {
+
+                if (upsertRes.error) {
+                    lastError = upsertRes.error;
+                    lastStatus = upsertRes.status || lastStatus;
+                    if (useExtended && String(upsertRes.error?.code || '') === 'PGRST204') {
                         return { retryCoreOnly: true };
                     }
-                }
-                if (!lastError && Array.isArray(upsertedRows) && upsertedRows.length === 0) {
-                    lastStatus = upsertStatus || lastStatus;
-                    lastError = new Error('Database tidak mengembalikan baris tersimpan (periksa izin SELECT / RLS tabel shop_settings).');
                 }
                 return null;
             };
