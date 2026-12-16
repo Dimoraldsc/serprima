@@ -86,7 +86,6 @@ services:
         }
         EOF
         nginx -g 'daemon off;'
-
 volumes:
   serprima_pg_data:
 networks:
