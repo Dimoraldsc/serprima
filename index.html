@@ -719,14 +719,14 @@
                     <span data-i18n="total_order">Total Pedidu:</span>
                     <span id="cart-total-price" class="text-serprima text-xl">$ 0.00</span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div id="cart-checkout-actions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button id="btn-checkout-wa" onclick="submitOrderWA()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
                         <i class="fa-brands fa-whatsapp text-base"></i>
                         <span data-i18n="btn_checkout">Korsia via WhatsApp (Direct Checkout)</span>
                     </button>
                     <button id="btn-checkout-qris-direct" onclick="openDirectQrisModal()" class="w-full text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);">
-                        <i class="fa-solid fa-qrcode text-base text-yellow-300"></i>
-                        <span>Daftar &amp; Bayar QRIS / TuQR</span>
+                        <i id="btn-checkout-direct-icon" class="fa-solid fa-qrcode text-base text-yellow-300 shrink-0"></i>
+                        <span id="btn-checkout-direct-label" class="truncate">Daftar &amp; Bayar QRIS / TuQR</span>
                     </button>
                 </div>
             </div>
@@ -744,7 +744,7 @@
                     </div>
                     <div class="min-w-0">
                         <span class="inline-block bg-indigo-50 text-indigo-700 font-extrabold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full">PEMBAYARAN PESANAN • <span id="qris-modal-brand-badge">SERPRIMA</span></span>
-                        <h3 class="font-extrabold text-sm sm:text-lg text-slate-900 truncate">Pembayaran Wajib QRIS / TuQR &amp; Mosan Wallet</h3>
+                        <h3 id="qris-direct-modal-title" class="font-extrabold text-sm sm:text-lg text-slate-900 truncate">Pembayaran Wajib QRIS / TuQR &amp; Mosan Wallet</h3>
                     </div>
                 </div>
                 <button type="button" onclick="closeDirectQrisModal()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
@@ -2127,10 +2127,10 @@
                     opt.innerText = pmName;
                     opt.setAttribute('data-qr', pmQr);
                     opt.setAttribute('data-mode', pmMode);
-                    opt.setAttribute('data-phone', pm.phone || '+67075536720');
-                    opt.setAttribute('data-iban', pm.iban || 'TL381110000000011156011');
-                    opt.setAttribute('data-owner', pm.owner || 'ANDRE DE CARVALHO');
-                    opt.setAttribute('data-bank', pm.bank || (pmName.toLowerCase().includes('mosan') ? 'Mosan Wallet' : pmName.split('-')[0].trim()));
+                    opt.setAttribute('data-phone', pm.phone || (pmMode === 'qris' ? '+67075536720' : '-'));
+                    opt.setAttribute('data-iban', pm.iban || (pmMode === 'qris' ? 'TL381110000000011156011' : formatCleanPaymentButtonLabel(pmName)));
+                    opt.setAttribute('data-owner', pm.owner || (pmMode === 'qris' ? 'ANDRE DE CARVALHO' : (shopSettings.brandName || 'Serprima')));
+                    opt.setAttribute('data-bank', pm.bank || (pmName.toLowerCase().includes('mosan') ? 'Mosan Wallet' : formatCleanPaymentButtonLabel(pmName).split('-')[0].trim()));
                     if (idx === 0) opt.selected = true;
                     paySelect.appendChild(opt);
                 });
@@ -2209,6 +2209,43 @@
                 if (qrBox) qrBox.classList.add('hidden');
                 if (bankBox) bankBox.classList.add('hidden');
                 if (proofBox) proofBox.classList.add('hidden');
+            }
+
+            syncCheckoutActionButtons(detectedMode, pmName);
+        }
+
+        function formatCleanPaymentButtonLabel(pmName) {
+            const cleaned = String(pmName || '')
+                .replace(/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F\s]+/u, '')
+                .trim();
+            return cleaned || 'Pembayaran Online';
+        }
+
+        function syncCheckoutActionButtons(mode, methodName) {
+            const gridEl = document.getElementById('cart-checkout-actions-grid');
+            const directBtn = document.getElementById('btn-checkout-qris-direct');
+            const directIcon = document.getElementById('btn-checkout-direct-icon');
+            const directLabel = document.getElementById('btn-checkout-direct-label');
+            if (!directBtn || !gridEl) return;
+
+            if (mode === 'cod') {
+                directBtn.classList.add('hidden');
+                gridEl.className = 'grid grid-cols-1 gap-2';
+                return;
+            }
+
+            directBtn.classList.remove('hidden');
+            gridEl.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+            const labelBody = formatCleanPaymentButtonLabel(methodName);
+            if (mode === 'bank') {
+                if (directIcon) directIcon.className = 'fa-solid fa-building-columns text-base text-emerald-200 shrink-0';
+                if (directBtn.style) directBtn.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+                if (directLabel) directLabel.innerText = `Bayar ${labelBody}`;
+            } else {
+                if (directIcon) directIcon.className = 'fa-solid fa-qrcode text-base text-yellow-300 shrink-0';
+                if (directBtn.style) directBtn.style.background = 'linear-gradient(135deg, #4f46e5 0%, #3730a3 100%)';
+                if (directLabel) directLabel.innerText = `Bayar ${labelBody}`;
             }
         }
 
@@ -5683,10 +5720,6 @@
                 return;
             }
 
-            if (typeof selectQuickPaymentMode === 'function') {
-                selectQuickPaymentMode('qris');
-            }
-
             if (!pendingDirectQrisOrderCode) {
                 pendingDirectQrisOrderCode = generateUniqueSerpOrderCode();
             }
@@ -5709,10 +5742,19 @@
 
             const paySelect = document.getElementById('checkout-payment-method');
             const selectedOpt = paySelect ? paySelect.options[paySelect.selectedIndex] : null;
-            const phoneVal = (selectedOpt && selectedOpt.getAttribute('data-phone')) || '+67075536720';
-            const ibanVal = (selectedOpt && selectedOpt.getAttribute('data-iban')) || 'TL381110000000011156011';
-            const ownerVal = (selectedOpt && selectedOpt.getAttribute('data-owner')) || 'ANDRE DE CARVALHO';
-            const bankVal = (selectedOpt && selectedOpt.getAttribute('data-bank')) || 'Mosan Wallet';
+            const activeMode = currentQuickPaymentMode === 'bank' ? 'bank' : 'qris';
+            const pmName = selectedOpt ? selectedOpt.value : 'QRIS / TuQR - Mosan Wallet';
+            const cleanBankLabel = formatCleanPaymentButtonLabel(pmName);
+            const modalTitleEl = document.getElementById('qris-direct-modal-title');
+            if (modalTitleEl) {
+                modalTitleEl.innerText = activeMode === 'bank'
+                    ? `Pembayaran ${cleanBankLabel}`
+                    : 'Pembayaran Wajib QRIS / TuQR & Mosan Wallet';
+            }
+            const phoneVal = (selectedOpt && selectedOpt.getAttribute('data-phone')) || (activeMode === 'qris' ? '+67075536720' : '-');
+            const ibanVal = (selectedOpt && selectedOpt.getAttribute('data-iban')) || (activeMode === 'bank' ? cleanBankLabel : 'TL381110000000011156011');
+            const ownerVal = (selectedOpt && selectedOpt.getAttribute('data-owner')) || (activeMode === 'qris' ? 'ANDRE DE CARVALHO' : (shopSettings.brandName || 'Serprima'));
+            const bankVal = (selectedOpt && selectedOpt.getAttribute('data-bank')) || (activeMode === 'bank' ? cleanBankLabel : 'Mosan Wallet');
             const customQr = (selectedOpt && selectedOpt.getAttribute('data-qr')) || '';
 
             const phoneEl = document.getElementById('direct-qris-phone');
@@ -5776,7 +5818,7 @@
             saveOrderToLocalStore(draftOrder);
             globalOrders = [draftOrder, ...globalOrders.filter(o => o.order_code !== draftOrder.order_code)];
 
-            switchDirectQrisJalur('auto');
+            switchDirectQrisJalur(activeMode === 'bank' ? 'manual' : 'auto');
             startDirectQrisCountdown();
 
             const modal = document.getElementById('qris-direct-modal');
