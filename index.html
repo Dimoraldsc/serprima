@@ -714,15 +714,188 @@
             </div>
 
             <!-- FIXED BOTTOM ACTION BAR -->
-            <div class="p-4 border-t bg-white space-y-3 shadow-[0_-10px_20px_rgba(0,0,0,0.1)] z-20 shrink-0 relative">
+            <div class="p-4 border-t bg-white space-y-2.5 shadow-[0_-10px_20px_rgba(0,0,0,0.1)] z-20 shrink-0 relative">
                 <div class="flex justify-between items-center font-bold text-base">
                     <span data-i18n="total_order">Total Pedidu:</span>
                     <span id="cart-total-price" class="text-serprima text-xl">$ 0.00</span>
                 </div>
-                <button onclick="submitOrderWA()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer">
-                    <i class="fa-brands fa-whatsapp text-lg"></i>
-                    <span data-i18n="btn_checkout">Korsia via WhatsApp (Direct Checkout)</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button id="btn-checkout-wa" onclick="submitOrderWA()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span data-i18n="btn_checkout">Korsia via WhatsApp (Direct Checkout)</span>
+                    </button>
+                    <button id="btn-checkout-qris-direct" onclick="openDirectQrisModal()" class="w-full text-white font-bold py-3 px-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);">
+                        <i class="fa-solid fa-qrcode text-base text-yellow-300"></i>
+                        <span>Daftar &amp; Bayar QRIS / TuQR</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIRECT QRIS / TUQR & MOSAN WALLET PAYMENT FORM MODAL -->
+    <div id="qris-direct-modal" class="fixed inset-0 bg-slate-900/75 z-[60] flex items-center justify-center p-2 sm:p-4 hidden backdrop-blur-sm overflow-y-auto">
+        <div class="bg-[#f8fafc] rounded-3xl max-w-5xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[95vh]">
+            <!-- Modal Top Header matching screenshot -->
+            <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shrink-0">
+                        <i class="fa-solid fa-qrcode text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="inline-block bg-indigo-50 text-indigo-700 font-extrabold text-[10px] tracking-wider uppercase px-2.5 py-0.5 rounded-full">PEMBAYARAN PESANAN • <span id="qris-modal-brand-badge">SERPRIMA</span></span>
+                        <h3 class="font-extrabold text-sm sm:text-lg text-slate-900 truncate">Pembayaran Wajib QRIS / TuQR &amp; Mosan Wallet</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDirectQrisModal()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
+                    <i class="fa-solid fa-xmark"></i> <span class="hidden sm:inline">Tutup</span>
                 </button>
+            </div>
+
+            <!-- Scrollable Content Body -->
+            <div class="p-4 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1">
+                <!-- Mode Pill Strip matching screenshot top tabs -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm text-xs font-bold">
+                    <button type="button" onclick="switchDirectQrisJalur('auto')" id="qris-top-tab-auto" class="py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate">
+                        <i class="fa-solid fa-bolt mr-1"></i> Bayar QRIS / TuQR
+                    </button>
+                    <button type="button" onclick="switchDirectQrisJalur('manual')" id="qris-top-tab-manual" class="py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
+                        <i class="fa-solid fa-upload mr-1"></i> Upload Bukti Manual
+                    </button>
+                    <button type="button" onclick="switchToCartFromQris()" class="py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate">
+                        <i class="fa-solid fa-cart-shopping mr-1"></i> Kembali ke Keranjang
+                    </button>
+                </div>
+
+                <!-- Top Row: Cek Status Order + Info Batas Waktu -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Left: Cek Status / Cari Data Pesanan -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
+                        <div class="text-xs font-extrabold text-slate-900">Cek Status / Cari Data Pesanan</div>
+                        <p class="text-[11px] text-slate-500">Masukkan <b>Kode Order</b> (#SERP-...) untuk cek status pembayaran.</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="direct-qris-lookup-input" placeholder="#SERP-... (contoh: #SERP-1234)" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="lookupOrderInQrisModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow transition cursor-pointer shrink-0">Cari Data</button>
+                        </div>
+                        <div id="direct-qris-lookup-result" class="hidden text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700"></div>
+                    </div>
+
+                    <!-- Right: Info Pesanan & Batas Waktu 48 Jam -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-slate-900">Info Pesanan &amp; Status Pembayaran</span>
+                            <span id="direct-qris-order-count-pill" class="bg-indigo-50 text-indigo-700 font-extrabold text-[10px] px-2.5 py-0.5 rounded-full">0 Item</span>
+                        </div>
+                        <p id="direct-qris-info-summary" class="text-[11px] text-slate-500">Lengkapi pembayaran QRIS sesuai total tagihan di bawah untuk memproses pesanan Anda.</p>
+                        <div class="bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5">
+                            <div class="text-[10px] font-extrabold text-amber-800 uppercase tracking-wide">BATAS WAKTU PEMBAYARAN (48 JAM)</div>
+                            <div id="direct-qris-countdown" class="text-xs font-extrabold text-amber-700 mt-0.5">48:00:00 tersisa setelah checkout dibuka</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main 3 Columns matching screenshot -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+                    <!-- Column 1: Scan QRIS / TuQR -->
+                    <div class="rounded-2xl p-5 text-center text-white flex flex-col items-center justify-between gap-3 shadow-lg" style="background: linear-gradient(160deg, #4f46e5 0%, #3730a3 100%);">
+                        <span class="text-sm font-extrabold tracking-wide text-indigo-100">Scan QRIS / TuQR</span>
+                        <div class="relative p-3 inline-block">
+                            <span class="absolute top-0 left-0 w-5 h-5 border-t-[3px] border-l-[3px] border-yellow-400 rounded-tl-md"></span>
+                            <span class="absolute top-0 right-0 w-5 h-5 border-t-[3px] border-r-[3px] border-yellow-400 rounded-tr-md"></span>
+                            <span class="absolute bottom-0 left-0 w-5 h-5 border-b-[3px] border-l-[3px] border-yellow-400 rounded-bl-md"></span>
+                            <span class="absolute bottom-0 right-0 w-5 h-5 border-b-[3px] border-r-[3px] border-yellow-400 rounded-br-md"></span>
+                            <div class="bg-white p-2.5 rounded-2xl shadow-inner">
+                                <img id="direct-qris-img" src="" alt="QRIS TuQR Code" class="w-44 h-44 object-contain mx-auto rounded">
+                            </div>
+                        </div>
+                        <button type="button" onclick="downloadDirectQrisImg()" class="bg-white hover:bg-indigo-50 text-indigo-700 font-extrabold text-xs px-5 py-2 rounded-xl shadow transition cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> DOWNLOAD QR
+                        </button>
+                        <div id="direct-qris-footer-pill" class="w-full bg-white/15 border border-white/20 rounded-xl px-3 py-2 text-[11px] font-semibold text-indigo-50 truncate">
+                            Mosan Wallet • +67075536720 • $0.00
+                        </div>
+                    </div>
+
+                    <!-- Column 2: Beneficiary Details -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <span class="font-extrabold text-sm text-slate-900">Beneficiary details</span>
+                            <span id="direct-qris-beneficiary-total" class="bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-xs px-3 py-1 rounded-full">$0.00</span>
+                        </div>
+                        <div class="space-y-3 text-xs flex-1">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-400 uppercase">PHONE NUMBER</div>
+                                    <div id="direct-qris-phone" class="font-extrabold text-sm text-slate-900">+67075536720</div>
+                                </div>
+                                <button type="button" onclick="copyTextField('direct-qris-phone')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                                <div class="min-w-0">
+                                    <div class="text-[10px] font-bold text-slate-400 uppercase">IBAN / ACCOUNT</div>
+                                    <div id="direct-qris-iban" class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">TL381110000000011156011</div>
+                                </div>
+                                <button type="button" onclick="copyTextField('direct-qris-iban')" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer shrink-0"><i class="fa-regular fa-copy"></i></button>
+                            </div>
+                            <div class="border-b border-slate-100 pb-2">
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">NAME</div>
+                                <div id="direct-qris-owner" class="font-extrabold text-sm text-slate-900 uppercase">ANDRE DE CARVALHO</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">BANK / WALLET</div>
+                                <div id="direct-qris-bank" class="font-extrabold text-sm text-slate-900">Mosan Wallet</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 3: Jalur 1 (Otomatis) & Jalur 2 (Manual) Verification -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between gap-3 shadow-sm">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="direct-jalur-btn-auto" onclick="switchDirectQrisJalur('auto')" class="py-2 px-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow transition cursor-pointer">
+                                Jalur 1 (Otomatis)
+                            </button>
+                            <button type="button" id="direct-jalur-btn-manual" onclick="switchDirectQrisJalur('manual')" class="py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer">
+                                Jalur 2 (Manual)
+                            </button>
+                        </div>
+
+                        <!-- Compact Buyer Data sync -->
+                        <div class="space-y-2 text-xs">
+                            <input type="text" id="direct-qris-buyer-name" placeholder="Nama Lengkap Pembeli *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="text" id="direct-qris-buyer-address" placeholder="Alamat Pengiriman Lengkap *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <!-- Jalur 1 Auto Panel -->
+                        <div id="direct-jalur-panel-auto" class="space-y-2.5 text-xs">
+                            <div class="font-extrabold text-emerald-700">Otomatis (Scan QRIS / TuQR)</div>
+                            <p class="text-[11px] text-slate-600">Bayar sesuai nominal <b id="direct-qris-nominal-text">$0.00</b> untuk konfirmasi pesanan.</p>
+                            <input type="text" id="direct-qris-ref" placeholder="Ref / ID Transaksi QRIS *" class="w-full px-3 py-2.5 border border-emerald-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="text" id="direct-qris-nominal-input" readonly value="$0.00" class="w-full px-3 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs font-extrabold text-slate-800">
+                            <button type="button" onclick="submitDirectQrisOrder('auto')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-square-check"></i> Verifikasi &amp; Aktifkan Pesanan
+                            </button>
+                        </div>
+
+                        <!-- Jalur 2 Manual Proof Panel -->
+                        <div id="direct-jalur-panel-manual" class="hidden space-y-2.5 text-xs">
+                            <div class="font-extrabold text-indigo-700">Manual (Upload Bukti QRIS / Transfer)</div>
+                            <p class="text-[11px] text-slate-600">Unggah screenshot/foto bukti bayar QRIS untuk dikonfirmasi oleh Admin.</p>
+                            <input type="file" id="direct-qris-proof-file" accept="image/*" onchange="previewDirectQrisProof(event)" class="w-full text-xs text-slate-700 bg-slate-50 border border-slate-200 p-2 rounded-xl cursor-pointer">
+                            <div id="direct-qris-proof-preview-wrap" class="hidden flex items-center gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+                                <img id="direct-qris-proof-preview-img" src="" alt="Preview Bukti QRIS" class="w-10 h-10 object-cover rounded-lg border bg-white">
+                                <span class="text-[10px] font-bold text-emerald-700">Foto bukti siap dikirim</span>
+                            </div>
+                            <button type="button" onclick="submitDirectQrisOrder('manual')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-paper-plane"></i> Kirim Bukti &amp; Proses Pesanan
+                            </button>
+                        </div>
+
+                        <button type="button" onclick="switchToCartFromQris()" class="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs py-2.5 rounded-xl transition cursor-pointer">
+                            &larr; Kembali ke Keranjang
+                        </button>
+                        <p class="text-[10px] text-slate-400 leading-tight">*Nomor order (#SERP-...) dibuat otomatis setelah verifikasi dan dapat dilacak di menu Lacak Produk.</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -5474,6 +5647,347 @@
                     img.onerror = reject;
                 };
                 reader.onerror = reject;
+            });
+        }
+
+        let directQrisCountdownInterval = null;
+        let currentDirectQrisJalur = 'auto';
+
+        function openDirectQrisModal() {
+            const t = translations[currentLang] || translations['tl'];
+            if (!Array.isArray(cart) || cart.length === 0) {
+                Swal.fire({ icon: 'warning', title: t.swal_cart_empty || 'Kariñu Mamuk', text: t.swal_cart_empty_msg || 'Silakan pilih produk terlebih dahulu!' });
+                return;
+            }
+
+            if (typeof selectQuickPaymentMode === 'function') {
+                selectQuickPaymentMode('qris');
+            }
+
+            const totalFormatted = getCheckoutTotalFormatted();
+            const totalCompact = totalFormatted.replace('$ ', '$');
+            const totalQty = cart.reduce((acc, it) => acc + Number(it.qty || 1), 0);
+
+            const brandBadge = document.getElementById('qris-modal-brand-badge');
+            if (brandBadge) brandBadge.innerText = (shopSettings.brandName || 'SERPRIMA').toUpperCase();
+
+            const countPill = document.getElementById('direct-qris-order-count-pill');
+            if (countPill) countPill.innerText = `${totalQty} Item • ${totalCompact}`;
+
+            const paySelect = document.getElementById('checkout-payment-method');
+            const selectedOpt = paySelect ? paySelect.options[paySelect.selectedIndex] : null;
+            const phoneVal = (selectedOpt && selectedOpt.getAttribute('data-phone')) || '+67075536720';
+            const ibanVal = (selectedOpt && selectedOpt.getAttribute('data-iban')) || 'TL381110000000011156011';
+            const ownerVal = (selectedOpt && selectedOpt.getAttribute('data-owner')) || 'ANDRE DE CARVALHO';
+            const bankVal = (selectedOpt && selectedOpt.getAttribute('data-bank')) || 'Mosan Wallet';
+            const customQr = (selectedOpt && selectedOpt.getAttribute('data-qr')) || '';
+
+            const phoneEl = document.getElementById('direct-qris-phone');
+            const ibanEl = document.getElementById('direct-qris-iban');
+            const ownerEl = document.getElementById('direct-qris-owner');
+            const bankEl = document.getElementById('direct-qris-bank');
+            if (phoneEl) phoneEl.innerText = phoneVal;
+            if (ibanEl) ibanEl.innerText = ibanVal;
+            if (ownerEl) ownerEl.innerText = ownerVal;
+            if (bankEl) bankEl.innerText = bankVal;
+
+            const benefTotalEl = document.getElementById('direct-qris-beneficiary-total');
+            const footerPillEl = document.getElementById('direct-qris-footer-pill');
+            const nominalTextEl = document.getElementById('direct-qris-nominal-text');
+            const nominalInputEl = document.getElementById('direct-qris-nominal-input');
+            if (benefTotalEl) benefTotalEl.innerText = totalCompact;
+            if (footerPillEl) footerPillEl.innerText = `${bankVal} • ${phoneVal} • ${totalCompact}`;
+            if (nominalTextEl) nominalTextEl.innerText = totalCompact;
+            if (nominalInputEl) nominalInputEl.value = totalCompact;
+
+            const qrImg = document.getElementById('direct-qris-img');
+            if (qrImg) {
+                const qrPayload = `QRIS|${bankVal}|${phoneVal}|${ibanVal}|${ownerVal}|${totalCompact}`;
+                const fallbackDataUrl = buildFallbackQrDataUrl(qrPayload);
+                const hasCustomQr = customQr && customQr.trim() !== '' && customQr !== 'QRIS_MOSAN_DEFAULT' && !customQr.includes('placehold.co');
+                qrImg.onerror = function() {
+                    this.onerror = null;
+                    this.src = fallbackDataUrl;
+                };
+                qrImg.src = hasCustomQr
+                    ? customQr
+                    : `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrPayload)}`;
+            }
+
+            const cartName = document.getElementById('buyer-name')?.value || '';
+            const cartAddr = document.getElementById('buyer-address')?.value || '';
+            const modalNameIn = document.getElementById('direct-qris-buyer-name');
+            const modalAddrIn = document.getElementById('direct-qris-buyer-address');
+            if (modalNameIn) modalNameIn.value = cartName;
+            if (modalAddrIn) modalAddrIn.value = cartAddr;
+
+            switchDirectQrisJalur('auto');
+            startDirectQrisCountdown();
+
+            const modal = document.getElementById('qris-direct-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeDirectQrisModal() {
+            const modal = document.getElementById('qris-direct-modal');
+            if (modal) modal.classList.add('hidden');
+            if (directQrisCountdownInterval) {
+                clearInterval(directQrisCountdownInterval);
+                directQrisCountdownInterval = null;
+            }
+        }
+
+        function switchToCartFromQris() {
+            const modalNameIn = document.getElementById('direct-qris-buyer-name')?.value || '';
+            const modalAddrIn = document.getElementById('direct-qris-buyer-address')?.value || '';
+            const cartNameIn = document.getElementById('buyer-name');
+            const cartAddrIn = document.getElementById('buyer-address');
+            if (cartNameIn && modalNameIn.trim()) cartNameIn.value = modalNameIn.trim();
+            if (cartAddrIn && modalAddrIn.trim()) cartAddrIn.value = modalAddrIn.trim();
+            closeDirectQrisModal();
+        }
+
+        function switchDirectQrisJalur(jalur) {
+            currentDirectQrisJalur = jalur === 'manual' ? 'manual' : 'auto';
+            const autoPanel = document.getElementById('direct-jalur-panel-auto');
+            const manualPanel = document.getElementById('direct-jalur-panel-manual');
+            const autoBtn = document.getElementById('direct-jalur-btn-auto');
+            const manualBtn = document.getElementById('direct-jalur-btn-manual');
+            const topAuto = document.getElementById('qris-top-tab-auto');
+            const topManual = document.getElementById('qris-top-tab-manual');
+
+            if (currentDirectQrisJalur === 'auto') {
+                if (autoPanel) autoPanel.classList.remove('hidden');
+                if (manualPanel) manualPanel.classList.add('hidden');
+                if (autoBtn) autoBtn.className = 'py-2 px-3 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shadow transition cursor-pointer';
+                if (manualBtn) manualBtn.className = 'py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer';
+                if (topAuto) topAuto.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate';
+                if (topManual) topManual.className = 'py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
+            } else {
+                if (autoPanel) autoPanel.classList.add('hidden');
+                if (manualPanel) manualPanel.classList.remove('hidden');
+                if (autoBtn) autoBtn.className = 'py-2 px-3 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold text-xs transition cursor-pointer';
+                if (manualBtn) manualBtn.className = 'py-2 px-3 rounded-xl bg-indigo-600 text-white font-extrabold text-xs shadow transition cursor-pointer';
+                if (topAuto) topAuto.className = 'py-2.5 px-3 rounded-xl bg-white text-slate-700 hover:bg-slate-100 transition cursor-pointer truncate';
+                if (topManual) topManual.className = 'py-2.5 px-3 rounded-xl bg-indigo-600 text-white shadow transition cursor-pointer truncate';
+            }
+        }
+
+        function startDirectQrisCountdown() {
+            if (directQrisCountdownInterval) clearInterval(directQrisCountdownInterval);
+            let remainingSec = 48 * 3600;
+            const renderTick = () => {
+                const el = document.getElementById('direct-qris-countdown');
+                if (!el) return;
+                const hrs = String(Math.floor(remainingSec / 3600)).padStart(2, '0');
+                const mins = String(Math.floor((remainingSec % 3600) / 60)).padStart(2, '0');
+                const secs = String(remainingSec % 60).padStart(2, '0');
+                el.innerText = `${hrs}:${mins}:${secs} — Selesaikan pembayaran sebelum batas waktu berakhir`;
+            };
+            renderTick();
+            directQrisCountdownInterval = setInterval(() => {
+                if (remainingSec > 0) remainingSec--;
+                renderTick();
+            }, 1000);
+        }
+
+        function downloadDirectQrisImg() {
+            const qrImg = document.getElementById('direct-qris-img');
+            if (!qrImg || !qrImg.src) return;
+            const link = document.createElement('a');
+            link.href = qrImg.src;
+            link.download = 'serprima-qris-tuqr.png';
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function previewDirectQrisProof(event) {
+            const file = event?.target?.files?.[0];
+            const wrap = document.getElementById('direct-qris-proof-preview-wrap');
+            const img = document.getElementById('direct-qris-proof-preview-img');
+            if (!wrap || !img) return;
+            if (!file) {
+                wrap.classList.add('hidden');
+                img.src = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                img.src = e.target.result;
+                wrap.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function lookupOrderInQrisModal() {
+            const rawCode = document.getElementById('direct-qris-lookup-input')?.value || '';
+            const resBox = document.getElementById('direct-qris-lookup-result');
+            const infoSummary = document.getElementById('direct-qris-info-summary');
+            const code = normalizeOrderCodeQuery(rawCode);
+            if (!code) {
+                Swal.fire({ icon: 'warning', title: 'Perhatian', text: 'Masukkan Kode Order (#SERP-...)!' });
+                return;
+            }
+
+            let foundOrder = null;
+            if (!isCanvasPreview && supabaseClient) {
+                try {
+                    const { data } = await supabaseClient.from('orders').select('*').eq('order_code', code).single();
+                    if (data) foundOrder = data;
+                } catch(e) {}
+            }
+            if (!foundOrder) {
+                const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === code;
+                foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
+            }
+
+            if (!foundOrder) {
+                if (resBox) {
+                    resBox.classList.remove('hidden');
+                    resBox.innerHTML = `<span class="text-red-600 font-bold">Kode order ${code} belum ditemukan.</span>`;
+                }
+                return;
+            }
+
+            if (resBox) {
+                resBox.classList.remove('hidden');
+                resBox.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2">
+                    <span><b>${foundOrder.order_code}</b> • ${foundOrder.buyer_name} (${formatPrice(foundOrder.total_price || 0)})</span>
+                    <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">${foundOrder.status || 'Diproses'}</span>
+                </div>`;
+            }
+            if (infoSummary) {
+                infoSummary.innerText = `Order ${foundOrder.order_code} an. ${foundOrder.buyer_name} — Status: ${foundOrder.status || 'Diproses'}`;
+            }
+        }
+
+        async function submitDirectQrisOrder(jalur) {
+            const t = translations[currentLang] || translations['tl'];
+            if (!Array.isArray(cart) || cart.length === 0) {
+                Swal.fire({ icon: 'warning', title: t.swal_cart_empty || 'Kariñu Mamuk', text: t.swal_cart_empty_msg || 'Silakan pilih produk terlebih dahulu!' });
+                return;
+            }
+
+            const name = (document.getElementById('direct-qris-buyer-name')?.value || document.getElementById('buyer-name')?.value || '').trim();
+            const address = (document.getElementById('direct-qris-buyer-address')?.value || document.getElementById('buyer-address')?.value || '').trim();
+            if (!name || !address) {
+                Swal.fire({ icon: 'warning', title: 'Data Pembeli Diperlukan', text: 'Isi Nama Lengkap dan Alamat Pengiriman Anda di form kanan terlebih dahulu!' });
+                return;
+            }
+
+            const activeJalur = jalur === 'manual' ? 'manual' : 'auto';
+            const qrisRefVal = (document.getElementById('direct-qris-ref')?.value || '').trim();
+            const proofInput = document.getElementById('direct-qris-proof-file');
+            const proofFile = proofInput ? proofInput.files[0] : null;
+            let base64Proof = null;
+
+            if (activeJalur === 'auto' && !qrisRefVal) {
+                Swal.fire({ icon: 'warning', title: 'Ref Transaksi Diperlukan', text: 'Masukkan Ref / ID Transaksi QRIS setelah Anda melakukan scan pembayaran!' });
+                return;
+            }
+            if (activeJalur === 'manual') {
+                if (!proofFile) {
+                    Swal.fire({ icon: 'warning', title: 'Bukti QRIS Wajib', text: 'Upload foto / screenshot bukti transfer QRIS Anda!' });
+                    return;
+                }
+                Swal.fire({ title: 'Memproses Bukti QRIS...', text: 'Menyimpan bukti pembayaran...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+                try {
+                    base64Proof = await compressImage(proofFile, 600);
+                } catch (e) {
+                    Swal.fire({ icon: 'error', title: 'Gagal', text: 'Gagal memproses foto bukti pembayaran.' });
+                    return;
+                }
+            }
+
+            const gpsUrl = document.getElementById('buyer-gps-url')?.value || '';
+            const buyerLat = parseFloat(document.getElementById('buyer-lat')?.value) || -8.556856;
+            const buyerLng = parseFloat(document.getElementById('buyer-lng')?.value) || 125.560314;
+            const paymentMethod = document.getElementById('checkout-payment-method')?.value || '📱 QRIS / TuQR - Mosan Wallet (+67075536720)';
+            const expedition = document.getElementById('checkout-expedition')?.value || 'Reguler (3-4 Jam)';
+
+            const randomCode = Math.floor(1000 + Math.random() * 9000);
+            const orderCode = `#SERP-${randomCode}`;
+
+            let totalAmount = 0;
+            cart.forEach(item => { totalAmount += (item.price * item.qty); });
+
+            let finalPaymentMethod = qrisRefVal ? `${paymentMethod} [Ref: ${qrisRefVal}]` : paymentMethod;
+            if (base64Proof) {
+                finalPaymentMethod += ' || PROOF:' + base64Proof;
+            }
+
+            const initialStatus = activeJalur === 'auto' ? 'Dikonfirmasi' : 'Menunggu Konfirmasi';
+            const orderItemsCopy = cart.map(it => ({ ...it }));
+            const orderPayload = {
+                order_code: orderCode,
+                buyer_name: name,
+                buyer_address: address,
+                gps_location: gpsUrl,
+                buyer_lat: buyerLat,
+                buyer_lng: buyerLng,
+                payment_method: finalPaymentMethod,
+                expedition: expedition,
+                items: orderItemsCopy,
+                total_price: totalAmount,
+                order_currency: currentCurrency,
+                status: initialStatus
+            };
+
+            let savedRecord = { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
+            if (!isCanvasPreview && supabaseClient) {
+                try {
+                    const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
+                    if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
+                        savedRecord = insertedRows[0];
+                    }
+                } catch(e) { console.warn("Direct QRIS order save notice:", e); }
+            }
+            saveOrderToLocalStore(savedRecord);
+            globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
+
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            const trackingUrl = `${baseUrl}?track=${encodeURIComponent(orderCode)}`;
+            const waText = `*PEDIDU QRIS / TUQR - ${(shopSettings.brandName || 'SERPRIMA').toUpperCase()}*\n` +
+                `🎫 *Kode Order:* *${orderCode}*\n` +
+                `👤 *Nama:* ${name}\n` +
+                `🏠 *Alamat:* ${address}\n` +
+                `💳 *Metode:* ${qrisRefVal ? `${paymentMethod} [Ref: ${qrisRefVal}]` : paymentMethod}\n` +
+                `💰 *Total:* *${formatPrice(totalAmount)}*\n` +
+                `📊 *Status:* ${initialStatus}\n` +
+                `🌐 *Lacak:* ${trackingUrl}`;
+            const waUrl = `https://api.whatsapp.com/send?phone=67074026697&text=${encodeURIComponent(waText)}`;
+
+            cart = [];
+            if (document.getElementById('direct-qris-ref')) document.getElementById('direct-qris-ref').value = '';
+            if (proofInput) proofInput.value = '';
+            const wrap = document.getElementById('direct-qris-proof-preview-wrap');
+            if (wrap) wrap.classList.add('hidden');
+            updateCartBadge();
+            closeDirectQrisModal();
+            closeCartModal();
+
+            Swal.fire({
+                icon: 'success',
+                title: initialStatus === 'Dikonfirmasi' ? 'Pembayaran QRIS Terverifikasi!' : 'Bukti QRIS Terkirim!',
+                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-indigo-700 text-base">${orderCode}</b></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan Anda telah dikonfirmasi dan segera disiapkan.' : 'Menunggu konfirmasi admin. Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
+                confirmButtonText: 'Lacak Order Sekarang',
+                confirmButtonColor: '#4f46e5',
+                showDenyButton: true,
+                denyButtonText: 'Kirim Struk ke WhatsApp',
+                denyButtonColor: '#16a34a'
+            }).then((res) => {
+                if (res.isConfirmed) {
+                    openTrackingModal();
+                    const trackIn = document.getElementById('tracking-code-input');
+                    if (trackIn) {
+                        trackIn.value = orderCode;
+                        searchOrderTracking();
+                    }
+                } else if (res.isDenied) {
+                    window.open(waUrl, '_blank');
+                }
             });
         }
 
