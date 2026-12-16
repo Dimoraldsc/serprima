@@ -15,6 +15,15 @@
     <meta property="og:description" content="Temukan berbagai produk impianmu (Find your dream products) | Sosa Matenek & Lais | Compras Inteligentes.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Serprima">
+    <meta property="og:url" content="">
+    <meta property="og:image" content="">
+    <meta property="og:image:secure_url" content="">
+    <meta property="og:image:alt" content="Serprima">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Serprima - Belanja Cerdas & Cepat (Smart Shopping)">
+    <meta name="twitter:description" content="Temukan berbagai produk impianmu (Find your dream products) | Sosa Matenek & Lais | Compras Inteligentes.">
+    <meta name="twitter:image" content="">
+    <link rel="image_src" href="">
   
     <!-- External Libraries CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -7821,7 +7830,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 if (prodId) {
                     const targetProduct = globalProducts.find(p => String(p.id) === String(prodId));
                     if (targetProduct) {
-                        openProductDetailModal(targetProduct.id);
+                        const rawImgIdx = parseInt(urlParams.get('img'), 10);
+                        openProductDetailModal(targetProduct.id, Number.isInteger(rawImgIdx) && rawImgIdx >= 0 ? rawImgIdx : 0);
                     }
                 }
 
@@ -8009,13 +8019,125 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }).join('');
         }
 
+        function getUnifiedProductImages(product) {
+            if (!product || typeof product !== 'object') return [];
+            const combined = [];
+            const pushImg = (val) => {
+                if (typeof val !== 'string') return;
+                const clean = val.trim();
+                if (!clean) return;
+                if (/^(https?:\/\/|data:image\/|\/)/i.test(clean) && !combined.includes(clean)) {
+                    combined.push(clean);
+                }
+            };
+            if (typeof parseProductImageList === 'function') {
+                parseProductImageList(product.images).forEach(pushImg);
+                parseProductImageList(product.image_url).forEach(pushImg);
+            } else if (Array.isArray(product.images)) {
+                product.images.forEach(pushImg);
+            }
+            pushImg(product.image);
+            const variantsList = Array.isArray(product.variantsData) ? product.variantsData : [];
+            variantsList.forEach((v) => {
+                if (!v || typeof v !== 'object') return;
+                if (Array.isArray(v.images)) v.images.forEach(pushImg);
+                pushImg(v.img);
+                pushImg(v.image);
+            });
+            return combined;
+        }
+
+        function getActiveProductShareImageIndex(product) {
+            if (!product) return 0;
+            const unified = getUnifiedProductImages(product);
+            if (unified.length === 0) return 0;
+            if (activeModalProduct && String(activeModalProduct.id) === String(product.id)) {
+                const activeSrc = (Array.isArray(modalImagesList) && modalImagesList[modalImageCurrentIdx])
+                    || document.getElementById('modal-product-img')?.src
+                    || '';
+                const matchedIdx = unified.findIndex((u) => u === activeSrc);
+                if (matchedIdx >= 0) return matchedIdx;
+            }
+            return 0;
+        }
+
+        function getShareableProductImageUrl(product, imgIdx = 0) {
+            if (!product) return '';
+            const unified = getUnifiedProductImages(product);
+            const safeIdx = (Number.isInteger(imgIdx) && imgIdx >= 0 && imgIdx < unified.length) ? imgIdx : 0;
+            const rawImg = unified[safeIdx] || '';
+            if (!rawImg) return '';
+            if (/^https:\/\//i.test(rawImg)) return rawImg;
+            if (typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin || '')) {
+                const suffix = safeIdx > 0 ? `?img=${safeIdx}` : '';
+                return `${window.location.origin}/og-image/product/${encodeURIComponent(product.id)}.jpg${suffix}`;
+            }
+            return rawImg;
+        }
+
+        function syncMetaTag(selector, attrName, attrVal, contentVal, createTag = 'meta') {
+            let el = document.querySelector(selector);
+            if (!el) {
+                el = document.createElement(createTag);
+                el.setAttribute(attrName, attrVal);
+                document.head.appendChild(el);
+            }
+            if (createTag === 'link') {
+                el.setAttribute('href', contentVal);
+            } else {
+                el.setAttribute('content', contentVal);
+            }
+        }
+
+        function syncDocumentOgMeta({ title, description, imageUrl, pageUrl }) {
+            try {
+                if (title) {
+                    syncMetaTag('meta[property="og:title"]', 'property', 'og:title', title);
+                    syncMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+                    syncMetaTag('meta[property="og:image:alt"]', 'property', 'og:image:alt', title);
+                }
+                if (description !== undefined) {
+                    syncMetaTag('meta[property="og:description"]', 'property', 'og:description', description);
+                    syncMetaTag('meta[name="description"]', 'name', 'description', description);
+                    syncMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+                }
+                if (pageUrl !== undefined) {
+                    syncMetaTag('meta[property="og:url"]', 'property', 'og:url', pageUrl);
+                }
+                if (imageUrl !== undefined) {
+                    syncMetaTag('meta[property="og:image"]', 'property', 'og:image', imageUrl);
+                    syncMetaTag('meta[property="og:image:secure_url"]', 'property', 'og:image:secure_url', imageUrl);
+                    syncMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl);
+                    syncMetaTag('link[rel="image_src"]', 'rel', 'image_src', imageUrl, 'link');
+                    if (imageUrl) {
+                        syncMetaTag('link[rel="apple-touch-icon"]', 'rel', 'apple-touch-icon', imageUrl, 'link');
+                    }
+                }
+            } catch (e) {
+                console.warn('Meta tag sync notice:', e);
+            }
+        }
+
         async function copyProductLink(productId, event) {
             if (event) event.stopPropagation(); // Mencegah modal terbuka jika klik dari kartu
             const product = globalProducts.find(p => String(p.id) === String(productId));
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const productUrl = `${baseUrl}?product=${encodeURIComponent(productId)}&lang=${encodeURIComponent(currentLang || 'tl')}`;
+            const imgIdx = getActiveProductShareImageIndex(product);
+            const imgParam = imgIdx > 0 ? `&img=${imgIdx}` : '';
+            const productUrl = `${baseUrl}?product=${encodeURIComponent(productId)}${imgParam}&lang=${encodeURIComponent(currentLang || 'tl')}`;
             const t = translations[currentLang] || translations['tl'];
             const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima';
+
+            if (product) {
+                const shareImg = getShareableProductImageUrl(product, imgIdx);
+                const cleanDesc = String(product.description || product.title || '').replace(/\[BADGE:.*?\]\n?/g, '').replace(/\[STOCK:.*?\]\n?/g, '').trim().substring(0, 150);
+                syncDocumentOgMeta({
+                    title: product.title,
+                    description: `${formatPrice(product.price)} — ${cleanDesc}`,
+                    imageUrl: shareImg,
+                    pageUrl: productUrl
+                });
+            }
 
             const buildCopyText = (prodTitleText) => {
                 if (!product) return productUrl;
@@ -8055,7 +8177,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
 
             if (typeof Swal !== 'undefined') {
-                Swal.fire({
+                const toastOpts = {
                     icon: 'success',
                     title: t.swal_copy_success || 'Link Terkopi!',
                     text: t.swal_copy_success_msg || 'Tautan & info produk berhasil disalin, siap dipaste (tempel) di WhatsApp/FB.',
@@ -8063,7 +8185,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     position: 'bottom-end',
                     showConfirmButton: false,
                     timer: 3000
-                });
+                };
+                Swal.fire(toastOpts);
             }
         }
 
@@ -8151,6 +8274,16 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     }
                 });
             }
+
+            if (activeModalProduct) {
+                const unifiedIdx = getUnifiedProductImages(activeModalProduct).findIndex(u => u === imgUrl);
+                const resolvedIdx = unifiedIdx >= 0 ? unifiedIdx : 0;
+                const shareImg = getShareableProductImageUrl(activeModalProduct, resolvedIdx);
+                syncDocumentOgMeta({
+                    imageUrl: shareImg,
+                    pageUrl: `${window.location.href.split('?')[0].split('#')[0]}?product=${encodeURIComponent(activeModalProduct.id)}${resolvedIdx > 0 ? `&img=${resolvedIdx}` : ''}`
+                });
+            }
         }
 
         function closeProductDetailModal() {
@@ -8169,20 +8302,18 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 const metaDesc = t.meta_desc || "Temukan berbagai produk impianmu dengan penawaran terbaik dan harga termurah.";
                 
                 document.title = metaTitle;
-                
-                const ogTitle = document.querySelector('meta[property="og:title"]');
-                if (ogTitle) ogTitle.setAttribute("content", metaTitle);
-                
-                const ogDesc = document.querySelector('meta[property="og:description"]');
-                const normDesc = document.querySelector('meta[name="description"]');
-                if (ogDesc) ogDesc.setAttribute("content", metaDesc);
-                if (normDesc) normDesc.setAttribute("content", metaDesc);
+                syncDocumentOgMeta({
+                    title: metaTitle,
+                    description: metaDesc,
+                    imageUrl: '',
+                    pageUrl: window.location.href.split('?')[0].split('#')[0]
+                });
             } catch (e) {
                 console.warn("History state update notice:", e);
             }
         }
 
-        async function openProductDetailModal(productId) {
+        async function openProductDetailModal(productId, initialImgIdx = 0) {
             const product = globalProducts.find(p => String(p.id) === String(productId));
             if (!product) return;
 
@@ -8194,32 +8325,20 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             } 
 
             try {
-                const cleanUrl = window.location.pathname + `?product=${product.id}`;
+                const imgIdx = Number.isInteger(initialImgIdx) && initialImgIdx >= 0 ? initialImgIdx : 0;
+                const cleanUrl = window.location.pathname + `?product=${product.id}${imgIdx > 0 ? `&img=${imgIdx}` : ''}`;
                 window.history.replaceState(null, '', cleanUrl);
                 
                 // [SEO & CRAWLER OPTIMIZATION]
-                // Mengupdate Meta Tags & Document Title secara dinamis untuk Browser & Bot Scraper yang mendukung JS (seperti Googlebot)
                 document.title = `${product.title} - ${shopSettings.brandName || 'Serprima'}`;
-                
-                const metaOgTitle = document.querySelector('meta[property="og:title"]');
-                if (metaOgTitle) metaOgTitle.setAttribute("content", product.title);
-                
-                const metaOgDesc = document.querySelector('meta[property="og:description"]');
-                const metaDesc = document.querySelector('meta[name="description"]');
-                const cleanDesc = (product.description || "").substring(0, 150) + "...";
-                if (metaOgDesc) metaOgDesc.setAttribute("content", cleanDesc);
-                if (metaDesc) metaDesc.setAttribute("content", cleanDesc);
-
-                const metaOgImg = document.querySelector('meta[property="og:image"]');
-                const pImg = (product.images && product.images.length > 0) ? product.images[0] : product.image;
-                if (metaOgImg) {
-                    metaOgImg.setAttribute("content", pImg);
-                } else {
-                    const newMetaImg = document.createElement('meta');
-                    newMetaImg.setAttribute("property", "og:image");
-                    newMetaImg.setAttribute("content", pImg);
-                    document.head.appendChild(newMetaImg);
-                }
+                const cleanDesc = (product.description || "").replace(/\[BADGE:.*?\]\n?/g, '').replace(/\[STOCK:.*?\]\n?/g, '').trim().substring(0, 150);
+                const shareImg = getShareableProductImageUrl(product, imgIdx);
+                syncDocumentOgMeta({
+                    title: product.title,
+                    description: `${formatPrice(product.price)} — ${cleanDesc}`,
+                    imageUrl: shareImg,
+                    pageUrl: `${window.location.href.split('?')[0].split('#')[0]}?product=${encodeURIComponent(product.id)}${imgIdx > 0 ? `&img=${imgIdx}` : ''}`
+                });
             } catch (e) {
                 console.warn("History state & Meta update notice:", e);
             }
@@ -8356,6 +8475,21 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
 
             onModalVariantChange();
+
+            if (Number.isInteger(initialImgIdx) && initialImgIdx > 0) {
+                const unifiedList = getUnifiedProductImages(product);
+                const requestedImg = unifiedList[initialImgIdx];
+                if (requestedImg) {
+                    const galIdx = Array.isArray(modalImagesList) ? modalImagesList.indexOf(requestedImg) : -1;
+                    if (galIdx >= 0) {
+                        modalImageCurrentIdx = galIdx;
+                        applyModalImageByIndex(galIdx);
+                    } else {
+                        const mainImgEl = document.getElementById('modal-product-img');
+                        if (mainImgEl) mainImgEl.src = requestedImg;
+                    }
+                }
+            }
 
             const shareBtn = document.getElementById('modal-share-btn');
             if (shareBtn) {
@@ -8503,7 +8637,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const currentPrice = (selectedOpt && selectedOpt.getAttribute('data-price')) ? parseFloat(selectedOpt.getAttribute('data-price')) : product.price;
             
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const productPageUrl = `${baseUrl}?product=${product.id}`;
+            const activeImgIdx = getActiveProductShareImageIndex(product);
+            const activeImgParam = activeImgIdx > 0 ? `&img=${activeImgIdx}` : '';
+            const productPageUrl = `${baseUrl}?product=${encodeURIComponent(product.id)}${activeImgParam}&lang=${encodeURIComponent(currentLang || 'tl')}`;
             const gpsUrl = document.getElementById('buyer-gps-url') ? document.getElementById('buyer-gps-url').value : '';
 
             const t = translations[currentLang] || translations['tl'];
