@@ -360,6 +360,30 @@
 
                 window.__applyQuickBrandingPayload = applyQuickBrandingPayload;
 
+                let splashClosed = false;
+                window.__hideSplashScreenSafe = function () {
+                    if (splashClosed) return;
+                    splashClosed = true;
+                    const splash = document.getElementById('splash-screen');
+                    if (splash) {
+                        splash.style.opacity = '0';
+                        setTimeout(() => {
+                            splash.classList.add('hidden');
+                        }, 700);
+                    }
+                    try {
+                        if (typeof splashGreetingInterval !== 'undefined' && splashGreetingInterval) {
+                            clearInterval(splashGreetingInterval);
+                        }
+                    } catch (e) {}
+                };
+                // Fail-safe mutlak agar Splash Screen tidak pernah macet selamanya meski API/CDN lambat atau error
+                setTimeout(() => {
+                    if (typeof window.__hideSplashScreenSafe === 'function') {
+                        window.__hideSplashScreenSafe();
+                    }
+                }, 5500);
+
                 let hasCachedSettings = false;
                 try {
                     const raw = localStorage.getItem('serprima_shop_settings');
@@ -384,17 +408,37 @@
                     }
                 } catch (e) {}
 
-                // Pre-fetch langsung ke Supabase REST API tanpa menunggu window.onload agar semua device mendapat Splash Screen dari DB lebih cepat
+                // Pre-fetch langsung ke Supabase REST API tanpa menunggu window.onload dengan timeout 2.5 detik agar tidak pernah hang
                 if (typeof fetch === 'function' && !earlySupabaseUrl.includes('GANTI-DENGAN')) {
                     window.__earlyShopSettingsPromise = (async () => {
+                        const endpoint = `${earlySupabaseUrl.replace(/\/+$/, '')}/rest/v1/shop_settings?select=*&order=id.asc&limit=10`;
+                        const fetchWithTimeout = async (headers) => {
+                            const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+                            const timer = ctrl ? setTimeout(() => ctrl.abort(), 2500) : null;
+                            try {
+                                return await fetch(endpoint, {
+                                    headers,
+                                    cache: 'no-store',
+                                    ...(ctrl ? { signal: ctrl.signal } : {})
+                                });
+                            } finally {
+                                if (timer) clearTimeout(timer);
+                            }
+                        };
+
                         try {
-                            const resp = await fetch(`${earlySupabaseUrl}/rest/v1/shop_settings?select=*&order=id.asc&limit=10`, {
-                                headers: {
-                                    'apikey': earlySupabaseKey,
-                                    'Accept': 'application/json'
-                                },
-                                cache: 'no-store'
-                            });
+                            const reqHeaders = {
+                                'apikey': earlySupabaseKey,
+                                'Accept': 'application/json'
+                            };
+                            if (earlySupabaseKey && earlySupabaseKey.startsWith('eyJ')) {
+                                reqHeaders['Authorization'] = `Bearer ${earlySupabaseKey}`;
+                            }
+                            let resp = await fetchWithTimeout(reqHeaders);
+                            if (resp && resp.status >= 500 && reqHeaders['Authorization']) {
+                                // Fallback untuk PostgREST tanpa JWT secret agar tetap responsif
+                                resp = await fetchWithTimeout({ 'apikey': earlySupabaseKey, 'Accept': 'application/json' });
+                            }
                             if (!resp || !resp.ok) return null;
                             const rows = await resp.json();
                             if (!Array.isArray(rows) || rows.length === 0) return null;
@@ -2077,8 +2121,8 @@
 
     <!-- JAVASCRIPT APPLICATION CORE ENGINE -->
     <script>
-        const earlySupabaseUrl = 'https://api.serprima.store';
-        const earlySupabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VycHJpbWFfYWRtaW4iLCJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.2FL_r5AHxj1WgixUXxmu5Bw4WSC_WJ_896i1_Hlb2M4';
+        const supabaseUrl = 'https://api.serprima.store';
+        const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoic2VycHJpbWFfYWRtaW4iLCJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoyMDAwMDAwMDAwfQ.2FL_r5AHxj1WgixUXxmu5Bw4WSC_WJ_896i1_Hlb2M4';
         let supabaseClient;
         let isCanvasPreview = false;
 
@@ -8062,7 +8106,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     <title></title>
                     <style>
                         @page { margin: 0; size: auto; }
-- { box-sizing: border-box; }
+                        * { box-sizing: border-box; }
                         body {
                             font-family: 'Courier New', Courier, monospace;
                             color: #000000;
@@ -8148,7 +8192,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 <title></title>
                 <style>
                     @page { margin: 0; size: auto; }
-- { box-sizing: border-box; }
+                    * { box-sizing: border-box; }
                     body {
                         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
                         color: #1e293b;
@@ -11551,7 +11595,27 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             document.getElementById('product-grid').scrollIntoView({ behavior: 'smooth' });
         }
 
-        window.onload = async function() {
+        let appBootStarted = false;
+
+        function runWithStartupTimeout(promise, ms = 4000, fallbackValue = null) {
+            let timer;
+            return Promise.race([
+                Promise.resolve(promise).catch(err => {
+                    console.warn('Startup task error:', err);
+                    return fallbackValue;
+                }),
+                new Promise(resolve => {
+                    timer = setTimeout(() => resolve(fallbackValue), ms);
+                })
+            ]).finally(() => {
+                if (timer) clearTimeout(timer);
+            });
+        }
+
+        async function bootApplication() {
+            if (appBootStarted) return;
+            appBootStarted = true;
+
             let shouldRestoreAdminModal = false;
             let restoredAdminViewMode = 'dashboard';
             let restoredPublicModal = '';
@@ -11577,71 +11641,90 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }
             startSplashGreetingCycle();
 
-            applyDarkMode();
-            purgeExpiredUnpaidOrders();
-            setInterval(purgeExpiredUnpaidOrders, 60000);
-            initDarkModeAdminTrigger();
-            if (window.__earlyShopSettingsData && typeof window.__earlyShopSettingsData === 'object') {
-                const earlyNorm = normalizeShopSettingsPayload(window.__earlyShopSettingsData);
-                shopSettings = { ...shopSettings, ...earlyNorm };
-            }
-            applyThemeColor(shopSettings.themeColor);
-            updateFaviconLogo(shopSettings.brandLogoUrl);
-            
-            // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat
-            const hasDbSettings = await loadShopSettingsFromDB();
-            if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
-                persistShopSettingsToDb('Auto-sync Admin settings', { silent: true }).catch(() => {});
-            } 
-            
-            await preloadCategoryTranslations(currentLang);
-            await loadProducts();
-            updateCartBadge();
-            autoDetectClientLocation();
-            await renderHeroBanner();
-            applyBrandSettings();
-            applyAiAgentUiSettings();
-            fitAiLauncherToWhiteMargin();
-            renderAdminMainImages();
-            renderAdminVariantRows();
-            renderAdminBannerImages();
-            renderAdminPaymentMethods();
-            renderAdminExpeditions();
-            renderAdminCategories();
-            populateAiAdminFields();
-            previewBrandLogoAdmin(shopSettings.brandLogoUrl);
-
-            if (shouldRestoreAdminModal) {
-                openAdminModal();
-                if (!adminState.isLoggedIn && restoredAdminViewMode === 'master') {
-                    toggleMasterResetView(true);
-                }
-            } else if (restoredPublicModal === 'cart') {
-                openCartModal();
-            } else if (restoredPublicModal === 'tracking') {
-                openTrackingModal();
-            } else if (restoredPublicModal && restoredPublicModal.startsWith('product:')) {
-                const prodId = restoredPublicModal.slice('product:'.length);
-                openProductDetailModal(prodId);
-            }
-
-            if (restoredAiChatOpen) {
-                openAiSupportChat();
-            }
-
-            // Efek Animasi Menghilangkan Splash Screen setelah welcome screen selesai (Admin Panel tetap langsung tampil tanpa dashboard utama produk)
             const splashDelayMs = (shouldRestoreAdminModal && adminState.isLoggedIn) ? 1400 : 2500;
-            setTimeout(() => {
-                const splash = document.getElementById('splash-screen');
-                if (splash) {
-                    splash.style.opacity = '0';
-                    if (splashGreetingInterval) clearInterval(splashGreetingInterval);
-                    setTimeout(() => {
-                        splash.classList.add('hidden');
-                    }, 700);
+            try {
+                applyDarkMode();
+                purgeExpiredUnpaidOrders();
+                setInterval(purgeExpiredUnpaidOrders, 60000);
+                initDarkModeAdminTrigger();
+                if (window.__earlyShopSettingsData && typeof window.__earlyShopSettingsData === 'object') {
+                    const earlyNorm = normalizeShopSettingsPayload(window.__earlyShopSettingsData);
+                    shopSettings = { ...shopSettings, ...earlyNorm };
                 }
-            }, splashDelayMs);
-        };
+                applyThemeColor(shopSettings.themeColor);
+                updateFaviconLogo(shopSettings.brandLogoUrl);
+
+                // Sistem akan menarik data Logo, Nama, dan Custom AI dari DB saat memuat (dengan batas waktu aman agar splash tidak pernah macet)
+                const hasDbSettings = await runWithStartupTimeout(loadShopSettingsFromDB(), 4000, false);
+                if (!hasDbSettings && adminState.isLoggedIn && window.__earlyShopSettingsData) {
+                    persistShopSettingsToDb('Auto-sync Admin settings', { silent: true }).catch(() => {});
+                }
+
+                await runWithStartupTimeout(preloadCategoryTranslations(currentLang), 3000);
+                await runWithStartupTimeout(loadProducts(), 5000);
+                updateCartBadge();
+                autoDetectClientLocation();
+                await runWithStartupTimeout(renderHeroBanner(), 3000);
+                applyBrandSettings();
+                applyAiAgentUiSettings();
+                fitAiLauncherToWhiteMargin();
+                renderAdminMainImages();
+                renderAdminVariantRows();
+                renderAdminBannerImages();
+                renderAdminPaymentMethods();
+                renderAdminExpeditions();
+                renderAdminCategories();
+                populateAiAdminFields();
+                previewBrandLogoAdmin(shopSettings.brandLogoUrl);
+
+                if (shouldRestoreAdminModal) {
+                    openAdminModal();
+                    if (!adminState.isLoggedIn && restoredAdminViewMode === 'master') {
+                        toggleMasterResetView(true);
+                    }
+                } else if (restoredPublicModal === 'cart') {
+                    openCartModal();
+                } else if (restoredPublicModal === 'tracking') {
+                    openTrackingModal();
+                } else if (restoredPublicModal && restoredPublicModal.startsWith('product:')) {
+                    const prodId = restoredPublicModal.slice('product:'.length);
+                    openProductDetailModal(prodId);
+                }
+
+                if (restoredAiChatOpen) {
+                    openAiSupportChat();
+                }
+            } catch (bootErr) {
+                console.error('Boot error (recovered):', bootErr);
+                try {
+                    const appCont = document.getElementById('app-container');
+                    if (appCont && !(shouldRestoreAdminModal && adminState.isLoggedIn)) {
+                        appCont.classList.remove('hidden');
+                    }
+                    if (typeof renderProducts === 'function' && (!globalProducts || globalProducts.length === 0)) {
+                        globalProducts = getActiveDummyProducts();
+                        renderProducts();
+                    }
+                } catch (e2) {}
+            } finally {
+                // Pastikan Splash Screen selalu menutup & masuk ke dashboard/storefront setelah welcome screen selesai
+                setTimeout(() => {
+                    if (typeof window.__hideSplashScreenSafe === 'function') {
+                        window.__hideSplashScreenSafe();
+                    } else {
+                        const splash = document.getElementById('splash-screen');
+                        if (splash) {
+                            splash.style.opacity = '0';
+                            if (splashGreetingInterval) clearInterval(splashGreetingInterval);
+                            setTimeout(() => { splash.classList.add('hidden'); }, 700);
+                        }
+                    }
+                }, splashDelayMs);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', bootApplication);
+        window.onload = bootApplication;
     </script>
 </body>
 </html>
