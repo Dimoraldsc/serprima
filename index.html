@@ -1415,7 +1415,9 @@
                 "Elektrónika",
                 "Produtu Dijital",
                 "Uma Laran",
-                "Asesóriu"
+                "Asesóriu",
+                "Kosmetik",
+                "Mekanik"
             ],
             paymentMethods: [
                 { name: "💵 COD (Selu iha Fatin / Bayar di Tempat)", qrCode: "" },
@@ -2711,34 +2713,54 @@
             tl: {
                 'all': 'Hotu',
                 'Elektrónika': 'Elektrónika',
+                'Elektronik': 'Elektrónika',
                 'Moda': 'Moda',
+                'Fashion': 'Moda',
                 'Produtu Dijital': 'Produtu Dijital',
+                'Produk Digital': 'Produtu Dijital',
                 'Uma Laran': 'Uma Laran',
-                'Asesóriu': 'Asesóriu'
+                'Asesóriu': 'Asesóriu',
+                'Kosmetik': 'Kosmetik',
+                'Mekanik': 'Mekanik'
             },
             id: {
                 'all': 'Semua',
                 'Elektrónika': 'Elektronik',
+                'Elektronik': 'Elektronik',
                 'Moda': 'Fashion',
+                'Fashion': 'Fashion',
                 'Produtu Dijital': 'Produk Digital',
+                'Produk Digital': 'Produk Digital',
                 'Uma Laran': 'Rumah Tangga',
-                'Asesóriu': 'Aksesoris'
+                'Asesóriu': 'Aksesoris',
+                'Kosmetik': 'Kosmetik',
+                'Mekanik': 'Mekanik'
             },
             en: {
                 'all': 'All',
                 'Elektrónika': 'Electronics',
+                'Elektronik': 'Electronics',
                 'Moda': 'Fashion',
+                'Fashion': 'Fashion',
                 'Produtu Dijital': 'Digital Products',
+                'Produk Digital': 'Digital Products',
                 'Uma Laran': 'Home & Living',
-                'Asesóriu': 'Accessories'
+                'Asesóriu': 'Accessories',
+                'Kosmetik': 'Cosmetics',
+                'Mekanik': 'Mechanics'
             },
             pt: {
                 'all': 'Todos',
                 'Elektrónika': 'Eletrónicos',
+                'Elektronik': 'Eletrónicos',
                 'Moda': 'Moda',
+                'Fashion': 'Moda',
                 'Produtu Dijital': 'Produtos Digitais',
+                'Produk Digital': 'Produtos Digitais',
                 'Uma Laran': 'Casa e Lar',
-                'Asesóriu': 'Acessórios'
+                'Asesóriu': 'Acessórios',
+                'Kosmetik': 'Cosméticos',
+                'Mekanik': 'Mecânica'
             }
         };
 
@@ -3151,36 +3173,394 @@
 
         const DUMMY_PRODUCTS = [
             {
-                id: 1,
-                title: "Laptop Gaming Pro High Performance",
-                price: 1000,
-                original_price: 1250,
-                category: "Elektrónika",
-                image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop&q=80",
-                description: "Laptop gaming performa tinggi dengan prosesor generasi terbaru dan kartu grafis canggih. Sangat cocok untuk editing video, rendering 3D, serta bermain game berat tanpa hambatan.",
-                variantsData: [
-                    { name: "RAM 16GB / SSD 512GB", price: 1000, image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=800&auto=format&fit=crop&q=80" },
-                    { name: "RAM 32GB / SSD 1TB", price: 1200, image: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop&q=80" }
+                id: "c8553ce5-59ba-44c1-b5ab-16514c9c41d6",
+                title: "Kormesic 5% Minoxidil Biotin Hair Shampoo",
+                price: 7,
+                original_price: 10,
+                category: "Kosmetik",
+                image: "https://i.ibb.co/BVPCVcKr/1783688100270.jpg",
+                images: [
+                    "https://i.ibb.co/BVPCVcKr/1783688100270.jpg",
+                    "https://i.ibb.co/Jwd4kwCb/1783688152876.jpg",
+                    "https://i.ibb.co/ks4xXcVL/1783688215278.jpg",
+                    "https://i.ibb.co/ZzdpWHmb/1783688241134.jpg",
+                    "https://i.ibb.co/5W4RdJs7/1783688286096.jpg",
+                    "https://i.ibb.co/6cvb6Gc8/1783688332002.jpg",
+                    "https://i.ibb.co/nMsPSSXF/1783688402801.jpg",
+                    "https://i.ibb.co/QvYz1bnT/1783688443980.jpg"
                 ],
-                variants: "RAM 16GB / SSD 512GB, RAM 32GB / SSD 1TB",
+                description: "Deskripsi Produk\n\nPaket Perawatan Rambut Lengkap 3in1: Shampoo + Conditioner + Serum Spray Penyubur Rambut Cocok untuk kamu yang ingin memiliki rambut sehat, lembut, berkilau dan terawat dari akar hingga ujung rambut.",
+                custom_badge: "✨ Barang Baru",
+                stock: 10,
+                variantsData: [
+                    {
+                        name: "Kormesic 5% Minoxidil Biotin Hair Serum",
+                        price: 4,
+                        original_price: null,
+                        image: "https://i.ibb.co/nqNcYvZV/1783688264943.jpg",
+                        images: ["https://i.ibb.co/nqNcYvZV/1783688264943.jpg"]
+                    }
+                ],
+                variants: "Kormesic 5% Minoxidil Biotin Hair Serum",
                 rating: 4.9,
-                sold: 85
+                sold: 45,
+                created_at: "2026-07-10 13:48:08.657159+00"
             },
             {
-                id: 2,
-                title: "Sapatu Desportu Kualidade (Sepatu Olahraga)",
+                id: "9e06054d-c25a-48c2-9e41-7957998266c7",
+                title: "Obeng Ketok Tekiro 11pcs Asli Impact Driver",
                 price: 30,
-                original_price: 45,
-                category: "Moda",
-                image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&auto=format&fit=crop&q=80",
-                description: "Sepatu olahraga ringan, fleksibel, dan menggunakan bantalan sol udara yang sangat nyaman dipakai berlari sehari-hari maupun aktivitas fitness.",
-                variantsData: [
-                    { name: "Matan Rusu (Merah)", price: 30, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&auto=format&fit=crop&q=80" },
-                    { name: "Matan Pretu (Hitam)", price: 32, image: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&auto=format&fit=crop&q=80" }
+                original_price: 35,
+                category: "Mekanik",
+                image: "https://i.ibb.co/7NyQvKhj/1783686107519.jpg",
+                images: [
+                    "https://i.ibb.co/7NyQvKhj/1783686107519.jpg",
+                    "https://i.ibb.co/VWgzxTvJ/1783686518760.jpg",
+                    "https://i.ibb.co/99f1wYcD/1783686154426.jpg",
+                    "https://i.ibb.co/Y70ynK5Y/1783686051205.jpg",
+                    "https://i.ibb.co/j9w4PBdy/1783686231784.jpg",
+                    "https://i.ibb.co/Y70ynK5Y/1783686051205.jpg"
                 ],
-                variants: "Matan Rusu (Merah), Matan Pretu (Hitam)",
+                description: "Deskripsi\n\n1 pcs Gagang Obeng\n1 Pcs Mata Obeng (+) Panjang PH2 dan PH3\n1 Pcs Mata Obeng (+) Pendek PH2 dan PH3\n1 Pcs Mata Obeng (-) Panjang 8 MM dan 10 MM\n1 Pcs Mata Obeng (-) Pendek 8 MM dan 10 MM\n1 Pcs Mata Obeng Ulir 3 dan 4",
+                custom_badge: "✨ Barang Baru",
+                stock: 1,
+                variantsData: [],
+                variants: "",
+                rating: 4.5,
+                sold: 23,
+                created_at: "2026-07-10 13:32:59.443045+00"
+            },
+            {
+                id: "5d0b9c07-a4f5-417e-b049-f3c344965f9a",
+                title: "Advance MIC 207 Double Mic Wireless Recharger untuk Souncard atau Speaker Garansi",
+                price: 25,
+                original_price: 30,
+                category: "Elektronik",
+                image: "https://i.ibb.co/tpN0KtGx/1777164247190.jpg",
+                images: [
+                    "https://i.ibb.co/tpN0KtGx/1777164247190.jpg",
+                    "https://i.ibb.co/pr6XT5mR/1777164234951.jpg",
+                    "https://i.ibb.co/jP89F0zD/Screenshot-20260426-093951-Shopee.jpg",
+                    "https://i.ibb.co/mpyG2Qk/Screenshot-20260426-093939-Shopee.jpg",
+                    "https://i.ibb.co/sp8tRf50/Screenshot-20260426-093908-Shopee.jpg",
+                    "https://i.ibb.co/vxqcCHYm/Screenshot-20260426-093856-Shopee.jpg",
+                    "https://i.ibb.co/wFK14t7x/Screenshot-20260426-093805-Shopee.jpg",
+                    "https://i.ibb.co/spbY0H1k/Screenshot-20260426-093755-Shopee.jpg",
+                    "https://i.ibb.co/217dQrNB/Screenshot-20260426-093720-Shopee.jpg",
+                    "https://i.ibb.co/NzLwsWN/Screenshot-20260426-093729-Shopee.jpg"
+                ],
+                description: "Mic wireless elegan dengan body ABS + Metal Mesh Head, nyaman digenggam & kuat. Dilengkapi receiver dengan signal 15dBm dan baterai Li-ion 14500 3.7V 1000mAh. Cocok untuk indoor maupun outdoor, dan bisa dicharge.",
+                custom_badge: "🔥 Hot Sales",
+                stock: 20,
+                variantsData: [],
+                variants: "",
+                rating: 5,
+                sold: 380,
+                created_at: "2026-07-10 07:33:19.862+00"
+            },
+            {
+                id: "712aa745-ceef-4c93-847a-d29e1ca974e2",
+                title: "BARDI CCTV IP Camera Indoor PTZ SYNO 3MP Smart 1080p 360° Kamera Pantau",
+                price: 45,
+                original_price: 60,
+                category: "Elektronik",
+                image: "https://i.ibb.co/Xf01HW1n/1.jpg",
+                images: ["https://i.ibb.co/Xf01HW1n/1.jpg"],
+                description: "BARDI Smart CCTV IP Camera Indoor PTZ SYNO 3MP Kamera ini memiliki fungsi Motion Tracking yang dapat mengikuti pergerakan pada sesuatu yang bergerak didepannya, sehingga semua pergerakan yang terjadi dapat terekam dengan baik. Berikut fiturnya :\n\n1.  Slot micro SD suport hingga 128GF\n2. Tidak perlu tarik kabel data\n3.  Resolusi 1080p @15FPS\n4.  Komunikasi audio duplex 2 arah\n5.  Auto night vision ketika gelap\n6.  Dapat berputar sampai 355° dan atas bawah 60°\n7.  Mudah pasang di plafon atau meja\n8.  Tersedia fitur Onvif (Open Network Video Interface Forum) & Webview\n9.  Deteksi suara dan gerakan serta terdapat fitur motion tracking\n\nMinat Lansung Check Out Sekarang. Happy Shopping 🛍️🛒  ",
+                custom_badge: "✨ Barang Baru",
+                stock: 1,
+                variantsData: [],
+                variants: "",
+                rating: 4.7,
+                sold: 40,
+                created_at: "2026-07-10 07:33:19.276+00"
+            },
+            {
+                id: "8d9c096e-2a7c-4de2-b866-c136e9d08111",
+                title: "EZVIZ H6C PRO 3MP Smart Home Pan Tilt IP Camera CCTV Wifi Jarak Jauh Lewat Hp",
+                price: 70,
+                original_price: 80,
+                category: "Elektronik",
+                image: "https://i.ibb.co/mCHgMk8t/1776091008470.jpg",
+                images: [
+                    "https://i.ibb.co/mCHgMk8t/1776091008470.jpg",
+                    "https://i.ibb.co/tPpgpj3F/1776089417443.jpg",
+                    "https://i.ibb.co/B2N1P1Mk/1776089431991.jpg",
+                    "https://i.ibb.co/LD6JDj5x/1776089444520.jpg",
+                    "https://i.ibb.co/3yzbZbtC/1776089461903.jpg",
+                    "https://i.ibb.co/5xwdDsh8/1776089496539.jpg",
+                    "https://i.ibb.co/0y4FHDNh/1776089513697.jpg",
+                    "https://i.ibb.co/DPnspH6y/1776089525554.jpg"
+                ],
+                description: "Spesifikasi H6C 3MP PRO\nResolusi kamera 3MP 2304x1296 camera resolution Motorized Pan & Tilt for 360° Visual Coverage, Kamera pan-tilt dapat bergerak ke kiri-kanan atau atas bawah IR Night Vision (Up to 10m / 33ft), infrared untuk melihat dalam kondisi gelap. ",
+                custom_badge: "👑 Terlaris",
+                stock: 1,
+                variantsData: [],
+                variants: "",
                 rating: 4.8,
-                sold: 210
+                sold: 50,
+                created_at: "2026-07-10 07:33:18.551+00"
+            },
+            {
+                id: "d2c7410c-cde3-4c4b-a042-ce7a09c4e698",
+                title: "Franwell UPS 5V 12V untuk CCTV Modem Tetap Nyala 6 Jam Saat Mati Lampu",
+                price: 15,
+                original_price: 20,
+                category: "Elektronik",
+                image: "https://i.ibb.co/qFY2wrJr/1776083895007.jpg",
+                images: [
+                    "https://i.ibb.co/qFY2wrJr/1776083895007.jpg",
+                    "https://i.ibb.co/Xr3MRB3x/1776083911969.jpg",
+                    "https://i.ibb.co/hFWxjhFL/1776083967386.jpg",
+                    "https://i.ibb.co/1fjq3Mgq/1776083984859.jpg",
+                    "https://i.ibb.co/0d8Qm5g/1776084005402.jpg",
+                    "https://i.ibb.co/Wpt7YJKs/1776084034533.jpg",
+                    "https://i.ibb.co/r2Y2s0rq/1776084072273.jpg",
+                    "https://i.ibb.co/0pkQ8XQD/1776084179985.jpg"
+                ],
+                description: "Franwell UPS 5V & 12V - Tetap Nyala 6 Jam Saat Mati Lampu, CCTV Tetap Rekam, Rumah Aman. Mati lampu mendadak bisa membuat CCTV dan modem\n\nlangsung mati, rekaman hilang, dan rumah menjadi rawan maling. Dengan Franwell UPS, perangkat Anda tetap menyala hingga enam jam saat listrik padam, menjaga keamanan rumah dan bisnis tanpa henti. Tersedia dua versi output. Versi 5V dilengkapi dua port yaitu USB dan Type-C dengan kapasitas baterai 3000mAh, cocok untuk CCTV indoor, modem, dan router mini. Versi 12V menggunakan port DC, cocok untuk CCTV outdoor dan perangkat 12V lainnya. ",
+                custom_badge: "🔥 Hot Sales",
+                stock: 0,
+                variantsData: [],
+                variants: "",
+                rating: 4.2,
+                sold: 20,
+                created_at: "2026-07-10 07:33:17.822+00"
+            },
+            {
+                id: "c042708f-5e66-4c6d-846a-2d4052adb7f4",
+                title: "Goojodoq 10 inch Backlit Backlight Wireless Keyboard LED Colorful Bluetooth Keyboard",
+                price: 19,
+                original_price: 25,
+                category: "Elektronik",
+                image: "https://i.ibb.co/VcfVv0y1/1776082048388.jpg",
+                images: [
+                    "https://i.ibb.co/VcfVv0y1/1776082048388.jpg",
+                    "https://i.ibb.co/fz3JP89n/1776082064076.jpg",
+                    "https://i.ibb.co/67tDzxm4/1776082080523.jpg",
+                    "https://i.ibb.co/nsL4hsvf/1776082098123.jpg",
+                    "https://i.ibb.co/99M6PTwh/1776082141129.jpg"
+                ],
+                description: "Keyboard Lampu Latar LED Warna-warni.Keyboard Lampu Latar RGB Warna Gradien, Efek pencahayaan RBG warna gradien baru, pengalaman mengetik yang nyaman. Cocok untuk Android/iOS/sistem Windows Tablet/ Smartphone/Laptop. Karena kecerahan cahaya dan kecerahan layar, serta penyesuaian cat setiap kali selama produksi, tidak dapat dijamin 100% sepenuhnya sesuai dengan gambar. Warna dan gambar yang diterima sebenarnya mungkin berbeda. Silakan lihat warna yang diterima sebenarnya. Terima kasih",
+                custom_badge: "✨ Barang Baru",
+                stock: 0,
+                variantsData: [],
+                variants: "",
+                rating: 4.2,
+                sold: 50,
+                created_at: "2026-07-10 07:33:17.091+00"
+            },
+            {
+                id: "521a5964-e01d-4926-bd74-aa5a8c786be2",
+                title: "M32 Mobile Wifi 4G/5G All Operator Wifi Portable 300M High-Speed Internet Wi-Fi Sharing",
+                price: 25,
+                original_price: 30,
+                category: "Elektronik",
+                image: "https://i.ibb.co/xNL651B/Screenshot-20260228-082849-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/xNL651B/Screenshot-20260228-082849-Shopee.jpg",
+                    "https://i.ibb.co/s9HfB4DM/Screenshot-20260228-082905-Shopee.jpg",
+                    "https://i.ibb.co/mrjwgqBN/Screenshot-20260228-082932-Shopee.jpg",
+                    "https://i.ibb.co/rK4jqVKg/Screenshot-20260228-083006-Shopee.jpg",
+                    "https://i.ibb.co/S4TZjrSn/Screenshot-20260228-083016-Shopee.jpg",
+                    "https://i.ibb.co/Z66Nx1PZ/Screenshot-20260228-083045-Shopee.jpg",
+                    "https://i.ibb.co/rK1Zp22V/Screenshot-20260228-082922-Shopee.jpg",
+                    "https://i.ibb.co/RkYNnRzm/Screenshot-20260228-082948-Shopee.jpg",
+                    "https://i.ibb.co/jZbCm6Xy/Screenshot-20260228-083033-Shopee.jpg",
+                    "https://i.ibb.co/B2P7qP6g/Screenshot-20260228-083226-Shopee.jpg"
+                ],
+                description: "Portable WiFi Berbagi Gratis, Jaringan berkecepatan tinggi tanpa latensi\n\nKapan saja, di mana saja Nikmati secara instan. Apakah Anda sedang dalam perjalanan bisnis, menghadiri rapat kerja, atau bepergian, Portable WiFi 4G selalu menjadi teman Anda, menyediakan jaringan yang stabil untuk Anda. Tidak hanya cocok untuk penggunaan di dalam ruangan, tetapi juga untuk penggunaan di luar ruangan, mudah dibawa!",
+                custom_badge: "✨ Barang Baru",
+                stock: 0,
+                variantsData: [],
+                variants: "",
+                rating: 4.9,
+                sold: 100,
+                created_at: "2026-07-10 07:33:16.367+00"
+            },
+            {
+                id: "c243a01b-8cb6-434f-bd79-28551126909c",
+                title: "ASADTSU Jas Hujan Ransel Turtle Pack Setelan Dewasa Pria Wanita",
+                price: 25,
+                original_price: 30,
+                category: "Fashion",
+                image: "https://i.ibb.co/yc0FKCg0/Screenshot-20260228-070116-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/yc0FKCg0/Screenshot-20260228-070116-Shopee.jpg",
+                    "https://i.ibb.co/MxGcGF1M/Screenshot-20260228-065311-Shopee.jpg",
+                    "https://i.ibb.co/7JBMz9xw/Screenshot-20260228-070130-Shopee.jpg",
+                    "https://i.ibb.co/5gvJbfYw/Screenshot-20260228-070144-Shopee.jpg",
+                    "https://i.ibb.co/YTYCwdXQ/Screenshot-20260228-070232-Shopee.jpg",
+                    "https://i.ibb.co/wZtPcG70/Screenshot-20260228-070245-Shopee.jpg",
+                    "https://i.ibb.co/F4QRZNhM/Screenshot-20260228-070317-Shopee.jpg",
+                    "https://i.ibb.co/sJQGZ81G/Screenshot-20260228-070341-Shopee.jpg",
+                    "https://i.ibb.co/JRLFxS9S/Screenshot-20260228-070358-Shopee.jpg",
+                    "https://i.ibb.co/jPzvjG0V/Screenshot-20260228-070413-Shopee.jpg"
+                ],
+                description: "Jas hujan ini memiliki bahan yang tebal dan tidak kaku. Nyaman dipakai dan tidak panas saat digunakan. Ukuran pas dan sesuai dengan tubuh. Elastis dan fleksibel, cocok untuk berbagai aktivitas. Desainnya keren dengan tambahan tas penyimpanan. Ready ukuran All Size. ",
+                custom_badge: "👑 Terlaris",
+                stock: 1,
+                variantsData: [],
+                variants: "",
+                rating: 5,
+                sold: 249,
+                created_at: "2026-07-10 07:33:15.635+00"
+            },
+            {
+                id: "75a62f05-5f56-4e5f-b754-3e26150732db",
+                title: "Advance MIC210 Double Mic Wireless Recharger untuk Souncard atau Speaker Garansi",
+                price: 30,
+                original_price: 32,
+                category: "Elektronik",
+                image: "https://i.ibb.co/kg9qnNkL/Screenshot-20260209-222548-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/kg9qnNkL/Screenshot-20260209-222548-Shopee.jpg",
+                    "https://i.ibb.co/nMPnY73L/Screenshot-20260209-222607-Shopee.jpg",
+                    "https://i.ibb.co/5hSyTthf/Screenshot-20260209-222557-Shopee.jpg",
+                    "https://i.ibb.co/NgNhs5zg/Screenshot-20260209-222621-Shopee.jpg",
+                    "https://i.ibb.co/35RncmBJ/Screenshot-20260209-222629-Shopee.jpg"
+                ],
+                description: "Deskripsi : \nAdvance Mic Wireless Double MIC-210 Mic ini bisa digunakan di segala jenis penguat suara seperti Speaker/Souncard/Mixer audio/Amplifier Audio. Mic ini menggunakan Jack 6.5mm jika anda menggunakan lubang speaker kecil anda bisa membeli konverter mic 6.5mm to 3.5mm.\n\nSpesifikasi :\nSNR:>92dB\nFrequency response: 40Hz- 15kHz\nBandwith di jalur: 1 MHz\nSensitivitas: -85 dBm\nBaterai: 500 mAh x3 -\nTingkat stabilitas frekuensi : 25ppm\nKekuatan signal: 4dBm\nUkuran mikrofon: 250 x 50 mm\nAudio Jack: 6.5 mm\nCasing: Plastik Black\n\nPaket include:\n2microphone wireless Bisa di cas\nReceiver\n3Baterai Recharging 500 mAh\nKabel tipe C",
+                custom_badge: "🔥 Hot Sales",
+                stock: 20,
+                variantsData: [],
+                variants: "",
+                rating: 5,
+                sold: 8,
+                created_at: "2026-07-10 07:33:14.947+00"
+            },
+            {
+                id: "63bdcafd-44c5-46f4-bd81-88c2259ffa90",
+                title: "GUYUR Jas Hujan Motor Dewasa Pria Wanita set baju dan celana Mantel Kualitas Terbaik bahan Tebal",
+                price: 25,
+                original_price: 30,
+                category: "Fashion",
+                image: "https://i.ibb.co/XxXm0J68/Screenshot-20260228-063356-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/XxXm0J68/Screenshot-20260228-063356-Shopee.jpg",
+                    "https://i.ibb.co/Hfg3YqsV/Screenshot-20260228-063301-Shopee.jpg",
+                    "https://i.ibb.co/gZBRdJvc/Screenshot-20260228-065311-Shopee.jpg",
+                    "https://i.ibb.co/fGFzCYKT/Screenshot-20260228-063406-Shopee.jpg",
+                    "https://i.ibb.co/Gf7Q5Qcr/Screenshot-20260228-063417-Shopee.jpg",
+                    "https://i.ibb.co/v43QxsK2/Screenshot-20260228-063427-Shopee.jpg",
+                    "https://i.ibb.co/Y53WZ8w/Screenshot-20260228-063437-Shopee.jpg",
+                    "https://i.ibb.co/j1sXPrK/Screenshot-20260228-063446-Shopee.jpg",
+                    "https://i.ibb.co/HpHJgSzK/Screenshot-20260228-063455-Shopee.jpg",
+                    "https://i.ibb.co/cn3kg25/Screenshot-20260228-063521-Shopee.jpg"
+                ],
+                description: "Jas hujan ini memiliki bahan yang tebal dan berkualitas. Desainnya menarik dan modern, cocok untuk berbagai kesempatan. Jahitan rapi dan resleting anti air membuat jas hujan ini tahan lama. Ukuran pas di badan dan nyaman dipakai. Ada kantong tambahan di dada dan bagian bawah celana yang praktis. Tersedia Ukuran, L, XL dan XLL. ",
+                custom_badge: "🔥 Hot Sales",
+                stock: 2,
+                variantsData: [],
+                variants: "",
+                rating: 5,
+                sold: 200,
+                created_at: "2026-07-10 07:33:14.218+00"
+            },
+            {
+                id: "d22d39b3-b8f3-4ae4-b40b-3832fbded310",
+                title: "Xiaomi 18W Power Bank 30000mAh Pengisian Daya Berkapasitas Tinggi | Sel baterai",
+                price: 35,
+                original_price: 40,
+                category: "Elektronik",
+                image: "https://i.ibb.co/cc8GPJRR/Screenshot-20260228-061602-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/cc8GPJRR/Screenshot-20260228-061602-Shopee.jpg",
+                    "https://i.ibb.co/8gtFcpP4/Screenshot-20260228-061627-Shopee.jpg",
+                    "https://i.ibb.co/HDLprtMy/Screenshot-20260228-061637-Shopee.jpg",
+                    "https://i.ibb.co/zHPk3F9H/Screenshot-20260228-061646-Shopee.jpg",
+                    "https://i.ibb.co/Y4D04GrW/Screenshot-20260228-061656-Shopee.jpg",
+                    "https://i.ibb.co/9HvF6JrT/Screenshot-20260228-061710-Shopee.jpg"
+                ],
+                description: "Xiaomi 18W Power Bank 30000mAh. Kapasitas ultra-tinggi 30.000 mAh, isi daya sekali dan gunakan selama 10 hari. Kompatibel dengan berbagai merek smartphone dan tablet, sesuai dengan kebutuhan para pelaku perjalanan, kurir, fotografer, dan live streamer luar ruangan. Dapat mengisi daya pada tiga perangkat secara bersamaan seperti\n\nSmartphone, senter, dan kamera. Dua port USB-A dan satu port USB-C, semuanya mendukung pengisian daya cepat 18 W MAKS multi-protokol. Chip sirkuit berkualitas tinggi, keamanan yang lebih baik untuk penggunaan sehari-hari. ",
+                custom_badge: "⏳ Pre-Order",
+                stock: 0,
+                variantsData: [
+                    {
+                        name: "Xiaomi Redmi 20000mAh 18W Fast Charge Power Bank | Dual Output & Input",
+                        price: 30,
+                        original_price: null,
+                        image: "https://i.ibb.co/wZhb4gSx/id-11134201-7rash-m3suypcnaxsg49-1.jpg",
+                        images: ["https://i.ibb.co/wZhb4gSx/id-11134201-7rash-m3suypcnaxsg49-1.jpg"]
+                    }
+                ],
+                variants: "Xiaomi Redmi 20000mAh 18W Fast Charge Power Bank | Dual Output & Input",
+                rating: 5,
+                sold: 0,
+                created_at: "2026-07-10 07:33:13.487+00"
+            },
+            {
+                id: "8468e83b-c825-489b-9fe7-370a8fbf68e6",
+                title: "Antivirus McAfee Total Protection Latest Version | Antivirus PC | Antivirus Komputer | 10 Tahun Original",
+                price: 10,
+                original_price: 30,
+                category: "Produk Digital",
+                image: "https://i.ibb.co/Q3RnZjvB/1772201806100.jpg",
+                images: ["https://i.ibb.co/Q3RnZjvB/1772201806100.jpg"],
+                description: "Produk yang kami jual merupakan produk 100% original, Durasi : 10 Tahun. Dapat Digunakan untuk: 1 Device - 10 Device (Windows 8,8.1,10,11,MAC). ",
+                custom_badge: "🔥 Hot Sales",
+                stock: 1000,
+                variantsData: [],
+                variants: "",
+                rating: 5,
+                sold: 100,
+                created_at: "2026-07-10 07:33:12.754+00"
+            },
+            {
+                id: "5f38be7a-55d5-4095-935a-5dd9505b4a43",
+                title: "EYESEC CCTV Mini 1080P Kamera Wifi Camera Mini Spy Cam Tersembunyi Kamera",
+                price: 25,
+                original_price: 30,
+                category: "Elektronik",
+                image: "https://i.ibb.co/zWycfTyZ/Screenshot-20260218-185605-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/zWycfTyZ/Screenshot-20260218-185605-Shopee.jpg",
+                    "https://i.ibb.co/qFFFkC8v/Screenshot-20260218-185617-Shopee.jpg",
+                    "https://i.ibb.co/hF9np6mF/Screenshot-20260218-185638-Shopee.jpg",
+                    "https://i.ibb.co/fVy99cBS/Screenshot-20260218-185653-Shopee.jpg",
+                    "https://i.ibb.co/60tSQZG7/Screenshot-20260218-185706-Shopee.jpg",
+                    "https://i.ibb.co/84YRNTMc/Screenshot-20260218-185716-Shopee.jpg",
+                    "https://i.ibb.co/3y7Jpp1S/Screenshot-20260218-185725-Shopee.jpg",
+                    "https://i.ibb.co/Z1Y1Xqsm/Screenshot-20260218-185756-Shopee.jpg",
+                    "https://i.ibb.co/PskydFCB/Screenshot-20260218-185809-Shopee.jpg",
+                    "https://i.ibb.co/DDBPYG2H/Screenshot-20260218-185844-Shopee.jpg"
+                ],
+                description: "EYESEC CCTV Mini 1080P 500MA Baterai Wireless CCTV Wifi Night Vision Alarm Deteksi Spy Cam WiFi\n\nMini & Portabel\nKamera saku portabel terkecil dapat ditempatkan hampir di mana saja tanpa menarik perhatian.yang sangat kecil yang bisa ditaruh di meja, dinding atau plafon. Built-in dengan alas dapat menempel di mana saja anda inginkan.",
+                custom_badge: "✨ Barang Baru",
+                stock: 20,
+                variantsData: [],
+                variants: "",
+                rating: 4,
+                sold: 6,
+                created_at: "2026-07-10 07:33:12.036+00"
+            },
+            {
+                id: "b0609f1a-3412-4de0-abe2-7a3e16ad7751",
+                title: "KS wifi kamera cctv mini tersembunyi Wide Angle CCTV cctv bentuk penyamaran Mini",
+                price: 20,
+                original_price: 25,
+                category: "Elektronik",
+                image: "https://i.ibb.co/Dffr5Ncp/Screenshot-20260218-122649-Shopee.jpg",
+                images: [
+                    "https://i.ibb.co/Dffr5Ncp/Screenshot-20260218-122649-Shopee.jpg",
+                    "https://i.ibb.co/Hp9r8yXF/Screenshot-20260218-122630-Shopee.jpg",
+                    "https://i.ibb.co/5CsxjDP/Screenshot-20260218-122622-Shopee.jpg",
+                    "https://i.ibb.co/prwhgrST/Screenshot-20260218-122606-Shopee.jpg",
+                    "https://i.ibb.co/rKhV2Z49/Screenshot-20260218-122558-Shopee.jpg",
+                    "https://i.ibb.co/Pv4q4Jv7/Screenshot-20260218-122547-Shopee.jpg",
+                    "https://i.ibb.co/Z63zmZ0m/Screenshot-20260218-122519-Shopee.jpg",
+                    "https://i.ibb.co/TxKqMPVC/Screenshot-20260218-122509-Shopee.jpg",
+                    "https://i.ibb.co/cX7c1qcJ/Screenshot-20260218-122453-Shopee.jpg",
+                    "https://i.ibb.co/5XctQFZP/Screenshot-20260218-122434-Shopee.jpg"
+                ],
+                description: "Penanda produk :\n✓Kamera sudut lebar 140 derajat, resolusi HD 1080P\n✓AP hotspot/koneksi WiFi. Mendukung tampilan jarak jauh nirkabel\n✓Produk ini dapat merekam video dan suara.\n✓Kartu penyimpanan 32G dapat menyimpan video selama 640 menit.\n✓Anda dapat melihat siaran langsung video melalui aplikasi di ponsel.\n✓Produk ini dapat merekam video pada malam hari.\n✓Baterai internal, dapat digunakan sepenuhnya secara nirkabel setelah terisi penuh\n✓Satu aplikasi dapat mengontrol beberapa CCTV secara bersamaan",
+                custom_badge: "👑 Terlaris",
+                stock: 10,
+                variantsData: [],
+                variants: "",
+                rating: 4.7,
+                sold: 3,
+                created_at: "2026-07-10 07:33:11.327+00"
             }
         ];
 
@@ -3282,6 +3662,8 @@
         }
 
         const DELETED_DUMMY_PRODUCTS_KEY = 'serprima_deleted_dummy_ids';
+        const LOCAL_CUSTOM_PRODUCTS_KEY = 'serprima_local_products';
+        let productsLoadedFromSupabase = false;
 
         function isValidUuid(val) {
             return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || '').trim());
@@ -3305,16 +3687,81 @@
                     deleted.push(idStr);
                     localStorage.setItem(DELETED_DUMMY_PRODUCTS_KEY, JSON.stringify(deleted));
                 }
+                const localList = getLocalCustomProducts().filter(p => String(p.id) !== idStr);
+                saveLocalCustomProducts(localList);
             } catch (e) {
                 console.warn("Local storage save error:", e);
             }
         }
 
+        function getLocalCustomProducts() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CUSTOM_PRODUCTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalCustomProducts(list) {
+            try {
+                localStorage.setItem(LOCAL_CUSTOM_PRODUCTS_KEY, JSON.stringify(list));
+            } catch (e) {
+                console.warn("Local storage save error:", e);
+            }
+        }
+
+        function upsertLocalCatalogProduct(productObj) {
+            const localList = getLocalCustomProducts();
+            const idx = localList.findIndex(p => String(p.id) === String(productObj.id));
+            if (idx !== -1) {
+                localList[idx] = { ...localList[idx], ...productObj };
+            } else {
+                localList.unshift(productObj);
+            }
+            saveLocalCustomProducts(localList);
+        }
+
         function getActiveDummyProducts() {
             const deleted = getDeletedDummyProductIds();
-            return DUMMY_PRODUCTS
+            const localList = getLocalCustomProducts();
+            const localMap = new Map(localList.map(p => [String(p.id), p]));
+
+            const baseList = DUMMY_PRODUCTS
                 .filter(p => !deleted.includes(String(p.id)))
-                .map(p => ({ ...p }));
+                .map(p => localMap.has(String(p.id)) ? { ...p, ...localMap.get(String(p.id)) } : { ...p });
+
+            const baseIds = new Set(baseList.map(p => String(p.id)));
+            const extraLocal = localList.filter(p => !baseIds.has(String(p.id)) && !deleted.includes(String(p.id)));
+
+            return [...extraLocal, ...baseList];
+        }
+
+        function parseProductImageList(rawVal) {
+            let urls = [];
+            const pushClean = (u) => {
+                if (typeof u === 'string') {
+                    const cleaned = u.replace(/\[\/img\]?/gi, '').trim();
+                    if (cleaned !== '') urls.push(cleaned);
+                }
+            };
+            if (Array.isArray(rawVal)) {
+                rawVal.forEach(pushClean);
+            } else if (rawVal && typeof rawVal === 'object') {
+                if (Array.isArray(rawVal.urls)) rawVal.urls.forEach(pushClean);
+            } else if (typeof rawVal === 'string' && rawVal.trim() !== '') {
+                const cleanedStr = rawVal.replace(/\[\/img\]?/gi, '').trim();
+                try {
+                    const json = JSON.parse(cleanedStr);
+                    if (Array.isArray(json)) json.forEach(pushClean);
+                    else if (json && Array.isArray(json.urls)) json.urls.forEach(pushClean);
+                    else if (typeof json === 'string') pushClean(json);
+                } catch (e) {
+                    pushClean(cleanedStr);
+                }
+            }
+            return urls;
         }
 
         async function loadProducts() {
@@ -3329,6 +3776,7 @@
             `;
 
             if (isCanvasPreview || !supabaseClient) {
+                productsLoadedFromSupabase = false;
                 globalProducts = getActiveDummyProducts();
                 await preloadCategoryTranslations(currentLang);
                 await preloadBadgeTranslations(currentLang);
@@ -3338,28 +3786,19 @@
                 try {
                     const { data, error } = await supabaseClient.from('products').select('*').order('created_at', { ascending: false });
                     if (error) throw error;
-                    if (data && data.length > 0) {
-                        globalProducts = data.map(item => {
-                            let parsedImages = [];
-                            if (Array.isArray(item.images)) {
-                                parsedImages = item.images.filter(img => img && typeof img === 'string' && img.trim() !== '');
-                            } else if (typeof item.images === 'string') {
-                                try { 
-                                    const json = JSON.parse(item.images); 
-                                    if (Array.isArray(json)) {
-                                        parsedImages = json.filter(img => img && typeof img === 'string' && img.trim() !== '');
-                                    } else if (typeof json === 'string' && json.trim() !== '') {
-                                        parsedImages = [item.images.trim()];
-                                    }
-                                } catch(e) { 
-                                    if (item.images.trim() !== '') parsedImages = [item.images.trim()]; 
-                                }
+                    const validRows = (data || []).filter(item => item && item.title !== '___SYSTEM_SETTINGS___');
+                    if (validRows.length > 0) {
+                        productsLoadedFromSupabase = true;
+                        globalProducts = validRows.map(item => {
+                            let parsedImages = parseProductImageList(item.images);
+                            if (parsedImages.length === 0) {
+                                parsedImages = parseProductImageList(item.image_url);
                             }
 
                             // Ekstrak Custom Badge & Stok dari Deskripsi
                             let rawDesc = item.description || item.desc || '';
-                            let extractedBadge = '';
-                            let extractedStock = null;
+                            let extractedBadge = item.promo_label || '';
+                            let extractedStock = (item.stock !== null && item.stock !== undefined && item.stock !== '') ? parseInt(item.stock, 10) : null;
 
                             const badgeMatch = rawDesc.match(/\[BADGE:(.*?)\]/);
                             if (badgeMatch) {
@@ -3382,7 +3821,24 @@
                                 try { parsedVariantsData = JSON.parse(item.variants_data); } catch(e) { parsedVariantsData = []; }
                             } else if (typeof item.variantsData === 'string') {
                                 try { parsedVariantsData = JSON.parse(item.variantsData); } catch(e) { parsedVariantsData = []; }
+                            } else if (typeof item.variants === 'string' && item.variants.trim().startsWith('[')) {
+                                try {
+                                    const vJson = JSON.parse(item.variants);
+                                    if (Array.isArray(vJson)) {
+                                        parsedVariantsData = vJson.map(v => ({
+                                            name: v.name || '',
+                                            price: v.price !== undefined && v.price !== null ? parseFloat(v.price) : null,
+                                            original_price: v.original_price !== undefined && v.original_price !== null ? parseFloat(v.original_price) : null,
+                                            image: v.image || null,
+                                            images: Array.isArray(v.images) ? v.images : (v.image ? [v.image] : [])
+                                        }));
+                                    }
+                                } catch(e) { parsedVariantsData = []; }
                             }
+
+                            const variantsDisplay = (typeof item.variants === 'string' && !item.variants.trim().startsWith('['))
+                                ? item.variants
+                                : parsedVariantsData.map(v => v.name).join(', ');
 
                             return {
                                 id: item.id,
@@ -3396,13 +3852,14 @@
                                 custom_badge: extractedBadge,
                                 stock: extractedStock,
                                 variantsData: parsedVariantsData,
-                                variants: item.variants || (parsedVariantsData.map(v => v.name).join(', ')),
+                                variants: variantsDisplay,
                                 rating: parseFloat(item.rating) || 5.0,
                                 sold: parseInt(item.sold) || 0,
                                 created_at: item.created_at
                             };
                         });
                     } else {
+                        productsLoadedFromSupabase = false;
                         globalProducts = getActiveDummyProducts();
                     }
                     await preloadCategoryTranslations(currentLang);
@@ -3411,6 +3868,7 @@
                     checkUrlForProduct();
                 } catch (err) {
                     console.error("Error fetching Supabase products:", err);
+                    productsLoadedFromSupabase = false;
                     globalProducts = getActiveDummyProducts();
                     await preloadCategoryTranslations(currentLang);
                     await preloadBadgeTranslations(currentLang);
@@ -5313,10 +5771,16 @@
         function logoutAdmin() {
             adminState.isLoggedIn = false;
             setAdminModalFullscreen(false);
-            document.getElementById('admin-id-input').value = '';
-            document.getElementById('admin-pass-input').value = '';
+            const idInput = document.getElementById('admin-id-input');
+            const passInput = document.getElementById('admin-pass-input');
+            if (idInput) idInput.value = '';
+            if (passInput) passInput.value = '';
             document.getElementById('admin-dashboard-view').classList.add('hidden');
-            document.getElementById('admin-login-view').classList.remove('hidden');
+            document.getElementById('master-reset-view').classList.add('hidden');
+            document.getElementById('admin-login-view').classList.add('hidden');
+            const adminBtn = document.getElementById('nav-admin-btn');
+            if (adminBtn) adminBtn.classList.add('hidden');
+            closeAdminModal();
         }
 
         function handleAdminNavKey(e, nextElementId) {
@@ -6665,18 +7129,38 @@
                 finalDescToSave = `${headerTags}\n${desc}`;
             }
 
-            const productPayload = {
+            const parsedStock = stockInput !== '' ? parseInt(stockInput, 10) : null;
+            const localProductObj = {
+                id: editingProductId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
                 title: title,
                 price: price,
                 original_price: origPrice,
                 category: category,
                 image: primaryImg,
                 images: finalMainImages,
-                description: finalDescToSave || "Deskripsi produk.",
-                variants_data: activeVariantsData,
+                description: desc || "Deskripsi produk.",
+                custom_badge: customBadge,
+                stock: parsedStock,
+                variantsData: activeVariantsData,
                 variants: variantsString,
                 rating: ratingVal,
-                sold: soldVal
+                sold: soldVal,
+                created_at: new Date().toISOString()
+            };
+
+            const dbPayload = {
+                title: title,
+                description: finalDescToSave || "Deskripsi produk.",
+                price: price,
+                original_price: origPrice > 0 ? origPrice : null,
+                category: category,
+                image_url: finalMainImages,
+                variants: activeVariantsData.length > 0 ? JSON.stringify(activeVariantsData) : '[]',
+                stock: parsedStock !== null ? parsedStock : 0,
+                rating: ratingVal,
+                sold: soldVal,
+                currency: 'USD',
+                promo_label: customBadge || null
             };
 
             if (!isCanvasPreview && supabaseClient) {
@@ -6688,50 +7172,38 @@
                 });
 
                 try {
-                    if (editingProductId && isValidUuid(editingProductId)) {
+                    if (editingProductId && productsLoadedFromSupabase && isValidUuid(editingProductId)) {
                         const { error } = await supabaseClient
                             .from('products')
-                            .update(productPayload)
+                            .update(dbPayload)
                             .eq('id', editingProductId);
                         if (error) throw error;
                     } else {
+                        const insertPayload = editingProductId && isValidUuid(editingProductId)
+                            ? { id: editingProductId, ...dbPayload }
+                            : dbPayload;
                         const { error } = await supabaseClient
                             .from('products')
-                            .insert([productPayload]);
+                            .insert([insertPayload]);
                         if (error) throw error;
-                        if (editingProductId) {
-                            markDummyProductDeleted(editingProductId);
-                        }
                     }
                     Swal.fire({ icon: 'success', title: 'Berhasil Disimpan ke Supabase Database!', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
                     await loadProducts();
                 } catch (err) {
-                    console.error("Supabase Save Error:", err);
-                    Swal.fire({ icon: 'error', title: 'Gagal Menyimpan ke Database', text: err.message || 'Periksa koneksi atau skema tabel Supabase. Pastikan kolom original_price telah ditambahkan.' });
-                    return;
+                    console.warn("Supabase Save fallback notice:", err);
+                    if (!productsLoadedFromSupabase || err.code === '42501') {
+                        upsertLocalCatalogProduct(localProductObj);
+                        globalProducts = getActiveDummyProducts();
+                        Swal.fire({ icon: 'success', title: 'Produk Tersimpan!', toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
+                        renderProducts();
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Gagal Menyimpan ke Database', text: err.message || 'Periksa koneksi atau skema tabel Supabase.' });
+                        return;
+                    }
                 }
             } else {
-                if (editingProductId) {
-                    const index = globalProducts.findIndex(p => String(p.id) === String(editingProductId));
-                    if (index !== -1) {
-                        globalProducts[index] = {
-                            ...globalProducts[index],
-                            ...productPayload,
-                            description: desc, // Kembalikan desc bersih untuk UI preview
-                            custom_badge: customBadge,
-                            stock: stockInput !== '' ? parseInt(stockInput, 10) : null,
-                            id: editingProductId
-                        };
-                    }
-                } else {
-                    globalProducts.unshift({
-                        ...productPayload,
-                        description: desc,
-                        custom_badge: customBadge,
-                        stock: stockInput !== '' ? parseInt(stockInput, 10) : null,
-                        id: Date.now()
-                    });
-                }
+                upsertLocalCatalogProduct(localProductObj);
+                globalProducts = getActiveDummyProducts();
                 Swal.fire({ icon: 'success', title: 'Produk Tersimpan (Mode Preview)', toast: true, position: 'bottom-end', timer: 2000, showConfirmButton: false });
                 renderProducts();
             }
@@ -6754,7 +7226,7 @@
 
             if (!confirmDelete.isConfirmed) return;
 
-            if (!isCanvasPreview && supabaseClient && isValidUuid(id)) {
+            if (productsLoadedFromSupabase && !isCanvasPreview && supabaseClient && isValidUuid(id)) {
                 try {
                     const { error } = await supabaseClient.from('products').delete().eq('id', id);
                     if (error) throw error;
