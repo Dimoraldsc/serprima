@@ -3773,7 +3773,9 @@
             }
 
             if (typeof Swal !== 'undefined') {
-                Swal.fire({ icon: 'success', title: 'Order ID Disalin!', text: textVal, toast: true, position: 'bottom-end', timer: 1600, showConfirmButton: false });
+                const t = (typeof translations !== 'undefined' && translations[currentLang]) ? translations[currentLang] : (typeof translations !== 'undefined' ? translations['tl'] : null);
+                const copiedTitle = (t && t.swal_order_id_copied) ? t.swal_order_id_copied : 'Order ID Kopia Ona!';
+                Swal.fire({ icon: 'success', title: copiedTitle, text: textVal, toast: true, position: 'bottom-end', timer: 1600, showConfirmButton: false });
             }
         }
 
@@ -4588,8 +4590,33 @@
                 wa_co_closing: "Obrigado barak! (Direktementu husi Web App)",
                 copy_price: "Presu",
                 copy_detail: "Hare Detallu / Sosa Agora",
+                copy_link_intro: "Produtu Rekomendadu husi",
                 swal_copy_success: "Link Kopia Ona!",
                 swal_copy_success_msg: "Tautan & info produtu kopia ona, prontu atu paste iha WhatsApp/FB.",
+                swal_order_id_copied: "Kode Pedidu Kopia Ona!",
+                wa_inbox_title: "INBOX PEDIDU FOUN",
+                wa_inbox_pay_status_lbl: "Status Pagamentu",
+                wa_inbox_paid_ok: "✅ PROSESU SELU / SELU ONA",
+                wa_inbox_unpaid_48h: "⏳ SEIDAUK SELU (Limitu Oras 48)",
+                wa_inbox_paid_wait: "📸 SELU ONA / UPLOAD KOMPROVATIVU (Hein Konfirmasaun Admin)",
+                wa_inbox_cod: "💵 COD / SELU IHA FATIN",
+                wa_inbox_order_code: "Kode Pedidu",
+                wa_inbox_sys_status: "Status Sistema",
+                wa_inbox_client: "Naran Kliante",
+                wa_inbox_address: "Enderesu",
+                wa_inbox_pay_method: "Métodu Pagamentu",
+                wa_inbox_proof: "Foto Komprovativu Transferénsia",
+                wa_inbox_proof_val: "Hatama ona ba sistema (haree iha Lista Pedidu & Relatóriu Vendas)",
+                wa_inbox_courier: "Kurir / Ekspedisi",
+                wa_inbox_gps: "Lokalizasaun GPS",
+                wa_inbox_items_title: "LISTA PEDIDU KLIANTE",
+                wa_inbox_no_items: "• (La iha detallu produtu)",
+                wa_inbox_total: "TOTAL PEDIDU",
+                wa_inbox_expiry: "Prazu Validade Pedidu: Oras 48 (hamos automátiku kuandu la selu)",
+                wa_inbox_track_lbl: "Rastreia Pedidu",
+                btn_track_now: "Rastreia Pedidu Agora",
+                btn_open_wa: "Loke WhatsApp",
+                your_order_num_lbl: "Ita-nia Númeru Pedidu:",
                 swal_cart_empty: "Kariñu Mamuk",
                 swal_cart_empty_msg: "Favór hili produtu uluk!",
                 swal_data_incomplete: "Dadus Inkompletu",
@@ -4988,8 +5015,33 @@
                 wa_co_closing: "Terima kasih banyak! (Dari Web App)",
                 copy_price: "Harga",
                 copy_detail: "Lihat Detail / Beli Sekarang",
+                copy_link_intro: "Rekomendasi Produk dari",
                 swal_copy_success: "Link Terkopi!",
                 swal_copy_success_msg: "Tautan & info produk berhasil disalin, siap dipaste di WhatsApp/FB.",
+                swal_order_id_copied: "Order ID Disalin!",
+                wa_inbox_title: "INBOX ORDER BARU",
+                wa_inbox_pay_status_lbl: "Status Bayar",
+                wa_inbox_paid_ok: "✅ PROSES BAYAR / SUDAH BAYAR",
+                wa_inbox_unpaid_48h: "⏳ BELUM BAYAR (Batas Waktu 48 Jam)",
+                wa_inbox_paid_wait: "📸 SUDAH BAYAR / UPLOAD BUKTI (Menunggu Konfirmasi Admin)",
+                wa_inbox_cod: "💵 COD / BAYAR DI TEMPAT",
+                wa_inbox_order_code: "Kode Order",
+                wa_inbox_sys_status: "Status Sistem",
+                wa_inbox_client: "Nama Klien",
+                wa_inbox_address: "Alamat",
+                wa_inbox_pay_method: "Metode Bayar",
+                wa_inbox_proof: "Foto Bukti Transfer",
+                wa_inbox_proof_val: "Sudah diunggah ke sistem (tampil di Daftar Pesanan Masuk & Laporan Jualan)",
+                wa_inbox_courier: "Kurir",
+                wa_inbox_gps: "Lokasi GPS",
+                wa_inbox_items_title: "LIST ORDER KLIEN",
+                wa_inbox_no_items: "• (Tidak ada rincian item)",
+                wa_inbox_total: "TOTAL ORDER",
+                wa_inbox_expiry: "Masa Berlaku Order: 48 Jam (otomatis terhapus bila tidak dibayar)",
+                wa_inbox_track_lbl: "Lacak Order",
+                btn_track_now: "Lacak Order Sekarang",
+                btn_open_wa: "Buka WhatsApp",
+                your_order_num_lbl: "Nomor Order Anda:",
                 swal_cart_empty: "Keranjang Kosong",
                 swal_cart_empty_msg: "Silakan pilih produk terlebih dahulu!",
                 swal_data_incomplete: "Data Tidak Lengkap",
@@ -5388,8 +5440,33 @@
                 wa_co_closing: "Thank you very much! (From Web App)",
                 copy_price: "Price",
                 copy_detail: "View Detail / Buy Now",
+                copy_link_intro: "Recommended Product from",
                 swal_copy_success: "Link Copied!",
                 swal_copy_success_msg: "Product link & info successfully copied, ready to paste on WhatsApp/FB.",
+                swal_order_id_copied: "Order ID Copied!",
+                wa_inbox_title: "NEW ORDER INBOX",
+                wa_inbox_pay_status_lbl: "Payment Status",
+                wa_inbox_paid_ok: "✅ PAYMENT PROCESSING / PAID",
+                wa_inbox_unpaid_48h: "⏳ UNPAID (48-Hour Limit)",
+                wa_inbox_paid_wait: "📸 PAID / PROOF UPLOADED (Awaiting Admin Confirmation)",
+                wa_inbox_cod: "💵 COD / CASH ON DELIVERY",
+                wa_inbox_order_code: "Order Code",
+                wa_inbox_sys_status: "System Status",
+                wa_inbox_client: "Customer Name",
+                wa_inbox_address: "Address",
+                wa_inbox_pay_method: "Payment Method",
+                wa_inbox_proof: "Payment Proof Photo",
+                wa_inbox_proof_val: "Uploaded to system (visible in Incoming Orders & Sales Report)",
+                wa_inbox_courier: "Courier",
+                wa_inbox_gps: "GPS Location",
+                wa_inbox_items_title: "CUSTOMER ORDER ITEMS",
+                wa_inbox_no_items: "• (No item details)",
+                wa_inbox_total: "ORDER TOTAL",
+                wa_inbox_expiry: "Order Validity: 48 Hours (auto-removed if unpaid)",
+                wa_inbox_track_lbl: "Track Order",
+                btn_track_now: "Track Order Now",
+                btn_open_wa: "Open WhatsApp",
+                your_order_num_lbl: "Your Order Number:",
                 swal_cart_empty: "Cart is Empty",
                 swal_cart_empty_msg: "Please select a product first!",
                 swal_data_incomplete: "Incomplete Data",
@@ -5788,8 +5865,33 @@
                 wa_co_closing: "Muito obrigado! (Do Web App)",
                 copy_price: "Preço",
                 copy_detail: "Ver Detalhes / Comprar Agora",
+                copy_link_intro: "Produto Recomendado de",
                 swal_copy_success: "Link Copiado!",
                 swal_copy_success_msg: "O link e as informações do produto foram copiados.",
+                swal_order_id_copied: "Código do Pedido Copiado!",
+                wa_inbox_title: "NOVO PEDIDO RECEBIDO",
+                wa_inbox_pay_status_lbl: "Estado do Pagamento",
+                wa_inbox_paid_ok: "✅ PAGO / EM PROCESSAMENTO",
+                wa_inbox_unpaid_48h: "⏳ NÃO PAGO (Prazo de 48 Horas)",
+                wa_inbox_paid_wait: "📸 PAGO / COMPROVATIVO ENVIADO (Aguardando Confirmação do Admin)",
+                wa_inbox_cod: "💵 COD / PAGAR NA ENTREGA",
+                wa_inbox_order_code: "Código do Pedido",
+                wa_inbox_sys_status: "Estado no Sistema",
+                wa_inbox_client: "Nome do Cliente",
+                wa_inbox_address: "Endereço",
+                wa_inbox_pay_method: "Método de Pagamento",
+                wa_inbox_proof: "Foto do Comprovativo",
+                wa_inbox_proof_val: "Carregada no sistema (visível em Pedidos Recebidos e Relatório)",
+                wa_inbox_courier: "Transportadora",
+                wa_inbox_gps: "Localização GPS",
+                wa_inbox_items_title: "ITENS DO PEDIDO DO CLIENTE",
+                wa_inbox_no_items: "• (Sem detalhes de itens)",
+                wa_inbox_total: "TOTAL DO PEDIDO",
+                wa_inbox_expiry: "Validade do Pedido: 48 Horas (removido automaticamente se não pago)",
+                wa_inbox_track_lbl: "Rastrear Pedido",
+                btn_track_now: "Rastrear Pedido Agora",
+                btn_open_wa: "Abrir WhatsApp",
+                your_order_num_lbl: "Seu Número de Pedido:",
                 swal_cart_empty: "Carrinho Vazio",
                 swal_cart_empty_msg: "Por favor, selecione um produto primeiro!",
                 swal_data_incomplete: "Dados Incompletos",
@@ -7615,6 +7717,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         function checkUrlForProduct() {
             try {
                 const urlParams = new URLSearchParams(window.location.search);
+                const paramLang = (urlParams.get('lang') || '').trim().toLowerCase();
+                if (paramLang && typeof translations !== 'undefined' && translations[paramLang] && paramLang !== currentLang) {
+                    if (typeof changeLanguage === 'function') changeLanguage(paramLang);
+                }
                 let prodId = urlParams.get('product');
                 let trackCode = urlParams.get('track');
 
@@ -7813,44 +7919,62 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             }).join('');
         }
 
-        function copyProductLink(productId, event) {
+        async function copyProductLink(productId, event) {
             if (event) event.stopPropagation(); // Mencegah modal terbuka jika klik dari kartu
             const product = globalProducts.find(p => String(p.id) === String(productId));
             const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const productUrl = `${baseUrl}?product=${productId}`;
+            const productUrl = `${baseUrl}?product=${encodeURIComponent(productId)}&lang=${encodeURIComponent(currentLang || 'tl')}`;
             const t = translations[currentLang] || translations['tl'];
+            const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima';
 
-            let copyText = productUrl;
-            if (product) {
-                // Trik Cerdas SPA: Menyalin format Teks Kaya (Rich Text) agar saat di-paste di WhatsApp, detail dan harga langsung muncul!
-                copyText = `🛒 *${product.title}*\n💰 *${t.copy_price || 'Presu'}:* ${formatPrice(product.price)}\n\n👉 *${t.copy_detail || 'Hare Detallu'}:*\n${productUrl}`;
+            const buildCopyText = (prodTitleText) => {
+                if (!product) return productUrl;
+                const intro = t.copy_link_intro ? `${t.copy_link_intro} *${brand}*\n` : '';
+                const catName = typeof getLocalizedCategoryName === 'function' ? getLocalizedCategoryName(product.category) : (product.category || '');
+                const catLine = catName ? `🏷 *${t.wa_inq_cat || 'Kategoria'}:* ${catName}\n` : '';
+                return `${intro}🛒 *${prodTitleText}*\n${catLine}💰 *${t.copy_price || 'Presu'}:* ${formatPrice(product.price)}\n\n👉 *${t.copy_detail || 'Hare Detallu'}:*\n${productUrl}`;
+            };
+
+            let displayTitle = product ? (product.title || '') : '';
+            const modalTitleEl = document.getElementById('modal-product-title');
+            if (product && activeModalProduct && String(activeModalProduct.id) === String(productId) && modalTitleEl && modalTitleEl.innerText.trim()) {
+                displayTitle = modalTitleEl.innerText.trim();
             }
 
-            const textArea = document.createElement("textarea");
-            textArea.value = copyText;
-            // Posisikan sembunyi agar tidak mengganggu layout UI
-            textArea.style.position = "absolute";
-            textArea.style.opacity = "0";
-            document.body.appendChild(textArea);
-            textArea.select();
-            
-            try {
-                document.execCommand('copy');
-                if (typeof Swal !== 'undefined') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: t.swal_copy_success || 'Link Terkopi!',
-                        text: t.swal_copy_success_msg || 'Tautan & info produk berhasil disalin, siap dipaste (tempel) di WhatsApp/FB.',
-                        toast: true,
-                        position: 'bottom-end',
-                        showConfirmButton: false,
-                        timer: 3000
-                    });
-                }
-            } catch (err) {
-                console.error('Gagal menyalin link', err);
+            // Salin sinkron dulu agar gesture klik tetap valid di Safari/Chrome, lalu perbarui dengan judul terjemahan bila tersedia
+            const initialText = buildCopyText(displayTitle);
+            fallbackCopyOrderText(initialText);
+
+            if (product && displayTitle === product.title && currentLang !== 'id' && typeof translateUnlimitedText === 'function') {
+                try {
+                    const trTitle = await Promise.race([
+                        translateUnlimitedText(product.title, currentLang),
+                        new Promise(res => setTimeout(() => res(displayTitle), 1200))
+                    ]);
+                    if (trTitle && trTitle.trim() && trTitle.trim() !== displayTitle) {
+                        displayTitle = trTitle.trim();
+                    }
+                } catch (e) {}
             }
-            document.body.removeChild(textArea);
+
+            const finalText = buildCopyText(displayTitle);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(finalText).catch(() => fallbackCopyOrderText(finalText));
+            } else {
+                fallbackCopyOrderText(finalText);
+            }
+
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'success',
+                    title: t.swal_copy_success || 'Link Terkopi!',
+                    text: t.swal_copy_success_msg || 'Tautan & info produk berhasil disalin, siap dipaste (tempel) di WhatsApp/FB.',
+                    toast: true,
+                    position: 'bottom-end',
+                    showConfirmButton: false,
+                    timer: 3000
+                });
+            }
         }
 
         function renderGalleryThumbnails(images) {
@@ -9126,8 +9250,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
         function buildAdminWaOrderMessage(orderObj) {
             const o = orderObj || {};
+            const t = (typeof translations !== 'undefined' && translations[currentLang])
+                ? translations[currentLang]
+                : (typeof translations !== 'undefined' ? translations['tl'] : {});
             const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName.toUpperCase() : 'SERPRIMA';
             const st = String(o.status || 'Diproses');
+            const localizedSysStatus = typeof getLocalizedOrderStatus === 'function' ? getLocalizedOrderStatus(st) : st;
             const unpaid = isOrderUnpaid(o);
             const payParts = extractOrderPaymentParts(o.payment_method || 'COD');
             const payClean = payParts.cleanLabel;
@@ -9136,36 +9264,38 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const baseUrl = (typeof window !== 'undefined' && window.location && window.location.href)
                 ? window.location.href.split('?')[0].split('#')[0]
                 : '';
-            const trackUrl = baseUrl ? `${baseUrl}?track=${encodeURIComponent(o.order_code || '')}` : '';
+            const trackUrl = baseUrl
+                ? `${baseUrl}?track=${encodeURIComponent(o.order_code || '')}&lang=${encodeURIComponent(currentLang || 'tl')}`
+                : '';
 
-            let statusHeader = '✅ PROSES BAYAR / SUDAH BAYAR';
+            let statusHeader = t.wa_inbox_paid_ok || '✅ PROSES BAYAR / SUDAH BAYAR';
             if (unpaid) {
-                statusHeader = '⏳ BELUM BAYAR (Batas Waktu 48 Jam)';
+                statusHeader = t.wa_inbox_unpaid_48h || '⏳ BELUM BAYAR (Batas Waktu 48 Jam)';
             } else if (st === 'Menunggu Konfirmasi') {
-                statusHeader = '📸 SUDAH BAYAR / UPLOAD BUKTI (Menunggu Konfirmasi Admin)';
+                statusHeader = t.wa_inbox_paid_wait || '📸 SUDAH BAYAR / UPLOAD BUKTI (Menunggu Konfirmasi Admin)';
             } else if (st === 'Diproses' && payClean.toLowerCase().includes('cod')) {
-                statusHeader = '💵 COD / BAYAR DI TEMPAT';
+                statusHeader = t.wa_inbox_cod || '💵 COD / BAYAR DI TEMPAT';
             }
 
-            let msg = `*INBOX ORDER BARU - ${brand}*\n`;
+            let msg = `*${t.wa_inbox_title || 'INBOX ORDER BARU'} - ${brand}*\n`;
             msg += `----------------------------------------\n`;
-            msg += `📌 *Status Bayar:* ${statusHeader}\n`;
-            msg += `🎫 *Kode Order:* *${o.order_code || '-'}*\n`;
-            msg += `📊 *Status Sistem:* ${st}\n`;
-            msg += `👤 *Nama Klien:* ${o.buyer_name || '-'}\n`;
-            msg += `🏠 *Alamat:* ${o.buyer_address || '-'}\n`;
-            msg += `💳 *Metode Bayar:* ${payClean}\n`;
+            msg += `📌 *${t.wa_inbox_pay_status_lbl || 'Status Bayar'}:* ${statusHeader}\n`;
+            msg += `🎫 *${t.wa_inbox_order_code || 'Kode Order'}:* *${o.order_code || '-'}*\n`;
+            msg += `📊 *${t.wa_inbox_sys_status || 'Status Sistem'}:* ${localizedSysStatus}\n`;
+            msg += `👤 *${t.wa_inbox_client || 'Nama Klien'}:* ${o.buyer_name || '-'}\n`;
+            msg += `🏠 *${t.wa_inbox_address || 'Alamat'}:* ${o.buyer_address || '-'}\n`;
+            msg += `💳 *${t.wa_inbox_pay_method || 'Metode Bayar'}:* ${payClean}\n`;
             if (hasProofPhoto) {
-                msg += `📸 *Foto Bukti Transfer:* Sudah diunggah ke sistem (tampil di Daftar Pesanan Masuk & Laporan Jualan)\n`;
+                msg += `📸 *${t.wa_inbox_proof || 'Foto Bukti Transfer'}:* ${t.wa_inbox_proof_val || 'Sudah diunggah ke sistem (tampil di Daftar Pesanan Masuk & Laporan Jualan)'}\n`;
             }
-            msg += `🚚 *Kurir:* ${o.expedition || 'Reguler'}\n`;
+            msg += `🚚 *${t.wa_inbox_courier || 'Kurir'}:* ${o.expedition || 'Reguler'}\n`;
             if (o.gps_location) {
-                msg += `🗺 *Lokasi GPS:* ${o.gps_location}\n`;
+                msg += `🗺 *${t.wa_inbox_gps || 'Lokasi GPS'}:* ${o.gps_location}\n`;
             }
             msg += `----------------------------------------\n`;
-            msg += `📦 *LIST ORDER KLIEN:*\n`;
+            msg += `📦 *${t.wa_inbox_items_title || 'LIST ORDER KLIEN'}:*\n`;
             if (itemsArr.length === 0) {
-                msg += `• (Tidak ada rincian item)\n`;
+                msg += `${t.wa_inbox_no_items || '• (Tidak ada rincian item)'}\n`;
             } else {
                 itemsArr.forEach((it, idx) => {
                     const qty = Number(it.qty || 1);
@@ -9173,19 +9303,19 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     const sub = qty * price;
                     const fmtPrice = typeof formatPrice === 'function' ? formatPrice(price) : `$${price.toFixed(2)}`;
                     const fmtSub = typeof formatPrice === 'function' ? formatPrice(sub) : `$${sub.toFixed(2)}`;
-                    msg += `${idx + 1}. *${it.title || 'Produk'}*`;
+                    msg += `${idx + 1}. *${it.title || 'Product'}*`;
                     if (it.variant && it.variant !== 'Default') msg += ` (${it.variant})`;
                     msg += ` — ${qty} x ${fmtPrice} = *${fmtSub}*\n`;
                 });
             }
             const fmtTotal = typeof formatPrice === 'function' ? formatPrice(o.total_price || 0) : `$${Number(o.total_price || 0).toFixed(2)}`;
             msg += `----------------------------------------\n`;
-            msg += `💰 *TOTAL ORDER:* *${fmtTotal}*\n`;
+            msg += `💰 *${t.wa_inbox_total || 'TOTAL ORDER'}:* *${fmtTotal}*\n`;
             if (unpaid) {
-                msg += `⏰ *Masa Berlaku Order:* 48 Jam (otomatis terhapus bila tidak dibayar)\n`;
+                msg += `⏰ *${t.wa_inbox_expiry || 'Masa Berlaku Order: 48 Jam (otomatis terhapus bila tidak dibayar)'}*\n`;
             }
             if (trackUrl) {
-                msg += `🌐 *Lacak Order:* ${trackUrl}\n`;
+                msg += `🌐 *${t.wa_inbox_track_lbl || 'Lacak Order'}:* ${trackUrl}\n`;
             }
             return msg.replace(/&#[0-9]+;?/g, '').replace(/\uFE0F/g, '');
         }
@@ -9641,12 +9771,12 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
             Swal.fire({
                 icon: 'success',
-                title: initialStatus === 'Dikonfirmasi' ? 'Pembayaran QRIS Terverifikasi!' : 'Bukti QRIS Terkirim!',
-                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-bold text-indigo-700 text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan dikonfirmasi & diteruskan ke WhatsApp Admin (+67074026697).' : 'Bukti terkirim ke Admin WhatsApp (+67074026697). Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
-                confirmButtonText: 'Lacak Order Sekarang',
+                title: initialStatus === 'Dikonfirmasi' ? (t.swal_order_success || 'Pembayaran QRIS Terverifikasi!') : (t.swal_order_success || 'Bukti QRIS Terkirim!'),
+                html: `<div class="text-sm space-y-2"><p>${t.your_order_num_lbl || 'Nomor Order Anda:'} <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 font-bold text-indigo-700 text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-slate-600">${t.swal_order_success_msg ? t.swal_order_success_msg.replace('{code}', orderCode) : 'Simpan nomor order untuk melacak pesanan.'}</p></div>`,
+                confirmButtonText: t.btn_track_now || 'Lacak Order Sekarang',
                 confirmButtonColor: '#4f46e5',
                 showDenyButton: true,
-                denyButtonText: 'Buka WhatsApp +67074026697',
+                denyButtonText: `${t.btn_open_wa || 'WhatsApp'} +${getAdminWaPhone()}`,
                 denyButtonColor: '#16a34a'
             }).then((res) => {
                 if (res.isConfirmed) {
@@ -9771,11 +9901,11 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             Swal.fire({
                 icon: 'success',
                 title: t.swal_order_success || 'Pedidu Ne\'e Rejista Ona!',
-                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-serprima text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-gray-600">${initialOrderStatus === 'Menunggu Konfirmasi' ? 'Bukti pembayaran telah dikirim. Menunggu konfirmasi admin, simpan nomor order Anda untuk lacak status produk.' : 'Simpan nomor order Anda untuk melacak status pengiriman.'}</p></div>`,
+                html: `<div class="text-sm space-y-2"><p>${t.your_order_num_lbl || 'Nomor Order Anda:'} <button type="button" onclick="copyOrderIdValue('${orderCode}', this)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 font-bold text-serprima text-base cursor-pointer transition" title="Klik untuk salin Order ID"><span>${orderCode}</span><i class="fa-regular fa-copy text-xs"></i></button></p><p class="text-xs text-gray-600">${t.swal_order_success_msg ? t.swal_order_success_msg.replace('{code}', orderCode) : 'Simpan nomor order Anda untuk melacak status pengiriman.'}</p></div>`,
                 confirmButtonText: t.swal_btn_send_wa || 'Kirim via WhatsApp',
                 confirmButtonColor: '#16a34a',
                 showDenyButton: true,
-                denyButtonText: 'Lacak Order Sekarang',
+                denyButtonText: t.btn_track_now || 'Lacak Order Sekarang',
                 denyButtonColor: '#4f46e5'
             }).then((res) => {
                 if (res.isDenied) {
