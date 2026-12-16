@@ -2815,6 +2815,7 @@
                 track_msg_processing: "📦 Pagamentu verifikadu no pedidu iha prosesu nia laran.",
                 track_msg_shipped: "🚚 Pagamentu konfirmadu. Produtu iha dalan ba Ita-nia enderesu.",
                 track_msg_arrived: "✅ Pedidu kompletu no simu ona.",
+                report_col_proof: "Komprovativu (Foto)",
                 admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
                 admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
                 admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
@@ -3168,6 +3169,7 @@
                 track_msg_processing: "📦 Pembayaran terverifikasi & pesanan sedang diproses.",
                 track_msg_shipped: "🚚 Pembayaran dikonfirmasi. Produk sedang dikirim ke alamat Anda.",
                 track_msg_arrived: "✅ Pesanan telah selesai & diterima.",
+                report_col_proof: "Bukti Bayar (Foto)",
                 admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
                 admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
                 admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
@@ -3521,6 +3523,7 @@
                 track_msg_processing: "📦 Payment verified & your order is being processed.",
                 track_msg_shipped: "🚚 Payment confirmed. Your order is on the way to your address.",
                 track_msg_arrived: "✅ Order completed & delivered.",
+                report_col_proof: "Payment Proof (Photo)",
                 admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
                 admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
                 admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
@@ -3874,6 +3877,7 @@
                 track_msg_processing: "📦 Pagamento verificado e pedido em processamento.",
                 track_msg_shipped: "🚚 Pagamento confirmado. O seu pedido está a caminho.",
                 track_msg_arrived: "✅ Pedido concluído e entregue.",
+                report_col_proof: "Comprovativo (Foto)",
                 admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
                 admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
                 admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
@@ -6441,6 +6445,18 @@
             return expiredOrders;
         }
 
+        function extractOrderPaymentParts(rawPaymentMethod) {
+            const raw = String(rawPaymentMethod || 'COD');
+            if (!raw.includes(' || PROOF:')) {
+                return { cleanLabel: raw, proofSrc: '' };
+            }
+            const idx = raw.indexOf(' || PROOF:');
+            return {
+                cleanLabel: raw.slice(0, idx).trim() || 'Transfer / QRIS',
+                proofSrc: raw.slice(idx + ' || PROOF:'.length).trim()
+            };
+        }
+
         function getAdminWaPhone() {
             const rawWa = (typeof shopSettings !== 'undefined' && shopSettings.socialWa) ? String(shopSettings.socialWa) : '';
             const digits = rawWa.replace(/[^0-9]/g, '');
@@ -6452,7 +6468,9 @@
             const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName.toUpperCase() : 'SERPRIMA';
             const st = String(o.status || 'Diproses');
             const unpaid = isOrderUnpaid(o);
-            const payClean = String(o.payment_method || 'COD').split(' || PROOF:')[0];
+            const payParts = extractOrderPaymentParts(o.payment_method || 'COD');
+            const payClean = payParts.cleanLabel;
+            const hasProofPhoto = Boolean(payParts.proofSrc);
             const itemsArr = Array.isArray(o.items) ? o.items : [];
             const baseUrl = (typeof window !== 'undefined' && window.location && window.location.href)
                 ? window.location.href.split('?')[0].split('#')[0]
@@ -6476,6 +6494,9 @@
             msg += `👤 *Nama Klien:* ${o.buyer_name || '-'}\n`;
             msg += `🏠 *Alamat:* ${o.buyer_address || '-'}\n`;
             msg += `💳 *Metode Bayar:* ${payClean}\n`;
+            if (hasProofPhoto) {
+                msg += `📸 *Foto Bukti Transfer:* Sudah diunggah ke sistem (tampil di Daftar Pesanan Masuk & Laporan Jualan)\n`;
+            }
             msg += `🚚 *Kurir:* ${o.expedition || 'Reguler'}\n`;
             if (o.gps_location) {
                 msg += `🗺 *Lokasi GPS:* ${o.gps_location}\n`;
@@ -6696,7 +6717,22 @@
             globalOrders = [draftOrder, ...globalOrders.filter(o => o.order_code !== draftOrder.order_code)];
             dispatchOrderToAdminWa(draftOrder, { sendWebhook: true, openPopup: false });
 
-            switchDirectQrisJalur(activeMode === 'bank' ? 'manual' : 'auto');
+            // Sinkronkan bukti foto dari Keranjang jika klien sudah memilih foto bukti di #buyer-payment-proof
+            const cartProofFile = document.getElementById('buyer-payment-proof')?.files?.[0] || null;
+            const cartProofPreviewSrc = document.getElementById('buyer-proof-preview-img')?.src || '';
+            const directWrap = document.getElementById('direct-qris-proof-preview-wrap');
+            const directImg = document.getElementById('direct-qris-proof-preview-img');
+            if (cartProofFile && directWrap && directImg && cartProofPreviewSrc) {
+                directImg.src = cartProofPreviewSrc;
+                directWrap.classList.remove('hidden');
+            }
+            const cartQrisRef = (document.getElementById('buyer-qris-ref')?.value || '').trim();
+            const modalRefInput = document.getElementById('direct-qris-ref');
+            if (modalRefInput && cartQrisRef && !modalRefInput.value) {
+                modalRefInput.value = cartQrisRef;
+            }
+
+            switchDirectQrisJalur((activeMode === 'bank' || Boolean(cartProofFile)) ? 'manual' : 'auto');
             startDirectQrisCountdown(draftCreatedAt);
 
             const modal = document.getElementById('qris-direct-modal');
@@ -6864,7 +6900,8 @@
             const activeJalur = jalur === 'manual' ? 'manual' : 'auto';
             const qrisRefVal = (document.getElementById('direct-qris-ref')?.value || '').trim();
             const proofInput = document.getElementById('direct-qris-proof-file');
-            const proofFile = proofInput ? proofInput.files[0] : null;
+            const cartProofInput = document.getElementById('buyer-payment-proof');
+            const proofFile = (proofInput && proofInput.files[0]) || (cartProofInput && cartProofInput.files[0]) || null;
             let base64Proof = null;
 
             if (activeJalur === 'auto' && !qrisRefVal) {
@@ -6945,9 +6982,13 @@
             cart = [];
             pendingDirectQrisOrderCode = null;
             if (document.getElementById('direct-qris-ref')) document.getElementById('direct-qris-ref').value = '';
+            if (document.getElementById('buyer-qris-ref')) document.getElementById('buyer-qris-ref').value = '';
             if (proofInput) proofInput.value = '';
+            if (cartProofInput) cartProofInput.value = '';
             const wrap = document.getElementById('direct-qris-proof-preview-wrap');
             if (wrap) wrap.classList.add('hidden');
+            const cartWrap = document.getElementById('buyer-proof-preview-wrap');
+            if (cartWrap) cartWrap.classList.add('hidden');
             updateCartBadge();
             closeDirectQrisModal();
             closeCartModal();
@@ -7077,6 +7118,7 @@
             const waUrl = waDispatch.waUrl;
             
             cart = [];
+            pendingDirectQrisOrderCode = null;
             if (proofInput) proofInput.value = '';
             const previewWrap = document.getElementById('buyer-proof-preview-wrap');
             if (previewWrap) previewWrap.classList.add('hidden');
@@ -9367,10 +9409,18 @@
                         <div class="text-[9px] text-indigo-600 font-bold mt-1 bg-indigo-50 inline-block px-1.5 py-0.5 rounded">${new Date(o.created_at).toLocaleString('id-ID')}</div>
                     </td>
                     <td class="p-2.5 text-[11px] text-gray-600">
-                        <div class="truncate w-32" title="${o.payment_method}"><b>${t.admin_order_pay || 'Bayar:'}</b> ${o.payment_method && o.payment_method.includes(' || PROOF:') ? o.payment_method.split(' || PROOF:')[0] : (o.payment_method || 'COD')}</div>
-                        ${o.payment_method && o.payment_method.includes(' || PROOF:') ? `<button onclick="viewPaymentProof('${o.order_code}')" class="mt-1 bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded text-[9px] font-bold border border-blue-300 flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-image"></i> ${t.admin_order_proof_btn || 'Lihat Bukti'}</button>` : ''}
+                        ${(() => {
+                            const payParts = extractOrderPaymentParts(o.payment_method);
+                            const proofThumbHtml = payParts.proofSrc
+                                ? `<div class="mt-1.5 flex items-center gap-2">
+                                        <img src="${payParts.proofSrc}" onclick="viewPaymentProof('${o.order_code}')" alt="Bukti Transfer" class="w-12 h-12 object-cover rounded-lg border border-blue-200 shadow-sm cursor-pointer hover:scale-105 transition bg-white shrink-0">
+                                        <button onclick="viewPaymentProof('${o.order_code}')" class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-2 py-1 rounded text-[9px] font-bold border border-blue-300 flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-image"></i> ${t.admin_order_proof_btn || 'Lihat Bukti'}</button>
+                                   </div>`
+                                : '';
+                            return `<div class="truncate w-36" title="${payParts.cleanLabel}"><b>${t.admin_order_pay || 'Bayar:'}</b> ${payParts.cleanLabel}</div>${proofThumbHtml}`;
+                        })()}
                         ${st === 'Menunggu Konfirmasi' ? `<button onclick="confirmAdminPayment('${o.id || o.order_code}')" class="mt-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[9px] font-bold flex items-center gap-1 cursor-pointer shadow-sm"><i class="fa-solid fa-check"></i> Konfirmasi Bayar</button>` : ''}
-                        <div class="truncate w-32 mt-1" title="${o.expedition}"><b>${t.admin_order_courier || 'Kurir:'}</b> ${o.expedition || 'Kurir Toko'}</div>
+                        <div class="truncate w-36 mt-1" title="${o.expedition}"><b>${t.admin_order_courier || 'Kurir:'}</b> ${o.expedition || 'Kurir Toko'}</div>
                     </td>
                     <td class="p-2.5 font-black text-gray-900">${formatPrice(o.total_price)}</td>
                     <td class="p-2.5 font-bold">
@@ -9567,10 +9617,11 @@
             let totalOmset = 0;
             let rowsHtml = '';
             filteredOrders.forEach((o, i) => {
-                let safePaymentMethod = o.payment_method || 'COD';
-                if (safePaymentMethod.includes(' || PROOF:')) {
-                    safePaymentMethod = safePaymentMethod.split(' || PROOF:')[0];
-                }
+                const payParts = extractOrderPaymentParts(o.payment_method);
+                const safePaymentMethod = payParts.cleanLabel;
+                const proofCellHtml = payParts.proofSrc
+                    ? `<img src="${payParts.proofSrc}" alt="Bukti Bayar" style="width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block; margin: 0 auto;" />`
+                    : `<span style="font-size:10px; color:#94a3b8;">-</span>`;
 
                 totalOmset += parseFloat(o.total_price) || 0;
                 const localizedReportStatus = getLocalizedOrderStatus(o.status || 'Diproses', currentLang);
@@ -9583,6 +9634,7 @@
                             ${o.buyer_name}<br>
                             <span style="font-size:10px; color:#64748b;">${safePaymentMethod}</span>
                         </td>
+                        <td style="padding: 8px; border-bottom: 1px solid #ddd; text-align: center;">${proofCellHtml}</td>
                         <td style="padding: 8px; border-bottom: 1px solid #ddd;">
                             <span style="font-size:10px; font-weight:bold; padding: 2px 6px; border-radius: 4px; background: #f1f5f9;">${localizedReportStatus}</span>
                         </td>
@@ -9626,6 +9678,7 @@
                             <th>${t.report_col_date || 'Tanggal'}</th>
                             <th>${t.report_col_code || 'Kode Order'}</th>
                             <th>${t.report_col_customer || 'Pelanggan & Info'}</th>
+                            <th style="text-align: center;">${t.report_col_proof || 'Bukti Bayar (Foto)'}</th>
                             <th>${t.report_col_status || 'Status'}</th>
                             <th style="text-align: right;">${t.report_col_total || 'Total Pembelian'}</th>
                         </tr>
