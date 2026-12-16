@@ -1039,14 +1039,22 @@
         <div id="admin-modal-card" class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
-            <div class="p-4 border-b bg-gray-900 text-white flex justify-between items-center">
-                <h3 class="font-bold text-base flex items-center gap-2">
+            <div class="p-4 border-b bg-gray-900 text-white flex justify-between items-center gap-2">
+                <h3 class="font-bold text-base flex items-center gap-2 min-w-0 truncate">
                     <i class="fa-solid fa-user-shield text-yellow-400"></i>
                     <span id="admin-modal-title" data-i18n="admin_panel_title">Painel Admin Serprima</span>
                 </h3>
-                <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white text-xl cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <select id="admin-lang-selector" onchange="changeLanguage(this.value)" title="Bahasa Panel Admin" class="bg-gray-800 text-white border border-gray-600 rounded-lg px-2 py-1 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-yellow-400 cursor-pointer">
+                        <option value="tl">&#127481;&#127473; Tetum</option>
+                        <option value="id">&#127470;&#127465; Indonesia</option>
+                        <option value="en">&#127482;&#127480; English</option>
+                        <option value="pt">&#127477;&#127481; Portugu&ecirc;s</option>
+                    </select>
+                    <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white text-xl cursor-pointer px-1">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- ADMIN LOGIN VIEW -->
@@ -1625,26 +1633,26 @@
                         <div>
                             <h4 class="font-bold text-sm text-gray-800 flex items-center gap-2">
                                 <i class="fa-solid fa-robot text-blue-600"></i>
-                                <span>Pengaturan AI Agent Support 24/7 (Custom API Key)</span>
+                                <span data-i18n="admin_ai_title">Pengaturan AI Agent Support 24/7 (Custom API Key)</span>
                             </h4>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Hubungkan AI CS dengan API Key dari SumoPod, Google AI Studio, Ciora, atau provider OpenAI-compatible/Custom mana saja.</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5" data-i18n="admin_ai_sub">Hubungkan AI CS dengan API Key dari SumoPod, Google AI Studio, Ciora, atau provider OpenAI-compatible/Custom mana saja.</p>
                         </div>
                         <label class="inline-flex items-center gap-2 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-900 cursor-pointer">
                             <input type="checkbox" id="admin-ai-enabled" checked class="w-4 h-4 accent-blue-600 cursor-pointer">
-                            <span>Aktifkan Widget Chat AI</span>
+                            <span data-i18n="admin_ai_enable">Aktifkan Widget Chat AI</span>
                         </label>
                     </div>
 
                     <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 flex items-start gap-2">
                         <i class="fa-solid fa-shield-halved text-amber-600 mt-0.5"></i>
-                        <div>
-                            <b>Proteksi Keamanan Otomatis:</b> AI Agent hanya menjawab pertanyaan seputar produk, harga, stok, varian, cara order, pembayaran, pengiriman, dan pelacakan pesanan. Jika ditanya tentang <b>pengaturan sistem, password admin, kode rahasia, database, atau API key</b>, AI otomatis menolak memberikan informasi.
+                        <div data-i18n="admin_ai_guard_note">
+                            Proteksi Keamanan Otomatis: AI Agent hanya menjawab pertanyaan seputar produk, harga, stok, varian, cara order, pembayaran, pengiriman, dan pelacakan pesanan. Jika ditanya tentang pengaturan sistem, password admin, kode rahasia, database, atau API key, AI otomatis menolak memberikan informasi.
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Provider AI</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_provider_lbl">Provider AI</label>
                             <select id="admin-ai-provider" onchange="handleAiProviderPresetChange(this.value)" class="w-full p-2.5 border rounded-xl font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="sumopod">SumoPod AI (ai.sumopod.com)</option>
                                 <option value="google">Google AI Studio (Gemini)</option>
@@ -1653,7 +1661,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Format Request API</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_format_lbl">Format Request API</label>
                             <select id="admin-ai-format" class="w-full p-2.5 border rounded-xl font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                                 <option value="openai">OpenAI Compatible (/v1/chat/completions)</option>
                                 <option value="gemini">Google AI Studio (generateContent)</option>
@@ -1662,10 +1670,10 @@
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-gray-700 mb-1">Custom API Key *</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_key_lbl">Custom API Key *</label>
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                 <div class="relative flex-1">
-                                    <input type="password" id="admin-ai-api-key" oninput="handleAiApiKeyInput(this.value)" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
+                                    <input type="password" id="admin-ai-api-key" oninput="handleAiApiKeyInput(this.value)" data-i18n-placeholder="admin_ai_key_ph" placeholder="Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)..."
                                         class="w-full p-2.5 pr-10 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                                     <button type="button" onclick="toggleInputVisibility('admin-ai-api-key', 'admin-ai-key-eye')" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-blue-600 cursor-pointer" title="Tampilkan / Sembunyikan API Key">
                                         <i id="admin-ai-key-eye" class="fa-solid fa-eye-slash text-sm"></i>
@@ -1673,15 +1681,15 @@
                                 </div>
                                 <button type="button" id="admin-ai-check-models-btn" onclick="checkAvailableAiModels()" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl px-3.5 py-2.5 text-xs font-bold whitespace-nowrap cursor-pointer shadow-sm transition flex items-center justify-center gap-1.5">
                                     <span id="admin-ai-check-icon">&#8635;</span>
-                                    <span>Cek Model API Key</span>
+                                    <span data-i18n="admin_ai_check_btn">Cek Model API Key</span>
                                 </button>
                             </div>
-                            <p class="text-[10px] text-gray-400 mt-1">Isi API Key lalu klik <b>&#8635; Cek Model API Key</b> untuk melihat dan memilih model yang tersedia. Jika API Key dikosongkan, asisten AI tetap bekerja dengan mode katalog lokal.</p>
+                            <p class="text-[10px] text-gray-400 mt-1" data-i18n="admin_ai_key_hint">Isi API Key lalu klik &#8635; Cek Model API Key untuk melihat dan memilih model yang tersedia. Jika API Key dikosongkan, asisten AI tetap bekerja dengan mode katalog lokal.</p>
                         </div>
 
                         <div id="admin-ai-models-box" class="sm:col-span-2 hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-xs font-bold text-emerald-900">Pilih Cepat Model yang Didukung API Key Ini:</span>
+                                <span class="text-xs font-bold text-emerald-900" data-i18n="admin_ai_models_pick">Pilih Cepat Model yang Didukung API Key Ini:</span>
                                 <span id="admin-ai-models-count" class="text-[10px] font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200"></span>
                             </div>
                             <div id="admin-ai-models-chips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-scrollbar"></div>
@@ -1689,30 +1697,30 @@
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Endpoint URL API</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_endpoint_lbl">Endpoint URL API</label>
                             <input type="text" id="admin-ai-endpoint" placeholder="https://ai.sumopod.com/v1/chat/completions"
                                 class="w-full p-2.5 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Nama Model</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_model_lbl">Nama Model</label>
                             <input type="text" id="admin-ai-model" placeholder="gpt-4o-mini / gemini-2.5-flash"
                                 class="w-full p-2.5 border rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Nama Tampilan Agent</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_name_lbl">Nama Tampilan Agent</label>
                             <input type="text" id="admin-ai-name" value="Asisten Portal" placeholder="Asisten Portal"
                                 class="w-full p-2.5 border rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Pesan Pembuka Chat</label>
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_welcome_lbl">Pesan Pembuka Chat</label>
                             <input type="text" id="admin-ai-welcome" value="Halo! Saya Asisten Portal, siap membantu 24/7. Ada yang bisa saya bantu?"
                                 class="w-full p-2.5 border rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
 
                         <div class="sm:col-span-2">
-                            <label class="block font-bold text-gray-700 mb-1">Instruksi / Info Toko Tambahan untuk AI (Opsional)</label>
-                            <textarea id="admin-ai-instructions" rows="3" placeholder="Contoh: Pengiriman area Dili setiap hari jam 08.00 - 18.00. Garansi tukar baru 7 hari jika barang rusak..."
+                            <label class="block font-bold text-gray-700 mb-1" data-i18n="admin_ai_instr_lbl">Instruksi / Info Toko Tambahan untuk AI (Opsional)</label>
+                            <textarea id="admin-ai-instructions" rows="3" data-i18n-placeholder="admin_ai_instr_ph" placeholder="Contoh: Pengiriman area Dili setiap hari jam 08.00 - 18.00. Garansi tukar baru 7 hari jika barang rusak..."
                                 class="w-full p-2.5 border rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                         </div>
                     </div>
@@ -1720,11 +1728,11 @@
                     <div class="flex flex-wrap items-center gap-2 pt-2 border-t">
                         <button type="button" onclick="saveAiAgentSettings()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow flex items-center gap-2 cursor-pointer transition">
                             <i class="fa-solid fa-floppy-disk"></i>
-                            <span>Simpan Pengaturan AI Agent</span>
+                            <span data-i18n="admin_ai_save_btn">Simpan Pengaturan AI Agent</span>
                         </button>
                         <button type="button" onclick="testAiAgentConnection()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow flex items-center gap-2 cursor-pointer transition">
                             <i class="fa-solid fa-plug-circle-check"></i>
-                            <span>Tes Koneksi API</span>
+                            <span data-i18n="admin_ai_test_btn">Tes Koneksi API</span>
                         </button>
                     </div>
                 </div>
@@ -2501,6 +2509,27 @@
                 ai_p_payment: "Métodu pagamentu no enviu saida de'it mak disponível?",
                 ai_p_track: "Oinsá atu haree estadu ha'u-nia pedidu?",
                 ai_input_placeholder: "Hakerek Ita-nia pergunta...",
+                admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
+                admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
+                admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
+                admin_ai_sub: "Liga AI CS ho API Key husi SumoPod, Google AI Studio, Ciora, ka provider OpenAI-compatible/Custom ne'ebé de'it.",
+                admin_ai_enable: "Ativa Widget Chat AI",
+                admin_ai_guard_note: "Protesaun Seguransa Automátiku: AI Agent só hatán pergunta kona-ba produtu, presu, stoke, variante, oinsá halo pedidu, pagamentu, enviu, no rastreia pedidu. Se husu kona-ba konfigurasaun sistema, password admin, kódigu sekretu, database, ka API key, AI sei lakohi fó informasaun.",
+                admin_ai_provider_lbl: "Provider AI",
+                admin_ai_format_lbl: "Formatu Request API",
+                admin_ai_key_lbl: "Custom API Key *",
+                admin_ai_key_ph: "Hatama API Key (SumoPod / Google AI Studio / Ciora / Custom)...",
+                admin_ai_check_btn: "Verifika Modelu API Key",
+                admin_ai_key_hint: "Hatama API Key depois klik ↻ Verifika Modelu API Key atu haree no hili modelu ne'ebé disponível. Se API Key mamuk, asistente AI nafatin servisu ho modu katálogu lokál.",
+                admin_ai_models_pick: "Hili Lais Modelu ne'ebé Suporta husi API Key ne'e:",
+                admin_ai_endpoint_lbl: "Endpoint URL API",
+                admin_ai_model_lbl: "Naran Modelu",
+                admin_ai_name_lbl: "Naran Hatudu Agent",
+                admin_ai_welcome_lbl: "Mensajen Benvindu Chat",
+                admin_ai_instr_lbl: "Instrusaun / Info Loja Adisionál ba AI (Opsionál)",
+                admin_ai_instr_ph: "Ezemplu: Enviu área Dili loron-loron tuku 08.00 - 18.00. Garantia troka foun loron 7 se sasán aat...",
+                admin_ai_save_btn: "Rai Konfigurasaun AI Agent",
+                admin_ai_test_btn: "Testa Konesaun API",
                 track_title: "Rastreia Pedidu (Tracking Live)",
                 track_placeholder: "Kartaun Pedidu / Kode Order (#SERP-...)",
                 search_status: "Buka Status",
@@ -2788,6 +2817,27 @@
                 ai_p_payment: "Metode pembayaran dan pengiriman apa saja yang tersedia?",
                 ai_p_track: "Bagaimana cara cek status pesanan saya?",
                 ai_input_placeholder: "Tulis pertanyaan Anda...",
+                admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
+                admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
+                admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
+                admin_ai_sub: "Hubungkan AI CS dengan API Key dari SumoPod, Google AI Studio, Ciora, atau provider OpenAI-compatible/Custom mana saja.",
+                admin_ai_enable: "Aktifkan Widget Chat AI",
+                admin_ai_guard_note: "Proteksi Keamanan Otomatis: AI Agent hanya menjawab pertanyaan seputar produk, harga, stok, varian, cara order, pembayaran, pengiriman, dan pelacakan pesanan. Jika ditanya tentang pengaturan sistem, password admin, kode rahasia, database, atau API key, AI otomatis menolak memberikan informasi.",
+                admin_ai_provider_lbl: "Provider AI",
+                admin_ai_format_lbl: "Format Request API",
+                admin_ai_key_lbl: "Custom API Key *",
+                admin_ai_key_ph: "Masukkan API Key (SumoPod / Google AI Studio / Ciora / Custom)...",
+                admin_ai_check_btn: "Cek Model API Key",
+                admin_ai_key_hint: "Isi API Key lalu klik ↻ Cek Model API Key untuk melihat dan memilih model yang tersedia. Jika API Key dikosongkan, asisten AI tetap bekerja dengan mode katalog lokal.",
+                admin_ai_models_pick: "Pilih Cepat Model yang Didukung API Key Ini:",
+                admin_ai_endpoint_lbl: "Endpoint URL API",
+                admin_ai_model_lbl: "Nama Model",
+                admin_ai_name_lbl: "Nama Tampilan Agent",
+                admin_ai_welcome_lbl: "Pesan Pembuka Chat",
+                admin_ai_instr_lbl: "Instruksi / Info Toko Tambahan untuk AI (Opsional)",
+                admin_ai_instr_ph: "Contoh: Pengiriman area Dili setiap hari jam 08.00 - 18.00. Garansi tukar baru 7 hari jika barang rusak...",
+                admin_ai_save_btn: "Simpan Pengaturan AI Agent",
+                admin_ai_test_btn: "Tes Koneksi API",
                 track_title: "Lacak Pesanan (Live Tracking)",
                 track_placeholder: "Kode Pesanan (#SERP-...)",
                 search_status: "Cari Status",
@@ -3075,6 +3125,27 @@
                 ai_p_payment: "What payment and shipping methods are available?",
                 ai_p_track: "How can I check my order status?",
                 ai_input_placeholder: "Type your question...",
+                admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
+                admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
+                admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
+                admin_ai_sub: "Connect AI Customer Support using an API Key from SumoPod, Google AI Studio, Ciora, or any OpenAI-compatible/Custom provider.",
+                admin_ai_enable: "Enable AI Chat Widget",
+                admin_ai_guard_note: "Automatic Security Guard: The AI Agent only answers questions about products, prices, stock, variants, ordering, payments, shipping, and order tracking. If asked about system settings, admin passwords, secret codes, database, or API keys, the AI automatically refuses.",
+                admin_ai_provider_lbl: "AI Provider",
+                admin_ai_format_lbl: "API Request Format",
+                admin_ai_key_lbl: "Custom API Key *",
+                admin_ai_key_ph: "Enter API Key (SumoPod / Google AI Studio / Ciora / Custom)...",
+                admin_ai_check_btn: "Check API Key Models",
+                admin_ai_key_hint: "Enter your API Key then click ↻ Check API Key Models to view and select available models. If left blank, the AI assistant still works in local catalog mode.",
+                admin_ai_models_pick: "Quick-Select Supported Models for This API Key:",
+                admin_ai_endpoint_lbl: "API Endpoint URL",
+                admin_ai_model_lbl: "Model Name",
+                admin_ai_name_lbl: "Agent Display Name",
+                admin_ai_welcome_lbl: "Chat Welcome Message",
+                admin_ai_instr_lbl: "Additional Store Instructions for AI (Optional)",
+                admin_ai_instr_ph: "Example: Daily Dili delivery 08:00 - 18:00. 7-day replacement warranty if item is damaged...",
+                admin_ai_save_btn: "Save AI Agent Settings",
+                admin_ai_test_btn: "Test API Connection",
                 track_title: "Track Order (Live Tracking)",
                 track_placeholder: "Order Code (#SERP-...)",
                 search_status: "Search Status",
@@ -3362,6 +3433,27 @@
                 ai_p_payment: "Quais métodos de pagamento e envio estão disponíveis?",
                 ai_p_track: "Como posso verificar o estado do meu pedido?",
                 ai_input_placeholder: "Escreva a sua dúvida...",
+                admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
+                admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
+                admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
+                admin_ai_sub: "Conecte o atendimento de IA com uma API Key da SumoPod, Google AI Studio, Ciora ou qualquer provedor compatível com OpenAI/Personalizado.",
+                admin_ai_enable: "Ativar Widget de Chat IA",
+                admin_ai_guard_note: "Proteção de Segurança Automática: O Agente IA responde apenas sobre produtos, preços, estoque, variantes, pedidos, pagamentos, entregas e rastreamento. Se perguntado sobre configurações do sistema, senhas de administrador, códigos secretos, banco de dados ou API keys, a IA recusa automaticamente.",
+                admin_ai_provider_lbl: "Provedor de IA",
+                admin_ai_format_lbl: "Formato da Requisição API",
+                admin_ai_key_lbl: "API Key Personalizada *",
+                admin_ai_key_ph: "Insira a API Key (SumoPod / Google AI Studio / Ciora / Personalizada)...",
+                admin_ai_check_btn: "Verificar Modelos da API Key",
+                admin_ai_key_hint: "Insira a API Key e clique em ↻ Verificar Modelos da API Key para ver e selecionar os modelos disponíveis. Se ficar vazia, o assistente IA continua funcionando no modo catálogo local.",
+                admin_ai_models_pick: "Seleção Rápida de Modelos Suportados por Esta API Key:",
+                admin_ai_endpoint_lbl: "URL do Endpoint da API",
+                admin_ai_model_lbl: "Nome do Modelo",
+                admin_ai_name_lbl: "Nome de Exibição do Agente",
+                admin_ai_welcome_lbl: "Mensagem Inicial do Chat",
+                admin_ai_instr_lbl: "Instruções / Info Adicional da Loja para IA (Opcional)",
+                admin_ai_instr_ph: "Exemplo: Entregas em Dili diariamente das 08:00 às 18:00. Garantia de troca em 7 dias se o produto estiver danificado...",
+                admin_ai_save_btn: "Salvar Configurações do Agente IA",
+                admin_ai_test_btn: "Testar Conexão API",
                 track_title: "Rastrear Pedido (Ao Vivo)",
                 track_placeholder: "Código do Pedido (#SERP-...)",
                 search_status: "Buscar Estado",
@@ -9440,9 +9532,11 @@
             container.innerHTML = '';
 
             if (adminVariantRows.length === 0) {
+                const t = translations[currentLang] || translations['tl'];
+                const emptyVarText = t.admin_var_empty || 'Belum ada sub-varian. Klik "+ Tambah Varian" untuk membuat pilihan varian dengan foto/harga khusus.';
                 container.innerHTML = `
-                    <div class="text-center py-3 text-gray-400 text-xs italic bg-white border border-dashed rounded-lg">
-                        Belum ada sub-varian. Klik "+ Tambah Varian" untuk membuat pilihan varian dengan foto/harga khusus.
+                    <div class="text-center py-3 text-gray-400 text-xs italic bg-white border border-dashed rounded-lg" data-i18n="admin_var_empty">
+                        ${emptyVarText}
                     </div>
                 `;
                 return;
@@ -10134,6 +10228,10 @@
 
         async function changeLanguage(lang) {
             currentLang = lang;
+            const mainLangSel = document.getElementById('lang-selector');
+            if (mainLangSel && mainLangSel.value !== lang) mainLangSel.value = lang;
+            const adminLangSel = document.getElementById('admin-lang-selector');
+            if (adminLangSel && adminLangSel.value !== lang) adminLangSel.value = lang;
             const t = translations[lang] || translations['tl'];
 
             // Translasi dinamis Meta Tags (SEO & Sharing)
@@ -10185,6 +10283,7 @@
             if (adminState && adminState.isLoggedIn) {
                 renderAdminOrdersTable();
                 renderAdminProductList();
+                renderAdminVariantRows();
                 renderAdminPaymentMethods();
                 renderAdminExpeditions();
                 renderAdminCategories();
