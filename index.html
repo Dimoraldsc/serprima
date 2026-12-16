@@ -8061,6 +8061,31 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             return 0;
         }
 
+        function getShareGatewayOrigin() {
+            try {
+                if (typeof supabaseUrl === 'string' && /^https?:\/\//i.test(supabaseUrl)) {
+                    return new URL(supabaseUrl).origin;
+                }
+            } catch (_) {}
+            return (typeof window !== 'undefined' && window.location && /^https?:\/\//i.test(window.location.origin || ''))
+                ? window.location.origin
+                : '';
+        }
+
+        function buildProductShareUrl(productId, imgIdx = 0) {
+            const rawBaseUrl = (typeof window !== 'undefined' && window.location && window.location.href)
+                ? window.location.href.split('?')[0].split('#')[0]
+                : 'https://www.serprima.store/';
+            const langCode = encodeURIComponent(currentLang || 'tl');
+            const imgParam = (Number.isInteger(imgIdx) && imgIdx > 0) ? `&img=${imgIdx}` : '';
+            const gatewayOrigin = getShareGatewayOrigin();
+            const currentOrigin = (typeof window !== 'undefined' && window.location) ? (window.location.origin || '') : '';
+            if (gatewayOrigin && currentOrigin && gatewayOrigin !== currentOrigin) {
+                return `${gatewayOrigin}/p/${encodeURIComponent(productId)}?lang=${langCode}${imgParam}&r=${encodeURIComponent(rawBaseUrl)}`;
+            }
+            return `${rawBaseUrl}?product=${encodeURIComponent(productId)}${imgParam}&lang=${langCode}`;
+        }
+
         function getShareableProductImageUrl(product, imgIdx = 0) {
             if (!product) return '';
             const unified = getUnifiedProductImages(product);
@@ -8068,9 +8093,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const rawImg = unified[safeIdx] || '';
             if (!rawImg) return '';
             if (/^https:\/\//i.test(rawImg)) return rawImg;
-            if (typeof window !== 'undefined' && /^https?:\/\//i.test(window.location.origin || '')) {
+            const gatewayOrigin = getShareGatewayOrigin();
+            if (gatewayOrigin) {
                 const suffix = safeIdx > 0 ? `?img=${safeIdx}` : '';
-                return `${window.location.origin}/og-image/product/${encodeURIComponent(product.id)}.jpg${suffix}`;
+                return `${gatewayOrigin}/og-image/product/${encodeURIComponent(product.id)}.jpg${suffix}`;
             }
             return rawImg;
         }
@@ -8121,10 +8147,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
         async function copyProductLink(productId, event) {
             if (event) event.stopPropagation(); // Mencegah modal terbuka jika klik dari kartu
             const product = globalProducts.find(p => String(p.id) === String(productId));
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
             const imgIdx = getActiveProductShareImageIndex(product);
-            const imgParam = imgIdx > 0 ? `&img=${imgIdx}` : '';
-            const productUrl = `${baseUrl}?product=${encodeURIComponent(productId)}${imgParam}&lang=${encodeURIComponent(currentLang || 'tl')}`;
+            const productUrl = buildProductShareUrl(productId, imgIdx);
             const t = translations[currentLang] || translations['tl'];
             const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'Serprima';
 
@@ -8602,6 +8626,11 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 document.getElementById('modal-product-img').src = prodImgs[0] || '';
                 renderGalleryThumbnails(prodImgs);
             }
+            const activeVarImgIdx = getActiveProductShareImageIndex(activeModalProduct);
+            syncDocumentOgMeta({
+                imageUrl: getShareableProductImageUrl(activeModalProduct, activeVarImgIdx),
+                pageUrl: buildProductShareUrl(activeModalProduct.id, activeVarImgIdx)
+            });
 
             const varPrice = (selectedOpt && selectedOpt.getAttribute('data-price')) ? parseFloat(selectedOpt.getAttribute('data-price')) : activeModalProduct.price;
             document.getElementById('modal-product-price').innerText = formatPrice(varPrice);
@@ -8636,10 +8665,8 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const selectedOpt = variantSelect ? variantSelect.options[variantSelect.selectedIndex] : null;
             const currentPrice = (selectedOpt && selectedOpt.getAttribute('data-price')) ? parseFloat(selectedOpt.getAttribute('data-price')) : product.price;
             
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
             const activeImgIdx = getActiveProductShareImageIndex(product);
-            const activeImgParam = activeImgIdx > 0 ? `&img=${activeImgIdx}` : '';
-            const productPageUrl = `${baseUrl}?product=${encodeURIComponent(product.id)}${activeImgParam}&lang=${encodeURIComponent(currentLang || 'tl')}`;
+            const productPageUrl = buildProductShareUrl(product.id, activeImgIdx);
             const gpsUrl = document.getElementById('buyer-gps-url') ? document.getElementById('buyer-gps-url').value : '';
 
             const t = translations[currentLang] || translations['tl'];

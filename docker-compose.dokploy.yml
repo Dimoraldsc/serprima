@@ -33,11 +33,263 @@ services:
       PGRST_DB_ANON_ROLE: serprima_admin
       PGRST_JWT_SECRET: ${PGRST_JWT_SECRET:-super-secret-jwt-token-with-at-least-32-characters-long}
 
+  serprima-share-preview:
+    image: node:20-alpine
+    restart: unless-stopped
+    depends_on:
+      - postgrest
+    networks:
+      - default
+    command:
+      - /bin/sh
+      - -c
+      - |
+        cat << 'EOF' > /tmp/share-preview.js
+        const http = require('http');
+        const https = require('https');
+        const PGRST_BASE = 'http://serprimastore-serprimadbapi-wkw04c-postgrest-1:3000';
+        const DEFAULT_FRONT = 'https://www.serprima.store';
+
+        function escHtml(s) {
+          return String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function fetchJson(urlStr) {
+          return new Promise(function(resolve) {
+            const mod = urlStr.indexOf('https://') === 0 ? https : http;
+            const req = mod.get(urlStr, { headers: { Accept: 'application/json' }, timeout: 3500 }, function(res) {
+              const chunks = [];
+              res.on('data', function(c) { chunks.push(c); });
+              res.on('end', function() {
+                if (res.statusCode >= 200 && res.statusCode < 300) {
+                  try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); return; } catch (_) {}
+                }
+                resolve(null);
+              });
+            });
+            req.on('error', function() { resolve(null); });
+            req.on('timeout', function() { req.destroy(); resolve(null); });
+          });
+        }
+
+        function parseImgField(raw) {
+          const out = [];
+          function pushClean(val) {
+            if (typeof val !== 'string') return;
+            const t = val.trim();
+            if (!t) return;
+            if ((t.indexOf('https://') === 0 || t.indexOf('http://') === 0 || t.indexOf('data:image/') === 0) && out.indexOf(t) === -1) {
+              out.push(t);
+            }
+          }
+          if (Array.isArray(raw)) {
+            raw.forEach(function(item) {
+              if (typeof item === 'string') pushClean(item);
+              else if (item && typeof item.url === 'string') pushClean(item.url);
+            });
+            return out;
+          }
+          if (typeof raw === 'string') {
+            const s = raw.trim();
+            if (!s) return out;
+            if (s.charAt(0) === '[' || s.charAt(0) === '{') {
+              try {
+                const parsed = JSON.parse(s);
+                if (Array.isArray(parsed)) return parseImgField(parsed);
+                if (parsed && Array.isArray(parsed.urls)) return parseImgField(parsed.urls);
+                if (parsed && typeof parsed.url === 'string') pushClean(parsed.url);
+                return out;
+              } catch (_) {}
+            }
+            pushClean(s);
+          }
+          return out;
+        }
+
+        function extractProductImages(prod) {
+          if (!prod || typeof prod !== 'object') return [];
+          const list = [];
+          function addAll(arr) {
+            arr.forEach(function(u) { if (u && list.indexOf(u) === -1) list.push(u); });
+          }
+          addAll(parseImgField(prod.images));
+          addAll(parseImgField(prod.image_url));
+          addAll(parseImgField(prod.image));
+          let vars = prod.variants_data || prod.variants;
+          if (typeof vars === 'string' && (vars.trim().charAt(0) === '[' || vars.trim().charAt(0) === '{')) {
+            try { vars = JSON.parse(vars); } catch (_) { vars = null; }
+          }
+          if (Array.isArray(vars)) {
+            vars.forEach(function(v) {
+              if (!v || typeof v !== 'object') return;
+              addAll(parseImgField(v.images));
+              addAll(parseImgField(v.img));
+              addAll(parseImgField(v.image));
+            });
+          }
+          return list;
+        }
+
+        function getOrigin(req) {
+          const proto = String(req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
+          const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'api.serprima.store').split(',')[0].trim();
+          return proto + '://' + host;
+        }
+
+        async function loadProduct(id) {
+          const clean = String(id || '').trim();
+          if (!clean) return null;
+          const url = PGRST_BASE + '/products?id=eq.' + encodeURIComponent(clean) + '&select=id,title,description,price,original_price,category,image,images,image_url,variants,variants_data,currency&limit=1';
+          const rows = await fetchJson(url);
+          return (Array.isArray(rows) && rows[0]) ? rows[0] : null;
+        }
+
+        const srv = http.createServer(async function(req, res) {
+          try {
+            const parsedUrl = new URL(req.url || '/', 'http://localhost');
+            const pathname = parsedUrl.pathname || '/';
+            const origin = getOrigin(req);
+
+            if (pathname.indexOf('/og-image/product/') === 0) {
+              const rawId = decodeURIComponent(pathname.slice('/og-image/product/'.length)).replace(/\.(jpg|jpeg|png|webp|gif)/i, '').trim();
+              const prod = await loadProduct(rawId);
+              const imgs = extractProductImages(prod);
+              if (!prod || imgs.length === 0) {
+                res.writeHead(404);
+                res.end('Not found');
+                return;
+              }
+              const reqIdx = parseInt(parsedUrl.searchParams.get('img') || '0', 10);
+              const picked = imgs[Number.isInteger(reqIdx) && reqIdx >= 0 && reqIdx < imgs.length ? reqIdx : 0];
+              const m = picked.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)/);
+              if (m) {
+                const buf = Buffer.from(m[2], 'base64');
+                res.writeHead(200, { 'Content-Type': m[1], 'Cache-Control': 'public, max-age=300' });
+                res.end(buf);
+                return;
+              }
+              if (picked.indexOf('https://') === 0 || picked.indexOf('http://') === 0) {
+                const mod = picked.indexOf('https://') === 0 ? https : http;
+                mod.get(picked, { timeout: 4000 }, function(upRes) {
+                  const ct = (upRes.headers['content-type'] || '');
+                  if (upRes.statusCode >= 200 && upRes.statusCode < 300 && ct.indexOf('image/') === 0) {
+                    res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'public, max-age=300' });
+                    upRes.pipe(res);
+                  } else {
+                    res.writeHead(302, { Location: picked });
+                    res.end();
+                  }
+                }).on('error', function() {
+                  res.writeHead(302, { Location: picked });
+                  res.end();
+                });
+                return;
+              }
+              res.writeHead(404);
+              res.end('Unsupported image');
+              return;
+            }
+
+            if (pathname.indexOf('/p/') === 0 || pathname === '/share') {
+              const seg = pathname.indexOf('/p/') === 0
+                ? decodeURIComponent(pathname.slice(3)).split('/')[0].trim()
+                : (parsedUrl.searchParams.get('product') || '').trim();
+              const lang = (parsedUrl.searchParams.get('lang') || 'tl').trim();
+              const reqIdx = parseInt(parsedUrl.searchParams.get('img') || '0', 10);
+              const rawFront = parsedUrl.searchParams.get('r') || '';
+              const frontBase = (rawFront.indexOf('https://') === 0 || rawFront.indexOf('http://') === 0) ? rawFront.split('?')[0].split('#')[0] : DEFAULT_FRONT;
+              const imgParam = (Number.isInteger(reqIdx) && reqIdx > 0) ? ('&img=' + reqIdx) : '';
+              const destUrl = frontBase + '?product=' + encodeURIComponent(seg) + imgParam + '&lang=' + encodeURIComponent(lang);
+
+              const prod = await loadProduct(seg);
+              if (!prod) {
+                res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+                res.end('<!doctype html><html><head><meta charset="utf-8"><title>Serprima Store</title><script>window.location.replace(' + JSON.stringify(destUrl) + ');</script></head><body><a href="' + escHtml(destUrl) + '">Serprima Store</a></body></html>');
+                return;
+              }
+
+              const imgs = extractProductImages(prod);
+              const safeIdx = (Number.isInteger(reqIdx) && reqIdx >= 0 && reqIdx < imgs.length) ? reqIdx : 0;
+              const rawImg = imgs[safeIdx] || '';
+              let ogImg = '';
+              if (rawImg.indexOf('https://') === 0) {
+                ogImg = rawImg;
+              } else if (rawImg) {
+                ogImg = origin + '/og-image/product/' + encodeURIComponent(prod.id) + '.jpg' + (safeIdx > 0 ? ('?img=' + safeIdx) : '');
+              }
+
+              const numPrice = parseFloat(prod.price) || 0;
+              const priceTxt = String(prod.currency || '').toUpperCase() === 'IDR'
+                ? ('Rp ' + Math.round(numPrice).toLocaleString('id-ID'))
+                : (String.fromCharCode(36) + ' ' + numPrice.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+              const cleanDesc = String(prod.description || '')
+                .replace(/\[BADGE:[^\]]*\]\s*/g, '')
+                .replace(/\[STOCK:[^\]]*\]\s*/g, '')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 150);
+              const ogDesc = cleanDesc ? (priceTxt + ' — ' + cleanDesc) : (priceTxt + ' — ' + String(prod.title || 'Serprima'));
+              const ogTitle = String(prod.title || 'Serprima Store').trim();
+              const shareUrl = origin + '/p/' + encodeURIComponent(prod.id) + '?lang=' + encodeURIComponent(lang) + imgParam;
+
+              const imgMeta = ogImg
+                ? (
+                  '<meta property="og:image" content="' + escHtml(ogImg) + '">\n' +
+                  '<meta property="og:image:secure_url" content="' + escHtml(ogImg) + '">\n' +
+                  '<meta property="og:image:alt" content="' + escHtml(ogTitle) + '">\n' +
+                  '<meta name="twitter:card" content="summary_large_image">\n' +
+                  '<meta name="twitter:image" content="' + escHtml(ogImg) + '">\n' +
+                  '<link rel="image_src" href="' + escHtml(ogImg) + '">\n'
+                )
+                : '<meta name="twitter:card" content="summary">\n';
+
+              const bodyHtml =
+                '<!doctype html><html lang="' + escHtml(lang) + '"><head>\n' +
+                '<meta charset="utf-8">\n' +
+                '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+                '<title>' + escHtml(ogTitle) + ' - Serprima</title>\n' +
+                '<meta name="description" content="' + escHtml(ogDesc) + '">\n' +
+                '<meta property="og:type" content="product">\n' +
+                '<meta property="og:site_name" content="Serprima Store">\n' +
+                '<meta property="og:url" content="' + escHtml(shareUrl) + '">\n' +
+                '<meta property="og:title" content="' + escHtml(ogTitle) + '">\n' +
+                '<meta property="og:description" content="' + escHtml(ogDesc) + '">\n' +
+                imgMeta +
+                '<script>window.location.replace(' + JSON.stringify(destUrl) + ');</script>\n' +
+                '</head><body style="font-family:sans-serif;text-align:center;padding:32px;background:#f8fafc;">' +
+                (ogImg ? '<img src="' + escHtml(ogImg) + '" alt="' + escHtml(ogTitle) + '" style="max-width:320px;border-radius:16px;margin:0 auto 16px;display:block;">' : '') +
+                '<h2>' + escHtml(ogTitle) + '</h2>' +
+                '<p>' + escHtml(priceTxt) + '</p>' +
+                '<a href="' + escHtml(destUrl) + '" style="display:inline-block;padding:12px 24px;background:#12372A;color:#fff;border-radius:10px;text-decoration:none;font-weight:bold;">Open Product</a>' +
+                '</body></html>';
+
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=120' });
+              res.end(bodyHtml);
+              return;
+            }
+
+            res.writeHead(404);
+            res.end('Not found');
+          } catch (e) {
+            res.writeHead(500);
+            res.end('Internal error');
+          }
+        });
+        srv.listen(3001, '0.0.0.0', function() { console.log('share-preview listening on 3001'); });
+        EOF
+        node /tmp/share-preview.js
+
   api-gateway:
     image: nginx:alpine
     restart: unless-stopped
     depends_on:
       - postgrest
+      - serprima-share-preview
     networks:
       - dokploy-network
       - default
@@ -58,9 +310,40 @@ services:
             keepalive 16;
         }
 
+        upstream share_backend {
+            server serprima-share-preview:3001;
+            keepalive 8;
+        }
+
         server {
             listen 80;
             client_max_body_size 20m;
+
+            location /p/ {
+                proxy_pass http://share_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $$host;
+                proxy_set_header X-Forwarded-Host $$host;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_set_header X-Real-IP $$remote_addr;
+                proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+                proxy_connect_timeout 5s;
+                proxy_read_timeout 15s;
+            }
+
+            location /og-image/ {
+                proxy_pass http://share_backend;
+                proxy_http_version 1.1;
+                proxy_set_header Connection "";
+                proxy_set_header Host $$host;
+                proxy_set_header X-Forwarded-Host $$host;
+                proxy_set_header X-Forwarded-Proto https;
+                proxy_set_header X-Real-IP $$remote_addr;
+                proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+                proxy_connect_timeout 5s;
+                proxy_read_timeout 15s;
+            }
 
             location /rest/v1/ {
                 proxy_hide_header Access-Control-Allow-Origin;
