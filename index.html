@@ -2344,6 +2344,19 @@
             });
         }
 
+        function getLocalizedFooterBrandTitle() {
+            const t = (typeof translations !== 'undefined' && translations[currentLang]) ? translations[currentLang] : (typeof translations !== 'undefined' ? translations['tl'] : null);
+            const slogan = (t && t.footer_slogan) ? t.footer_slogan : 'Solusaun E-Komersiu Modernu no Flexibilidade';
+            const rawTitle = String(shopSettings.footerBrandTitle || '').trim();
+            if (!rawTitle) {
+                return `${shopSettings.brandName || 'Serprima Unipessoal, Lda'} - ${slogan}`;
+            }
+            if (/Solusaun\s+E-Komersiu\s+Modernu\s+no\s+Flexibilidade/i.test(rawTitle)) {
+                return rawTitle.replace(/Solusaun\s+E-Komersiu\s+Modernu\s+no\s+Flexibilidade/i, slogan);
+            }
+            return rawTitle;
+        }
+
         function applyBrandSettings() {
             const headerContainer = document.getElementById('header-brand-container');
             updateFaviconLogo(shopSettings.brandLogoUrl);
@@ -2379,7 +2392,7 @@
             }
 
             const footerTitle = document.getElementById('footer-brand-title');
-            if (footerTitle) footerTitle.innerText = shopSettings.footerBrandTitle || shopSettings.brandName;
+            if (footerTitle) footerTitle.innerText = getLocalizedFooterBrandTitle();
 
             const footerCopy = document.getElementById('footer-custom-copyright');
             const hasCopy = shopSettings.copyrightText !== "";
@@ -2509,6 +2522,7 @@
                 ai_p_payment: "Métodu pagamentu no enviu saida de'it mak disponível?",
                 ai_p_track: "Oinsá atu haree estadu ha'u-nia pedidu?",
                 ai_input_placeholder: "Hakerek Ita-nia pergunta...",
+                footer_slogan: "Solusaun E-Komersiu Modernu no Flexibilidade",
                 admin_o_search_ph: "Buka pedidu matenek (Kódigu #SERP, Naran Kliante, Enderesu, Estadu, Métodu, Sasán)...",
                 admin_var_empty: "Seidauk iha sub-variante. Klik \"+ Aumenta Variante\" atu halo opsaun variante ho foto/presu espesiál.",
                 admin_ai_title: "Konfigurasaun AI Agent Support 24/7 (Custom API Key)",
@@ -2817,6 +2831,7 @@
                 ai_p_payment: "Metode pembayaran dan pengiriman apa saja yang tersedia?",
                 ai_p_track: "Bagaimana cara cek status pesanan saya?",
                 ai_input_placeholder: "Tulis pertanyaan Anda...",
+                footer_slogan: "Solusi E-Commerce Modern dan Fleksibel",
                 admin_o_search_ph: "Cari pesanan pintar (Kode #SERP, Nama Klien, Alamat, Status, Metode, Barang)...",
                 admin_var_empty: "Belum ada sub-varian. Klik \"+ Tambah Varian\" untuk membuat pilihan varian dengan foto/harga khusus.",
                 admin_ai_title: "Pengaturan AI Agent Support 24/7 (Custom API Key)",
@@ -3125,6 +3140,7 @@
                 ai_p_payment: "What payment and shipping methods are available?",
                 ai_p_track: "How can I check my order status?",
                 ai_input_placeholder: "Type your question...",
+                footer_slogan: "Modern & Flexible E-Commerce Solution",
                 admin_o_search_ph: "Smart order search (Code #SERP, Client Name, Address, Status, Method, Items)...",
                 admin_var_empty: "No sub-variants yet. Click \"+ Add Variant\" to create variant options with custom photo/price.",
                 admin_ai_title: "24/7 AI Agent Support Settings (Custom API Key)",
@@ -3433,6 +3449,7 @@
                 ai_p_payment: "Quais métodos de pagamento e envio estão disponíveis?",
                 ai_p_track: "Como posso verificar o estado do meu pedido?",
                 ai_input_placeholder: "Escreva a sua dúvida...",
+                footer_slogan: "Solução de E-Commerce Moderna e Flexível",
                 admin_o_search_ph: "Pesquisa inteligente de pedidos (Código #SERP, Cliente, Endereço, Estado, Método, Itens)...",
                 admin_var_empty: "Ainda não há sub-variantes. Clique em \"+ Adicionar Variante\" para criar opções com foto/preço personalizado.",
                 admin_ai_title: "Configurações do Agente IA 24/7 (API Key Personalizada)",
@@ -10278,6 +10295,10 @@
             renderProducts();
             renderHeroBanner();
             if (typeof applyAiAgentUiSettings === 'function') applyAiAgentUiSettings();
+            const footerTitleEl = document.getElementById('footer-brand-title');
+            if (footerTitleEl && typeof getLocalizedFooterBrandTitle === 'function') {
+                footerTitleEl.innerText = getLocalizedFooterBrandTitle();
+            }
 
             // Re-render Admin Tables secara Real-Time jika Admin sedang login
             if (adminState && adminState.isLoggedIn) {
