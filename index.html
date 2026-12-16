@@ -900,6 +900,9 @@
                             </button>
                         </div>
 
+                        <button type="button" onclick="sendPendingDraftOrderToAdminWa()" class="w-full bg-green-50 hover:bg-green-100 border border-green-300 text-green-800 font-bold text-[10px] py-1.5 rounded-lg transition cursor-pointer flex items-center justify-center gap-1">
+                            <i class="fa-brands fa-whatsapp text-green-600 text-xs"></i> Kirim Info Order (Belum Bayar) ke WA +67074026697
+                        </button>
                         <button type="button" onclick="switchToCartFromQris()" class="w-full border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[11px] py-1.5 rounded-lg transition cursor-pointer">
                             &larr; Kembali ke Keranjang
                         </button>
@@ -1571,6 +1574,10 @@
                             <input type="text" id="admin-social-wa" value="https://wa.me/67074026697" class="w-full p-2 border rounded-lg">
                         </div>
                         <div>
+                            <label class="block font-semibold mb-1">Webhook WA Gateway Auto-Inbox (Opsional)</label>
+                            <input type="text" id="admin-social-wa-webhook" placeholder="https://api.fonnte.com/send atau URL Webhook Anda" class="w-full p-2 border rounded-lg text-xs">
+                        </div>
+                        <div>
                             <label class="block font-semibold mb-1" data-i18n="admin_social_fb_lbl">Link Facebook</label>
                             <input type="text" id="admin-social-fb" value="#" class="w-full p-2 border rounded-lg">
                         </div>
@@ -1912,6 +1919,8 @@
             isDarkMode = !isDarkMode;
             localStorage.setItem('serprima_dark_mode', isDarkMode);
             applyDarkMode();
+            purgeExpiredUnpaidOrders();
+            setInterval(purgeExpiredUnpaidOrders, 60000);
             if (typeof Swal !== 'undefined') {
                 Swal.fire({
                     icon: 'info',
@@ -1937,6 +1946,7 @@
             copyrightText: '@Serprima Online Shop',
             systemCraftedText: 'Andre de Carvalho, M.T.I',
             socialWa: 'https://wa.me/+67074026697',
+            waWebhookUrl: '',
             socialFb: 'https://www.facebook.com/diariupost.tl',
             socialIg: 'https://instagram.com/Serprima',
             socialYt: 'https://youtube.com/@mediapromotor',
@@ -2409,6 +2419,7 @@
             if (document.getElementById('footer-gdrive')) document.getElementById('footer-gdrive').href = shopSettings.socialGdrive || '#';
 
             if (document.getElementById('admin-social-wa')) document.getElementById('admin-social-wa').value = shopSettings.socialWa || 'https://wa.me/67074026697';
+            if (document.getElementById('admin-social-wa-webhook')) document.getElementById('admin-social-wa-webhook').value = shopSettings.waWebhookUrl || '';
             if (document.getElementById('admin-social-fb')) document.getElementById('admin-social-fb').value = shopSettings.socialFb || '#';
             if (document.getElementById('admin-social-ig')) document.getElementById('admin-social-ig').value = shopSettings.socialIg || '#';
             if (document.getElementById('admin-social-yt')) document.getElementById('admin-social-yt').value = shopSettings.socialYt || '#';
@@ -5736,9 +5747,203 @@
             });
         }
 
+        const ORDER_PAYMENT_EXPIRY_MS = 48 * 60 * 60 * 1000;
         let directQrisCountdownInterval = null;
         let currentDirectQrisJalur = 'auto';
         let pendingDirectQrisOrderCode = null;
+
+        function isOrderUnpaid(order) {
+            if (!order) return false;
+            const st = String(order.status || '').trim();
+            return st === 'Menunggu Pembayaran QRIS' || st === 'Belum Bayar' || st === 'Menunggu Pembayaran' || st === 'Unpaid';
+        }
+
+        function isOrderExpiredUnpaid(order, nowMs = Date.now()) {
+            if (!isOrderUnpaid(order)) return false;
+            const createdMs = new Date(order.created_at || 0).getTime();
+            if (!Number.isFinite(createdMs) || createdMs <= 0) return false;
+            return (nowMs - createdMs) >= ORDER_PAYMENT_EXPIRY_MS;
+        }
+
+        function getOrderRemainingExpiryText(order, nowMs = Date.now()) {
+            if (!isOrderUnpaid(order)) return '';
+            const createdMs = new Date(order.created_at || 0).getTime();
+            if (!Number.isFinite(createdMs) || createdMs <= 0) return '48j 0m';
+            const remMs = Math.max(0, (createdMs + ORDER_PAYMENT_EXPIRY_MS) - nowMs);
+            const hrs = Math.floor(remMs / 3600000);
+            const mins = Math.floor((remMs % 3600000) / 60000);
+            return `${hrs}j ${mins}m`;
+        }
+
+        function purgeExpiredUnpaidOrders(nowMs = Date.now()) {
+            const expiredOrders = [];
+            const seenExpiredCodes = new Set();
+
+            const collectExpired = (arr) => {
+                if (!Array.isArray(arr)) return [];
+                return arr.filter(o => {
+                    if (isOrderExpiredUnpaid(o, nowMs)) {
+                        if (o && o.order_code && !seenExpiredCodes.has(o.order_code)) {
+                            seenExpiredCodes.add(o.order_code);
+                            expiredOrders.push(o);
+                        }
+                        return false;
+                    }
+                    return true;
+                });
+            };
+
+            if (Array.isArray(globalOrders)) {
+                globalOrders = collectExpired(globalOrders);
+            }
+
+            try {
+                const localOrders = getLocalStoredOrders();
+                const keptLocal = collectExpired(localOrders);
+                if (keptLocal.length !== localOrders.length) {
+                    localStorage.setItem('serprima_local_orders', JSON.stringify(keptLocal));
+                }
+            } catch (e) {}
+
+            if (expiredOrders.length > 0 && typeof isCanvasPreview !== 'undefined' && !isCanvasPreview && typeof supabaseClient !== 'undefined' && supabaseClient) {
+                expiredOrders.forEach(exp => {
+                    try {
+                        if (typeof isValidUuid === 'function' && isValidUuid(exp.id)) {
+                            supabaseClient.from('orders').delete().eq('id', exp.id).then(() => {}).catch(() => {});
+                        } else if (exp.order_code) {
+                            supabaseClient.from('orders').delete().eq('order_code', exp.order_code).then(() => {}).catch(() => {});
+                        }
+                    } catch (e) {}
+                });
+            }
+
+            if (pendingDirectQrisOrderCode && seenExpiredCodes.has(pendingDirectQrisOrderCode)) {
+                pendingDirectQrisOrderCode = null;
+            }
+            return expiredOrders;
+        }
+
+        function getAdminWaPhone() {
+            const rawWa = (typeof shopSettings !== 'undefined' && shopSettings.socialWa) ? String(shopSettings.socialWa) : '';
+            const digits = rawWa.replace(/[^0-9]/g, '');
+            return digits.length >= 8 ? digits : '67074026697';
+        }
+
+        function buildAdminWaOrderMessage(orderObj) {
+            const o = orderObj || {};
+            const brand = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName.toUpperCase() : 'SERPRIMA';
+            const st = String(o.status || 'Diproses');
+            const unpaid = isOrderUnpaid(o);
+            const payClean = String(o.payment_method || 'COD').split(' || PROOF:')[0];
+            const itemsArr = Array.isArray(o.items) ? o.items : [];
+            const baseUrl = (typeof window !== 'undefined' && window.location && window.location.href)
+                ? window.location.href.split('?')[0].split('#')[0]
+                : '';
+            const trackUrl = baseUrl ? `${baseUrl}?track=${encodeURIComponent(o.order_code || '')}` : '';
+
+            let statusHeader = '✅ PROSES BAYAR / SUDAH BAYAR';
+            if (unpaid) {
+                statusHeader = '⏳ BELUM BAYAR (Batas Waktu 48 Jam)';
+            } else if (st === 'Menunggu Konfirmasi') {
+                statusHeader = '📸 SUDAH BAYAR / UPLOAD BUKTI (Menunggu Konfirmasi Admin)';
+            } else if (st === 'Diproses' && payClean.toLowerCase().includes('cod')) {
+                statusHeader = '💵 COD / BAYAR DI TEMPAT';
+            }
+
+            let msg = `*INBOX ORDER BARU - ${brand}*\n`;
+            msg += `----------------------------------------\n`;
+            msg += `📌 *Status Bayar:* ${statusHeader}\n`;
+            msg += `🎫 *Kode Order:* *${o.order_code || '-'}*\n`;
+            msg += `📊 *Status Sistem:* ${st}\n`;
+            msg += `👤 *Nama Klien:* ${o.buyer_name || '-'}\n`;
+            msg += `🏠 *Alamat:* ${o.buyer_address || '-'}\n`;
+            msg += `💳 *Metode Bayar:* ${payClean}\n`;
+            msg += `🚚 *Kurir:* ${o.expedition || 'Reguler'}\n`;
+            if (o.gps_location) {
+                msg += `🗺 *Lokasi GPS:* ${o.gps_location}\n`;
+            }
+            msg += `----------------------------------------\n`;
+            msg += `📦 *LIST ORDER KLIEN:*\n`;
+            if (itemsArr.length === 0) {
+                msg += `• (Tidak ada rincian item)\n`;
+            } else {
+                itemsArr.forEach((it, idx) => {
+                    const qty = Number(it.qty || 1);
+                    const price = Number(it.price || 0);
+                    const sub = qty * price;
+                    const fmtPrice = typeof formatPrice === 'function' ? formatPrice(price) : `$${price.toFixed(2)}`;
+                    const fmtSub = typeof formatPrice === 'function' ? formatPrice(sub) : `$${sub.toFixed(2)}`;
+                    msg += `${idx + 1}. *${it.title || 'Produk'}*`;
+                    if (it.variant && it.variant !== 'Default') msg += ` (${it.variant})`;
+                    msg += ` — ${qty} x ${fmtPrice} = *${fmtSub}*\n`;
+                });
+            }
+            const fmtTotal = typeof formatPrice === 'function' ? formatPrice(o.total_price || 0) : `$${Number(o.total_price || 0).toFixed(2)}`;
+            msg += `----------------------------------------\n`;
+            msg += `💰 *TOTAL ORDER:* *${fmtTotal}*\n`;
+            if (unpaid) {
+                msg += `⏰ *Masa Berlaku Order:* 48 Jam (otomatis terhapus bila tidak dibayar)\n`;
+            }
+            if (trackUrl) {
+                msg += `🌐 *Lacak Order:* ${trackUrl}\n`;
+            }
+            return msg.replace(/&#[0-9]+;?/g, '').replace(/\uFE0F/g, '');
+        }
+
+        function dispatchOrderToAdminWa(orderObj, options = {}) {
+            const waPhone = getAdminWaPhone();
+            const waText = buildAdminWaOrderMessage(orderObj);
+            const waUrl = `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(waText)}`;
+
+            const webhookUrl = (typeof shopSettings !== 'undefined' && shopSettings.waWebhookUrl) ? String(shopSettings.waWebhookUrl).trim() : '';
+            if (options.sendWebhook !== false && webhookUrl && typeof fetch === 'function') {
+                try {
+                    fetch(webhookUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            phone: `+${waPhone}`,
+                            target: `+${waPhone}`,
+                            order_code: orderObj?.order_code || '',
+                            status: orderObj?.status || '',
+                            unpaid: isOrderUnpaid(orderObj),
+                            total_price: orderObj?.total_price || 0,
+                            items: Array.isArray(orderObj?.items) ? orderObj.items : [],
+                            message: waText
+                        })
+                    }).catch(() => {});
+                } catch (e) {}
+            }
+
+            if (options.openPopup && typeof window !== 'undefined' && typeof window.open === 'function') {
+                try { window.open(waUrl, '_blank'); } catch (e) {}
+            }
+            return { waPhone, waText, waUrl };
+        }
+
+        function sendPendingDraftOrderToAdminWa() {
+            const matchCode = pendingDirectQrisOrderCode;
+            const liveName = (document.getElementById('direct-qris-buyer-name')?.value || document.getElementById('buyer-name')?.value || '').trim();
+            const liveAddr = (document.getElementById('direct-qris-buyer-address')?.value || document.getElementById('buyer-address')?.value || '').trim();
+            let draftObj = globalOrders.find(o => o.order_code === matchCode) || getLocalStoredOrders().find(o => o.order_code === matchCode);
+            if (!draftObj) {
+                draftObj = {
+                    order_code: matchCode || generateUniqueSerpOrderCode(),
+                    buyer_name: liveName || 'Pelanggan QRIS',
+                    buyer_address: liveAddr || '-',
+                    payment_method: document.getElementById('checkout-payment-method')?.value || 'QRIS / TuQR - Mosan Wallet',
+                    expedition: document.getElementById('checkout-expedition')?.value || 'Reguler',
+                    items: Array.isArray(cart) ? cart.map(it => ({ ...it })) : [],
+                    total_price: Array.isArray(cart) ? cart.reduce((s, it) => s + (Number(it.price || 0) * Number(it.qty || 1)), 0) : 0,
+                    status: 'Menunggu Pembayaran QRIS',
+                    created_at: new Date().toISOString()
+                };
+            } else {
+                if (liveName) draftObj.buyer_name = liveName;
+                if (liveAddr) draftObj.buyer_address = liveAddr;
+            }
+            dispatchOrderToAdminWa(draftObj, { sendWebhook: true, openPopup: true });
+        }
 
         function generateUniqueSerpOrderCode() {
             const existing = new Set([
@@ -5835,11 +6040,14 @@
             if (modalNameIn) modalNameIn.value = cartName;
             if (modalAddrIn) modalAddrIn.value = cartAddr;
 
-            // Simpan draft order lokal agar Kode #SERP langsung bisa dilacak di Lacak Produk
+            // Simpan draft order lokal & DB agar Kode #SERP langsung bisa dilacak di Lacak Produk (batas bayar 48 jam)
+            purgeExpiredUnpaidOrders();
+            const existingDraft = globalOrders.find(o => o.order_code === pendingDirectQrisOrderCode)
+                || getLocalStoredOrders().find(o => o.order_code === pendingDirectQrisOrderCode);
             let draftTotal = 0;
             cart.forEach(item => { draftTotal += (Number(item.price || 0) * Number(item.qty || 1)); });
-            const draftOrder = {
-                id: Date.now(),
+            const draftCreatedAt = (existingDraft && existingDraft.created_at) ? existingDraft.created_at : new Date().toISOString();
+            const draftPayload = {
                 order_code: pendingDirectQrisOrderCode,
                 buyer_name: cartName.trim() || 'Pelanggan QRIS',
                 buyer_address: cartAddr.trim() || '-',
@@ -5851,14 +6059,27 @@
                 items: cart.map(it => ({ ...it })),
                 total_price: draftTotal,
                 order_currency: currentCurrency,
-                status: 'Menunggu Pembayaran QRIS',
-                created_at: new Date().toISOString()
+                status: 'Menunggu Pembayaran QRIS'
             };
+            const draftOrder = {
+                ...draftPayload,
+                id: (existingDraft && existingDraft.id) ? existingDraft.id : Date.now(),
+                created_at: draftCreatedAt
+            };
+            if (!existingDraft && !isCanvasPreview && supabaseClient) {
+                supabaseClient.from('orders').insert([draftPayload]).select().then(({ data }) => {
+                    if (Array.isArray(data) && data[0]) {
+                        saveOrderToLocalStore(data[0]);
+                        globalOrders = [data[0], ...globalOrders.filter(o => o.order_code !== data[0].order_code)];
+                    }
+                }).catch(() => {});
+            }
             saveOrderToLocalStore(draftOrder);
             globalOrders = [draftOrder, ...globalOrders.filter(o => o.order_code !== draftOrder.order_code)];
+            dispatchOrderToAdminWa(draftOrder, { sendWebhook: true, openPopup: false });
 
             switchDirectQrisJalur(activeMode === 'bank' ? 'manual' : 'auto');
-            startDirectQrisCountdown();
+            startDirectQrisCountdown(draftCreatedAt);
 
             const modal = document.getElementById('qris-direct-modal');
             if (modal) modal.classList.remove('hidden');
@@ -5909,22 +6130,26 @@
             }
         }
 
-        function startDirectQrisCountdown() {
+        function startDirectQrisCountdown(createdAtIso = null) {
             if (directQrisCountdownInterval) clearInterval(directQrisCountdownInterval);
-            let remainingSec = 48 * 3600;
+            const createdMs = createdAtIso ? new Date(createdAtIso).getTime() : Date.now();
+            const targetEndMs = (Number.isFinite(createdMs) && createdMs > 0 ? createdMs : Date.now()) + ORDER_PAYMENT_EXPIRY_MS;
             const renderTick = () => {
                 const el = document.getElementById('direct-qris-countdown');
                 if (!el) return;
+                const remainingSec = Math.max(0, Math.floor((targetEndMs - Date.now()) / 1000));
+                if (remainingSec <= 0) {
+                    el.innerText = '00:00:00 — Waktu habis (pesanan kadaluarsa)';
+                    purgeExpiredUnpaidOrders();
+                    return;
+                }
                 const hrs = String(Math.floor(remainingSec / 3600)).padStart(2, '0');
                 const mins = String(Math.floor((remainingSec % 3600) / 60)).padStart(2, '0');
                 const secs = String(remainingSec % 60).padStart(2, '0');
-                el.innerText = `${hrs}:${mins}:${secs} — Selesaikan pembayaran sebelum batas waktu berakhir`;
+                el.innerText = `${hrs}:${mins}:${secs} — Otomatis terhapus jika tidak dibayar dalam 48 jam`;
             };
             renderTick();
-            directQrisCountdownInterval = setInterval(() => {
-                if (remainingSec > 0) remainingSec--;
-                renderTick();
-            }, 1000);
+            directQrisCountdownInterval = setInterval(renderTick, 1000);
         }
 
         function downloadDirectQrisImg() {
@@ -5967,6 +6192,7 @@
                 return;
             }
 
+            purgeExpiredUnpaidOrders();
             let foundOrder = null;
             if (!isCanvasPreview && supabaseClient) {
                 try {
@@ -5977,6 +6203,10 @@
             if (!foundOrder) {
                 const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === code;
                 foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
+            }
+            if (foundOrder && isOrderExpiredUnpaid(foundOrder)) {
+                purgeExpiredUnpaidOrders();
+                foundOrder = null;
             }
 
             if (!foundOrder) {
@@ -6073,26 +6303,26 @@
             let savedRecord = { ...orderPayload, id: Date.now(), created_at: new Date().toISOString() };
             if (!isCanvasPreview && supabaseClient) {
                 try {
-                    const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
-                    if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
-                        savedRecord = insertedRows[0];
+                    const { data: updatedRows, error: updateErr } = await supabaseClient
+                        .from('orders')
+                        .update(orderPayload)
+                        .eq('order_code', orderCode)
+                        .select();
+                    if (!updateErr && Array.isArray(updatedRows) && updatedRows[0]) {
+                        savedRecord = updatedRows[0];
+                    } else {
+                        const { data: insertedRows, error: insertErr } = await supabaseClient.from('orders').insert([orderPayload]).select();
+                        if (!insertErr && Array.isArray(insertedRows) && insertedRows[0]) {
+                            savedRecord = insertedRows[0];
+                        }
                     }
                 } catch(e) { console.warn("Direct QRIS order save notice:", e); }
             }
             saveOrderToLocalStore(savedRecord);
             globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
 
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const trackingUrl = `${baseUrl}?track=${encodeURIComponent(orderCode)}`;
-            const waText = `*PEDIDU QRIS / TUQR - ${(shopSettings.brandName || 'SERPRIMA').toUpperCase()}*\n` +
-                `🎫 *Kode Order:* *${orderCode}*\n` +
-                `👤 *Nama:* ${name}\n` +
-                `🏠 *Alamat:* ${address}\n` +
-                `💳 *Metode:* ${qrisRefVal ? `${paymentMethod} [Ref: ${qrisRefVal}]` : paymentMethod}\n` +
-                `💰 *Total:* *${formatPrice(totalAmount)}*\n` +
-                `📊 *Status:* ${initialStatus}\n` +
-                `🌐 *Lacak:* ${trackingUrl}`;
-            const waUrl = `https://api.whatsapp.com/send?phone=67074026697&text=${encodeURIComponent(waText)}`;
+            const waDispatch = dispatchOrderToAdminWa(savedRecord, { sendWebhook: true, openPopup: true });
+            const waUrl = waDispatch.waUrl;
 
             cart = [];
             pendingDirectQrisOrderCode = null;
@@ -6107,11 +6337,11 @@
             Swal.fire({
                 icon: 'success',
                 title: initialStatus === 'Dikonfirmasi' ? 'Pembayaran QRIS Terverifikasi!' : 'Bukti QRIS Terkirim!',
-                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-indigo-700 text-base">${orderCode}</b></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan Anda telah dikonfirmasi dan segera disiapkan.' : 'Menunggu konfirmasi admin. Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
+                html: `<div class="text-sm space-y-2"><p>Nomor Order Anda: <b class="text-indigo-700 text-base">${orderCode}</b></p><p class="text-xs text-slate-600">${initialStatus === 'Dikonfirmasi' ? 'Pesanan dikonfirmasi & diteruskan ke WhatsApp Admin (+67074026697).' : 'Bukti terkirim ke Admin WhatsApp (+67074026697). Gunakan nomor order untuk melacak pesanan.'}</p></div>`,
                 confirmButtonText: 'Lacak Order Sekarang',
                 confirmButtonColor: '#4f46e5',
                 showDenyButton: true,
-                denyButtonText: 'Kirim Struk ke WhatsApp',
+                denyButtonText: 'Buka WhatsApp +67074026697',
                 denyButtonColor: '#16a34a'
             }).then((res) => {
                 if (res.isConfirmed) {
@@ -6225,50 +6455,8 @@
             saveOrderToLocalStore(savedRecord);
             globalOrders = [savedRecord, ...globalOrders.filter(o => o.order_code !== savedRecord.order_code)];
 
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            const trackingUrl = `${baseUrl}?track=${encodeURIComponent(orderCode)}`;
-
-            let text = `*${t.wa_co_header || 'PEDIDU FOUN (CHECKOUT)'} - ${shopSettings.brandName.toUpperCase()}*\n`;
-            text += `----------------------------------------\n`;
-            text += `🎫 *${t.wa_co_code || 'KODE PEDIDU'}:* *${orderCode}*\n`;
-            text += `👤 *${t.wa_co_name || 'Naran'}:* ${name}\n`;
-            text += `🏠 *${t.wa_co_addr || 'Enderesu'}:* ${address}\n`;
-            text += `💳 *${t.wa_co_pay || 'Selu (Pembayaran)'}:* ${paymentMethod}\n`;
-            if (proofFile) {
-                text += `📸 *${t.wa_co_proof || 'Komprovativo Pagamentu'}:* ${t.wa_co_attached || 'Anexadu'} (${proofFile.name})\n`;
-            }
-            text += `🚚 *${t.wa_co_courier || 'Ekspedisi / Kurir'}:* ${expedition}\n`;
-            if (gpsUrl) {
-                if (clientLocationAddressName) {
-                    text += `📍 *${t.wa_inq_loc || 'Naran Lokasi (Maps)'}:* ${clientLocationAddressName}\n`;
-                }
-                text += `🗺 *${t.wa_inq_route || 'Rute GPS Pengiriman'}:* ${gpsUrl}\n`;
-            }
-            text += `----------------------------------------\n`;
-            text += `📦 *${t.wa_co_items || 'RINCIAN SASAN'}:*\n`;
-
-            cart.forEach((item, i) => {
-                const sub = item.price * item.qty;
-                text += `${i+1}. *${item.title}*\n`;
-                if (item.variant !== 'Default') {
-                    text += `   • ${t.wa_inq_var ? t.wa_inq_var.split('/')[0] : 'Varian'}: ${item.variant}\n`;
-                }
-                text += `   • ${t.wa_co_qty || 'Qty'}: ${item.qty} x ${formatPrice(item.price)} = ${formatPrice(sub)}\n`;
-            });
-
-            text += `----------------------------------------\n`;
-            text += `💰 *${t.wa_co_total || 'TOTAL PEDIDU'}:* *${formatPrice(totalAmount)}*\n`;
-            text += `----------------------------------------\n`;
-            text += `🌐 *${t.wa_co_track || 'Link Live Tracking Pedidu'}:* ${trackingUrl}\n`;
-            text += `----------------------------------------\n`;
-            if (proofFile) {
-                text += `⚠️ *${t.wa_co_note || 'NOTA'}:* ${t.wa_co_note_msg || "Komprovativo pagamentu mós haruka iha chat WhatsApp ne'e."}\n`;
-            }
-            text += `${t.wa_co_closing || 'Obrigado barak! (Direktementu husi Web App)'}`;
-
-            text = text.replace(/&#[0-9]+;?/g, '').replace(/\uFE0F/g, '');
-
-            const waUrl = `https://api.whatsapp.com/send?phone=67074026697&text=${encodeURIComponent(text)}`;
+            const waDispatch = dispatchOrderToAdminWa(savedRecord, { sendWebhook: true, openPopup: true });
+            const waUrl = waDispatch.waUrl;
             
             cart = [];
             if (proofInput) proofInput.value = '';
@@ -6372,6 +6560,7 @@
                 });
             }
 
+            purgeExpiredUnpaidOrders();
             let foundOrder = null;
 
             if (!isCanvasPreview && supabaseClient) {
@@ -6384,6 +6573,12 @@
             if (!foundOrder) {
                 const matchFn = (o) => o && o.order_code && normalizeOrderCodeQuery(o.order_code) === inputCode;
                 foundOrder = globalOrders.find(matchFn) || getLocalStoredOrders().find(matchFn);
+            }
+
+            if (foundOrder && isOrderExpiredUnpaid(foundOrder)) {
+                purgeExpiredUnpaidOrders();
+                Swal.fire({ icon: 'error', title: 'Order Kadaluarsa', text: `Nomor order ${inputCode} telah melewati batas waktu pembayaran 48 jam dan otomatis dihapus dari sistem.` });
+                return;
             }
 
             if (!foundOrder) {
@@ -8289,7 +8484,8 @@
             }
 
             orders.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-            globalOrders = orders; 
+            globalOrders = orders;
+            purgeExpiredUnpaidOrders();
             renderAdminOrdersTable();
         }
 
@@ -8311,11 +8507,12 @@
             tbody.innerHTML = '';
 
             const t = translations[currentLang] || translations['tl'];
-            let filteredOrders = globalOrders;
+            purgeExpiredUnpaidOrders();
+            let filteredOrders = globalOrders.filter(o => !isOrderExpiredUnpaid(o));
             const now = new Date();
             
             if (currentOrderFilter !== 'all') {
-                filteredOrders = globalOrders.filter(o => {
+                filteredOrders = filteredOrders.filter(o => {
                     const orderDate = new Date(o.created_at);
                     if (currentOrderFilter === 'today') {
                         return orderDate.toDateString() === now.toDateString();
@@ -8389,6 +8586,7 @@
                 return;
             }
 
+            const labelUnpaid = "Belum Bayar";
             const labelPending = "Menunggu Konfirmasi";
             const labelConfirmed = "Dikonfirmasi";
             const labelProcess = t.step_process || "Diproses";
@@ -8397,22 +8595,28 @@
 
             filteredOrders.forEach(o => {
                 const st = o.status || 'Diproses';
+                const unpaidOrder = isOrderUnpaid(o);
+                const remExpiry = unpaidOrder ? ` • Sisa ${getOrderRemainingExpiryText(o)}` : '';
                 const statusBadgeClass = (st === 'Selesai' || st === "To'o Ona")
                     ? 'bg-green-100 text-green-800'
                     : (st === 'Dikirim' || st === 'Envia'
                         ? 'bg-amber-100 text-amber-800'
-                        : (st === 'Menunggu Konfirmasi'
-                            ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                            : (st === 'Dikonfirmasi'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : 'bg-blue-100 text-blue-800')));
+                        : (unpaidOrder
+                            ? 'bg-red-100 text-red-800 border border-red-300'
+                            : (st === 'Menunggu Konfirmasi'
+                                ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                : (st === 'Dikonfirmasi'
+                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                    : 'bg-blue-100 text-blue-800'))));
                 const statusBadgeText = (st === 'Selesai' || st === "To'o Ona")
                     ? labelArrived
                     : (st === 'Dikirim' || st === 'Envia'
                         ? labelShipped
-                        : (st === 'Menunggu Konfirmasi'
-                            ? labelPending
-                            : (st === 'Dikonfirmasi' ? labelConfirmed : labelProcess)));
+                        : (unpaidOrder
+                            ? `${labelUnpaid}${remExpiry}`
+                            : (st === 'Menunggu Konfirmasi'
+                                ? labelPending
+                                : (st === 'Dikonfirmasi' ? labelConfirmed : labelProcess))));
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-gray-50 transition-colors";
@@ -8437,6 +8641,7 @@
                     </td>
                     <td class="p-2 border">
                         <select onchange="updateOrderStatus('${o.id || o.order_code}', this.value)" class="p-1.5 border border-gray-300 rounded-lg text-[11px] font-bold bg-white w-full focus:ring-1 focus:ring-serprima focus:outline-none">
+                            <option value="Menunggu Pembayaran QRIS" ${unpaidOrder ? 'selected' : ''}>${labelUnpaid} (48j)</option>
                             <option value="Menunggu Konfirmasi" ${st === 'Menunggu Konfirmasi' ? 'selected' : ''}>${labelPending}</option>
                             <option value="Dikonfirmasi" ${st === 'Dikonfirmasi' ? 'selected' : ''}>${labelConfirmed}</option>
                             <option value="Diproses" ${st === 'Diproses' || st === 'Prosesu' || st === 'Processing' || st === 'Em Processamento' ? 'selected' : ''}>${labelProcess}</option>
@@ -8551,7 +8756,9 @@
         }
 
         function printSalesReport() {
-            let filteredOrders = globalOrders;
+            purgeExpiredUnpaidOrders();
+            const activeValidOrders = globalOrders.filter(o => !isOrderExpiredUnpaid(o));
+            let filteredOrders = activeValidOrders;
             const now = new Date();
             const t = translations[currentLang] || translations['tl'];
             
@@ -8559,24 +8766,24 @@
             
             if (currentOrderFilter === 'today') {
                 periodText = (t.admin_filter_today || "Hari Ini") + " (" + now.toLocaleDateString('id-ID') + ")";
-                filteredOrders = globalOrders.filter(o => new Date(o.created_at).toDateString() === now.toDateString());
+                filteredOrders = activeValidOrders.filter(o => new Date(o.created_at).toDateString() === now.toDateString());
             } else if (currentOrderFilter === 'week') {
                 periodText = t.admin_filter_week || "Minggu Ini";
                 const firstDayOfWeek = new Date(now);
                 firstDayOfWeek.setDate(now.getDate() - now.getDay());
                 firstDayOfWeek.setHours(0,0,0,0);
-                filteredOrders = globalOrders.filter(o => new Date(o.created_at) >= firstDayOfWeek);
+                filteredOrders = activeValidOrders.filter(o => new Date(o.created_at) >= firstDayOfWeek);
             } else if (currentOrderFilter === 'month') {
                 periodText = (t.admin_filter_month || "Bulan Ini") + " " + now.toLocaleString('id-ID', { month: 'long', year: 'numeric' });
-                filteredOrders = globalOrders.filter(o => new Date(o.created_at).getMonth() === now.getMonth() && new Date(o.created_at).getFullYear() === now.getFullYear());
+                filteredOrders = activeValidOrders.filter(o => new Date(o.created_at).getMonth() === now.getMonth() && new Date(o.created_at).getFullYear() === now.getFullYear());
             } else if (currentOrderFilter === 'year') {
                 periodText = (t.admin_filter_year || "Tahun Ini") + " " + now.getFullYear();
-                filteredOrders = globalOrders.filter(o => new Date(o.created_at).getFullYear() === now.getFullYear());
+                filteredOrders = activeValidOrders.filter(o => new Date(o.created_at).getFullYear() === now.getFullYear());
             } else if (currentOrderFilter === 'custom') {
                 const dateFromVal = document.getElementById('admin-date-from')?.value;
                 const dateToVal = document.getElementById('admin-date-to')?.value;
                 periodText = (t.admin_filter_custom || "Pilih Kalender") + ": " + (dateFromVal || '...') + " s/d " + (dateToVal || '...');
-                filteredOrders = globalOrders.filter(o => {
+                filteredOrders = activeValidOrders.filter(o => {
                     const orderDate = new Date(o.created_at);
                     if (dateFromVal && dateToVal) {
                         return orderDate >= new Date(dateFromVal + 'T00:00:00') && orderDate <= new Date(dateToVal + 'T23:59:59');
@@ -9799,6 +10006,7 @@
             shopSettings.systemCraftedText = document.getElementById('admin-footer-crafted-text').value;
 
             shopSettings.socialWa = document.getElementById('admin-social-wa').value;
+            shopSettings.waWebhookUrl = document.getElementById('admin-social-wa-webhook')?.value.trim() || '';
             shopSettings.socialFb = document.getElementById('admin-social-fb').value;
             shopSettings.socialIg = document.getElementById('admin-social-ig').value;
             shopSettings.socialYt = document.getElementById('admin-social-yt').value;
@@ -10062,6 +10270,8 @@
             }
 
             applyDarkMode();
+            purgeExpiredUnpaidOrders();
+            setInterval(purgeExpiredUnpaidOrders, 60000);
             initDarkModeAdminTrigger();
             applyThemeColor(shopSettings.themeColor);
             updateFaviconLogo(shopSettings.brandLogoUrl);
