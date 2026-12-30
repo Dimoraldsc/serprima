@@ -8468,13 +8468,13 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 
                 const discountPercent = calculateDiscountPercentage(p.price, p.original_price);
                 const discountBadge = discountPercent > 0
-                    ? `<span class="absolute top-2.5 left-2.5 bg-[#D96B52] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>`
+                    ? `<span class="absolute top-2.5 left-2.5 z-20 pointer-events-none bg-[#D96B52] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-sm">-${discountPercent}%</span>`
                     : '';
                 const priceDisplay = p.original_price > p.price
                     ? `<div class="flex items-baseline gap-1.5 flex-wrap"><span class="font-extrabold text-[#12372A] text-sm sm:text-base whitespace-nowrap">${formatPrice(p.price)}</span><span class="text-[11px] text-slate-400 line-through whitespace-nowrap">${formatPrice(p.original_price)}</span></div>`
                     : `<span class="font-extrabold text-[#12372A] text-sm sm:text-base whitespace-nowrap">${formatPrice(p.price)}</span>`;
 
-                const imgOverlay = isOutOfStock ? `<div class="absolute inset-0 bg-white/70 flex items-center justify-center z-10 backdrop-blur-[1px]"><span class="bg-[#D96B52] text-white font-black text-xs px-3 py-1.5 rounded-full shadow-lg uppercase tracking-wider">${outOfStockTooltip}</span></div>` : '';
+                const imgOverlay = isOutOfStock ? `<div class="absolute inset-0 bg-white/70 flex items-center justify-center z-30 backdrop-blur-[1px]"><span class="bg-[#D96B52] text-white font-black text-xs px-3 py-1.5 rounded-full shadow-lg uppercase tracking-wider">${outOfStockTooltip}</span></div>` : '';
                 
                 const cartButtonHtml = isOutOfStock 
                     ? `<button onclick="handleOutOfStock()" class="w-9 h-9 rounded-full bg-slate-200 text-slate-400 cursor-not-allowed flex items-center justify-center shadow-sm" title="${outOfStockTooltip}"><i class="fa-solid fa-ban text-xs"></i></button>`
@@ -8495,17 +8495,17 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 card.innerHTML = `
                     <div class="flex-1 flex flex-col">
                         <div onclick="openProductDetailModal('${p.id}')" class="mx-2.5 mt-2.5 h-48 sm:h-52 bg-[#F7F6F2] relative overflow-hidden cursor-pointer flex items-center justify-center p-3 rounded-xl">
-                            ${imgOverlay}
-                            ${discountBadge}
                             <img src="${displayImg}" alt="${p.title}" 
                                 onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
-                                class="max-w-full max-h-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm">
-                            <span class="absolute top-2.5 right-2.5 bg-white/90 text-[#12372A] border border-[#E5E2D8] font-bold text-[9px] uppercase px-2 py-0.5 rounded-full shadow-sm truncate max-w-[96px]">
+                                class="relative z-0 max-w-full max-h-full object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm">
+                            ${discountBadge}
+                            <span class="absolute top-2.5 right-2.5 z-20 pointer-events-none bg-white/90 text-[#12372A] border border-[#E5E2D8] font-bold text-[9px] uppercase px-2 py-0.5 rounded-full shadow-sm truncate max-w-[96px]">
                                 ${localizedCatName}
                             </span>
-                            <span class="absolute bottom-2 left-2 bg-[#12372A]/85 text-amber-300 font-bold text-[9px] px-2 py-0.5 rounded-full">
+                            <span class="absolute bottom-2 left-2 z-20 pointer-events-none bg-[#12372A]/85 text-amber-300 font-bold text-[9px] px-2 py-0.5 rounded-full">
                                 ${finalBadgeText}
                             </span>
+                            ${imgOverlay}
                         </div>
 
                         <div class="p-3 space-y-1 flex-1 flex flex-col justify-between">
