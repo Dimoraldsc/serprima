@@ -11466,7 +11466,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                             max-width: 80mm;
                             margin: 0 auto;
                             background: #ffffff;
-                            padding: 10px 5px;
+                            padding: 18px 5px 10px 5px;
                             font-size: 12px;
                             line-height: 1.35;
                         }
@@ -11476,14 +11476,14 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
                         @media print {
                             body { padding: 0; margin: 0; }
-                            .view-thermal { width: 100%; max-width: 80mm; padding: 0; }
+                            .view-thermal { width: 100%; max-width: 80mm; padding: 8mm 2mm 4mm 2mm; }
                         }
                     </style>
                 </head>
                 <body>
                     <div class="view-thermal">
-                        <div class="thermal-center">
-                            ${shopSettings.brandLogoUrl ? `<img src="${shopSettings.brandLogoUrl}" style="max-height: 45px; max-width: 160px; margin-bottom: 4px; filter: grayscale(100%); object-fit: contain;"><br>` : ''}
+                        <div class="thermal-center" style="padding-top: 2mm;">
+                            ${shopSettings.brandLogoUrl ? `<img src="${shopSettings.brandLogoUrl}" style="display: block; max-height: 45px; max-width: 160px; margin: 2px auto 6px auto; filter: grayscale(100%); object-fit: contain;">` : ''}
                             <div style="font-weight: bold; font-size: 14px; text-transform: uppercase;">${brandTitleUpper}</div>
                             <div>Dili, Timor-Leste</div>
                             <div>WA: +670 74026697</div>
