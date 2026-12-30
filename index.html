@@ -259,6 +259,78 @@
         #hero-banner-container[data-custom-bg="1"] .hero-banner-slide-inner {
             background: transparent !important;
         }
+        /* ===== BANNER GRADIENT BORDER RING EFFECTS (Desktop + Mobile HP Safe) ===== */
+        :root {
+            --bnr-c1: #10B981;
+            --bnr-c2: #F59E0B;
+            --bnr-c3: #0EA5E9;
+            --bnr-c4: #EC4899;
+            --bnr-ring-thickness: 3px;
+            --bnr-ring-speed: 4s;
+        }
+        @keyframes bnrRingSpin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        [data-bnr-ring="orbit"],
+        [data-bnr-ring="static"] {
+            isolation: isolate;
+        }
+        [data-bnr-ring="orbit"] > .bnr-ring-layer,
+        [data-bnr-ring="static"] > .bnr-ring-layer {
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            padding: var(--bnr-ring-thickness, 3px);
+            pointer-events: none;
+            z-index: 35;
+            overflow: hidden;
+            box-sizing: border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+        }
+        [data-bnr-ring="off"] > .bnr-ring-layer {
+            display: none !important;
+        }
+        .bnr-ring-spinner {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 240%;
+            aspect-ratio: 1 / 1;
+            min-width: 180px;
+            min-height: 180px;
+            transform: translate(-50%, -50%) rotate(0deg);
+            background: conic-gradient(
+                from 0deg,
+                var(--bnr-c1) 0deg,
+                var(--bnr-c2) 90deg,
+                var(--bnr-c3) 180deg,
+                var(--bnr-c4) 270deg,
+                var(--bnr-c1) 360deg
+            );
+            pointer-events: none;
+        }
+        [data-bnr-ring="orbit"] > .bnr-ring-layer > .bnr-ring-spinner {
+            animation: bnrRingSpin var(--bnr-ring-speed, 4s) linear infinite;
+            will-change: transform;
+        }
+        [data-bnr-ring="static"] > .bnr-ring-layer > .bnr-ring-spinner {
+            animation: none !important;
+        }
+        #hero-banner-container[data-bnr-ring="orbit"] > .bnr-ring-layer > .bnr-ring-spinner,
+        #hero-banner-container[data-bnr-ring="static"] > .bnr-ring-layer > .bnr-ring-spinner {
+            width: 170%;
+        }
+        #banner-dots-container[data-bnr-ring="orbit"],
+        #banner-dots-container[data-bnr-ring="static"] {
+            padding: 4px 9px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.72);
+            backdrop-filter: blur(4px);
+        }
         #cart-modal-panel[data-custom-bg="1"] #cart-modal-form-wrap,
         #tracking-modal-card[data-custom-bg="1"] > div:not(.serprima-custom-bg-layer):not(#tracking-modal-header),
         #qris-direct-modal-card[data-custom-bg="1"] #qris-direct-body-wrap,
@@ -1224,19 +1296,19 @@
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 pt-5 pb-32 sm:pb-28 space-y-7">
 
             <!-- HERO BANNER EDITORIAL CAROUSEL SLIDER (ViVA Style) -->
-            <div id="hero-banner-container" class="relative rounded-3xl overflow-hidden shadow-md border border-[#E6E3D8] bg-[#EAE7DC] text-[#12372A] h-[390px] sm:h-[420px] md:h-[340px] w-full flex items-center transition-colors duration-300">
+            <div id="hero-banner-container" data-bnr-zone="bannerCard" class="relative rounded-3xl overflow-hidden shadow-md border border-[#E6E3D8] bg-[#EAE7DC] text-[#12372A] h-[390px] sm:h-[420px] md:h-[340px] w-full flex items-center transition-colors duration-300">
                 <div id="banner-slides-wrapper" class="w-full h-full relative">
                     <!-- Slides populated dynamically -->
                 </div>
 
-                <button onclick="prevBannerSlide()" class="absolute left-4 md:left-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                <button id="banner-prev-btn" data-bnr-zone="bannerNavArrows" onclick="prevBannerSlide()" class="absolute left-4 md:left-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
                     <i class="fa-solid fa-chevron-left text-[11px] md:text-xs"></i>
                 </button>
-                <button onclick="nextBannerSlide()" class="absolute right-4 md:right-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
+                <button id="banner-next-btn" data-bnr-zone="bannerNavArrows" onclick="nextBannerSlide()" class="absolute right-4 md:right-3 top-[95px] sm:top-[108px] md:top-1/2 -translate-y-1/2 bg-white/85 hover:bg-white text-[#12372A] border border-[#DDDAD0] w-8 h-8 md:w-9 md:h-9 rounded-full flex items-center justify-center transition z-20 cursor-pointer shadow-sm backdrop-blur-sm">
                     <i class="fa-solid fa-chevron-right text-[11px] md:text-xs"></i>
                 </button>
 
-                <div id="banner-dots-container" class="absolute bottom-2.5 md:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20">
+                <div id="banner-dots-container" data-bnr-zone="bannerDots" class="absolute bottom-2.5 md:bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20 rounded-full">
                     <!-- Dots generated dynamically -->
                 </div>
             </div>
@@ -3235,6 +3307,103 @@
                         </div>
                     </div>
 
+                    <!-- Banner Gradient Border Ring Effects Card (Orbit / Static / Off per Zone + Custom Gradient + Photo Reference Palette) -->
+                    <div id="admin-banner-ring-box" class="bg-gradient-to-br from-emerald-50/70 via-white to-amber-50/60 border border-emerald-200 rounded-2xl p-3.5 sm:p-4 space-y-3.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-2.5">
+                            <div>
+                                <label class="block text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                                    <span>🎛️ Pilih Efek Garis Berputar / Statis / Mati per Bagian Banner</span>
+                                </label>
+                                <p class="text-[10px] text-slate-600 mt-0.5">Atur efek garis gradien (Berputar, Statis, atau Mati) untuk setiap elemen banner, kustom warna gradien, atau upload foto referensi untuk mengambil palet warna otomatis.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="window.BannerRingManager.setAllZones('orbit')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] cursor-pointer transition">🔄 Semua Berputar</button>
+                                <button type="button" onclick="window.BannerRingManager.setAllZones('static')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] cursor-pointer transition">✨ Semua Statis</button>
+                                <button type="button" onclick="window.BannerRingManager.setAllZones('off')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[10px] cursor-pointer transition">🚫 Matikan Semua</button>
+                            </div>
+                        </div>
+
+                        <!-- Per-Zone Controls Grid -->
+                        <div id="admin-bnr-ring-zones-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+
+                        <!-- Custom Gradient Colors + Live Preview + Photo Reference Upload -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pt-1">
+                            <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-bold text-slate-800 text-[11px]">🎨 Custom Warna Gradien (4 Titik Warna):</span>
+                                    <div class="flex flex-wrap gap-1">
+                                        <button type="button" onclick="window.BannerRingManager.applyPreset('serprima')" class="px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px] cursor-pointer">Hijau-Emas</button>
+                                        <button type="button" onclick="window.BannerRingManager.applyPreset('royal')" class="px-2 py-0.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer">Emas-Merah</button>
+                                        <button type="button" onclick="window.BannerRingManager.applyPreset('neon')" class="px-2 py-0.5 rounded-full bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-[10px] cursor-pointer">Neon Biru</button>
+                                        <button type="button" onclick="window.BannerRingManager.applyPreset('rainbow')" class="px-2 py-0.5 rounded-full bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200 font-bold text-[10px] cursor-pointer">Pelangi</button>
+                                    </div>
+                                </div>
+                                <div id="admin-bnr-grad-preview" class="w-full h-3.5 rounded-full border border-slate-200 shadow-inner"></div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                        <input type="color" id="bnr-c1-pick" oninput="window.BannerRingManager.setColor(0, this.value)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 shrink-0">
+                                        <input type="text" id="bnr-c1-hex" oninput="window.BannerRingManager.setColor(0, this.value)" class="w-full bg-transparent font-mono font-bold text-[10px] uppercase focus:outline-none">
+                                    </label>
+                                    <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                        <input type="color" id="bnr-c2-pick" oninput="window.BannerRingManager.setColor(1, this.value)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 shrink-0">
+                                        <input type="text" id="bnr-c2-hex" oninput="window.BannerRingManager.setColor(1, this.value)" class="w-full bg-transparent font-mono font-bold text-[10px] uppercase focus:outline-none">
+                                    </label>
+                                    <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                        <input type="color" id="bnr-c3-pick" oninput="window.BannerRingManager.setColor(2, this.value)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 shrink-0">
+                                        <input type="text" id="bnr-c3-hex" oninput="window.BannerRingManager.setColor(2, this.value)" class="w-full bg-transparent font-mono font-bold text-[10px] uppercase focus:outline-none">
+                                    </label>
+                                    <label class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+                                        <input type="color" id="bnr-c4-pick" oninput="window.BannerRingManager.setColor(3, this.value)" class="w-7 h-7 rounded cursor-pointer border-0 p-0 shrink-0">
+                                        <input type="text" id="bnr-c4-hex" oninput="window.BannerRingManager.setColor(3, this.value)" class="w-full bg-transparent font-mono font-bold text-[10px] uppercase focus:outline-none">
+                                    </label>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3 pt-1">
+                                    <div>
+                                        <label class="flex justify-between font-bold text-slate-600 text-[10px] mb-1">
+                                            <span>Ketebalan Garis</span>
+                                            <span id="bnr-thick-val" class="text-emerald-700">3px</span>
+                                        </label>
+                                        <input type="range" id="bnr-thick-range" min="2" max="5" step="1" value="3" oninput="window.BannerRingManager.setThickness(this.value)" class="w-full accent-emerald-600 cursor-pointer">
+                                    </div>
+                                    <div>
+                                        <label class="flex justify-between font-bold text-slate-600 text-[10px] mb-1">
+                                            <span>Kecepatan Putar</span>
+                                            <span id="bnr-speed-val" class="text-indigo-700">4s</span>
+                                        </label>
+                                        <input type="range" id="bnr-speed-range" min="2" max="12" step="0.5" value="4" oninput="window.BannerRingManager.setSpeed(this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between gap-2.5">
+                                <div>
+                                    <span class="font-bold text-slate-800 text-[11px] block mb-1">🖼️ Upload Referensi Foto (Auto-Ekstrak Warna):</span>
+                                    <p class="text-[10px] text-slate-500">Upload foto referensi warna — sistem otomatis mengambil 4 warna gradien dominan dari foto tersebut untuk garis banner.</p>
+                                </div>
+                                <div id="admin-bnr-ref-photo-box" class="flex items-center gap-2.5 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-2 min-h-[68px]">
+                                    <div id="admin-bnr-ref-thumb" class="w-14 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-slate-400 overflow-hidden shrink-0">
+                                        <i class="fa-regular fa-image text-lg"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0 space-y-1.5">
+                                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10px] cursor-pointer transition">
+                                            <i class="fa-solid fa-upload"></i> Upload Foto Referensi
+                                            <input type="file" id="admin-bnr-ref-input" accept="image/*" onchange="window.BannerRingManager.handleRefPhotoUpload(event)" class="hidden">
+                                        </label>
+                                        <div id="admin-bnr-ref-actions" class="hidden flex flex-wrap gap-1.5">
+                                            <button type="button" onclick="window.BannerRingManager.reExtractFromSavedPhoto()" class="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[10px] cursor-pointer">🎨 Ambil Ulang Warna</button>
+                                            <button type="button" onclick="window.BannerRingManager.clearRefPhoto()" class="px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold text-[10px] cursor-pointer">Hapus</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" onclick="window.BannerRingManager.save()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] cursor-pointer shadow-sm transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-floppy-disk"></i> Simpan Efek Garis Banner
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span class="text-[11px] text-slate-500">Semua perubahan bisa langsung dilihat, lalu klik Simpan agar sinkron ke semua perangkat klien.</span>
                         <button type="button" onclick="saveCustomAppearanceSettings()" class="bg-serprima hover:opacity-90 text-white font-bold py-2.5 px-5 rounded-xl text-xs shadow cursor-pointer flex items-center gap-2">
@@ -4546,6 +4715,9 @@
             if (document.getElementById('admin-footer-copy-text')) document.getElementById('admin-footer-copy-text').value = shopSettings.copyrightText !== undefined ? shopSettings.copyrightText : '@Serprima Unipessoal, Lda';
             if (typeof window.__applyCustomBackgroundZones === 'function') {
                 window.__applyCustomBackgroundZones(shopSettings.customBackgrounds || {});
+            }
+            if (window.BannerRingManager && typeof window.BannerRingManager.apply === 'function') {
+                window.BannerRingManager.apply();
             }
             if (document.getElementById('admin-footer-crafted-text')) document.getElementById('admin-footer-crafted-text').value = shopSettings.systemCraftedText !== undefined ? shopSettings.systemCraftedText : 'System Crafted by DigitalNetCare @copyright';
 
@@ -6852,11 +7024,11 @@
                 slide.innerHTML = `
                     <div class="hero-banner-slide-inner w-full h-full flex flex-col md:grid md:grid-cols-12 md:items-center bg-gradient-to-br from-[#EFECE1] via-[#E8E6DB] to-[#DCE4DC]">
                         <div class="order-1 md:order-2 flex md:col-span-5 h-[170px] sm:h-[195px] md:h-full w-full shrink-0 relative items-center justify-center p-2.5 pb-0 md:p-4 md:pr-6">
-                            <div class="w-full h-full rounded-2xl overflow-hidden shadow-inner border border-white/60 relative bg-white/40">
+                            <div data-bnr-zone="bannerImageCard" class="w-full h-full rounded-2xl overflow-hidden shadow-inner border border-white/60 relative bg-white/40">
                                 <img src="${imgUrl}" 
                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?w=800&auto=format&fit=crop&q=80';"
                                     alt="Promo Banner" class="w-full h-full object-cover">
-                                <div class="absolute top-2.5 right-2.5 md:top-3 md:right-3 bg-[#12372A] text-white rounded-xl px-2.5 py-1.5 md:px-3 md:py-2 text-center shadow-lg border border-white/20">
+                                <div data-bnr-zone="bannerImageBadge" class="absolute top-2.5 right-2.5 md:top-3 md:right-3 bg-[#12372A] text-white rounded-xl px-2.5 py-1.5 md:px-3 md:py-2 text-center shadow-lg border border-white/20">
                                     <div class="text-[8px] md:text-[9px] font-bold uppercase tracking-wider text-amber-300">SPECIAL</div>
                                     <div class="text-xs md:text-sm font-black leading-none">PROMO</div>
                                 </div>
@@ -6864,7 +7036,7 @@
                         </div>
                         <div class="order-2 md:order-1 md:col-span-7 flex-1 flex flex-col justify-center px-4 pt-2.5 pb-9 sm:px-6 md:py-8 md:pl-14 md:pr-6 z-10 space-y-1.5 sm:space-y-2.5 md:space-y-3.5 text-[#12372A]">
                             <div>
-                                <span class="bg-[#12372A] text-amber-300 font-extrabold text-[9px] md:text-[10px] uppercase tracking-wider px-2.5 md:px-3 py-0.5 md:py-1 rounded-full shadow-sm inline-block">
+                                <span data-bnr-zone="bannerBadge" class="relative bg-[#12372A] text-amber-300 font-extrabold text-[9px] md:text-[10px] uppercase tracking-wider px-2.5 md:px-3 py-0.5 md:py-1 rounded-full shadow-sm inline-block">
                                     ${displayTag}
                                 </span>
                             </div>
@@ -6875,11 +7047,11 @@
                                 ${displaySub}
                             </p>
                             <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 pt-0.5 md:pt-1">
-                                <button onclick="scrollToCatalog()" class="bg-[#12372A] hover:bg-[#0D2B20] text-white font-bold px-4 md:px-5 py-2 md:py-2.5 rounded-full shadow-md transition text-[11px] md:text-xs cursor-pointer flex items-center gap-1.5 md:gap-2">
+                                <button data-bnr-zone="bannerBtnPrimary" onclick="scrollToCatalog()" class="relative bg-[#12372A] hover:bg-[#0D2B20] text-white font-bold px-4 md:px-5 py-2 md:py-2.5 rounded-full shadow-md transition text-[11px] md:text-xs cursor-pointer flex items-center gap-1.5 md:gap-2">
                                     <span>${btnShopText}</span>
                                     <i class="fa-solid fa-arrow-right text-[10px] md:text-[11px]"></i>
                                 </button>
-                                <button onclick="openTrackingModal()" class="bg-white/90 hover:bg-white border border-[#CFCBC0] text-[#12372A] font-bold px-3.5 md:px-4 py-2 md:py-2.5 rounded-full transition text-[11px] md:text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
+                                <button data-bnr-zone="bannerBtnSecondary" onclick="openTrackingModal()" class="relative bg-white/90 hover:bg-white border border-[#CFCBC0] text-[#12372A] font-bold px-3.5 md:px-4 py-2 md:py-2.5 rounded-full transition text-[11px] md:text-xs flex items-center gap-1.5 cursor-pointer shadow-sm">
                                     <i class="fa-solid fa-box-open"></i> ${btnTrackText}
                                 </button>
                             </div>
@@ -6895,6 +7067,9 @@
             });
 
             startBannerAutoSlide();
+            if (window.BannerRingManager && typeof window.BannerRingManager.apply === 'function') {
+                window.BannerRingManager.apply();
+            }
             if (typeof window.__refreshScrollEffectsTargets === 'function') {
                 window.__refreshScrollEffectsTargets();
             }
@@ -7343,6 +7518,9 @@
             }
             if (raw.customBackgrounds && typeof raw.customBackgrounds === 'object') {
                 normalized.customBackgrounds = { ...raw.customBackgrounds };
+            }
+            if (raw.bannerRingConfig && typeof raw.bannerRingConfig === 'object') {
+                normalized.bannerRingConfig = { ...raw.bannerRingConfig };
             }
             const rawScrollStyle = raw.scrollStyle ?? raw.scroll_style;
             if (rawScrollStyle !== undefined) {
@@ -13516,6 +13694,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             });
             if (tabName === 'appearance' && typeof renderAdminAppearanceEditor === 'function') {
                 renderAdminAppearanceEditor();
+                if (window.BannerRingManager && typeof window.BannerRingManager.renderAdminUi === 'function') {
+                    window.BannerRingManager.renderAdminUi();
+                }
             }
             if (tabName === 'social' && typeof renderEcommerceThemePresetCards === 'function') {
                 renderEcommerceThemePresetCards();
@@ -16218,6 +16399,9 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             if (typeof window.__applyCustomBackgroundZones === 'function') {
                 window.__applyCustomBackgroundZones(shopSettings.customBackgrounds || {});
             }
+            if (window.BannerRingManager && typeof window.BannerRingManager.apply === 'function') {
+                window.BannerRingManager.apply();
+            }
 
             const dbSaveRes = await persistShopSettingsToDb('Tampilan & Background');
             if (!dbSaveRes || !dbSaveRes.ok) return;
@@ -18034,6 +18218,393 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 openModal,
                 closeModal,
                 handleOrderClick
+            };
+        })();
+    </script>
+
+    <script>
+        window.BannerRingManager = (function() {
+            const ZONES = [
+                { key: 'bannerCard', label: 'Frame Luar Banner', icon: 'fa-regular fa-square' },
+                { key: 'bannerBadge', label: 'Badge Promo Kiri', icon: 'fa-solid fa-tag' },
+                { key: 'bannerBtnPrimary', label: 'Tombol Utama (Sosa)', icon: 'fa-solid fa-arrow-right' },
+                { key: 'bannerBtnSecondary', label: 'Tombol Sekunder (Status)', icon: 'fa-solid fa-box-open' },
+                { key: 'bannerNavArrows', label: 'Tombol Panah < >', icon: 'fa-solid fa-arrows-left-right' },
+                { key: 'bannerDots', label: 'Indikator Titik Slide', icon: 'fa-solid fa-ellipsis' },
+                { key: 'bannerImageCard', label: 'Bingkai Foto Kanan', icon: 'fa-regular fa-image' },
+                { key: 'bannerImageBadge', label: 'Badge SPECIAL PROMO', icon: 'fa-solid fa-certificate' }
+            ];
+            const PRESETS = {
+                serprima: ['#10B981', '#F59E0B', '#12372A', '#34D399'],
+                royal: ['#F59E0B', '#EF4444', '#EC4899', '#FBBF24'],
+                neon: ['#0EA5E9', '#6366F1', '#A855F7', '#22D3EE'],
+                rainbow: ['#EF4444', '#F59E0B', '#10B981', '#6366F1']
+            };
+            const VALID_HEX = /^#[0-9a-fA-F]{6}$/;
+
+            function defaultConfig() {
+                const zones = {};
+                ZONES.forEach(z => { zones[z.key] = 'off'; });
+                return {
+                    zones,
+                    colors: ['#10B981', '#F59E0B', '#12372A', '#34D399'],
+                    thickness: 3,
+                    speed: 4,
+                    refPhotoDataUrl: ''
+                };
+            }
+
+            function normalizeHex(val, fallback) {
+                const s = String(val || '').trim();
+                if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+                    return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toUpperCase();
+                }
+                return VALID_HEX.test(s) ? s.toUpperCase() : fallback;
+            }
+
+            function getConfig() {
+                const def = defaultConfig();
+                const raw = (typeof shopSettings !== 'undefined' && shopSettings && shopSettings.bannerRingConfig && typeof shopSettings.bannerRingConfig === 'object')
+                    ? shopSettings.bannerRingConfig
+                    : null;
+                if (!raw) return def;
+                const zones = { ...def.zones };
+                if (raw.zones && typeof raw.zones === 'object') {
+                    ZONES.forEach(z => {
+                        const v = String(raw.zones[z.key] || 'off');
+                        zones[z.key] = (v === 'orbit' || v === 'static' || v === 'off') ? v : 'off';
+                    });
+                }
+                const colors = def.colors.map((fb, idx) => normalizeHex(Array.isArray(raw.colors) ? raw.colors[idx] : '', fb));
+                return {
+                    zones,
+                    colors,
+                    thickness: Math.max(2, Math.min(5, Number(raw.thickness || 3))),
+                    speed: Math.max(2, Math.min(12, Number(raw.speed || 4))),
+                    refPhotoDataUrl: typeof raw.refPhotoDataUrl === 'string' ? raw.refPhotoDataUrl : ''
+                };
+            }
+
+            function setConfig(cfg) {
+                if (typeof shopSettings === 'undefined' || !shopSettings) return;
+                shopSettings.bannerRingConfig = {
+                    zones: { ...cfg.zones },
+                    colors: [...cfg.colors],
+                    thickness: cfg.thickness,
+                    speed: cfg.speed,
+                    refPhotoDataUrl: cfg.refPhotoDataUrl || ''
+                };
+            }
+
+            function ensureLayer(el) {
+                let layer = Array.from(el.children || []).find(ch => ch.classList && ch.classList.contains('bnr-ring-layer'));
+                if (!layer) {
+                    layer = document.createElement('span');
+                    layer.className = 'bnr-ring-layer';
+                    layer.setAttribute('aria-hidden', 'true');
+                    const spin = document.createElement('span');
+                    spin.className = 'bnr-ring-spinner';
+                    layer.appendChild(spin);
+                    el.appendChild(layer);
+                }
+                return layer;
+            }
+
+            function apply() {
+                const cfg = getConfig();
+                const root = document.documentElement;
+                root.style.setProperty('--bnr-c1', cfg.colors[0]);
+                root.style.setProperty('--bnr-c2', cfg.colors[1]);
+                root.style.setProperty('--bnr-c3', cfg.colors[2]);
+                root.style.setProperty('--bnr-c4', cfg.colors[3]);
+                root.style.setProperty('--bnr-ring-thickness', `${cfg.thickness}px`);
+                root.style.setProperty('--bnr-ring-speed', `${cfg.speed}s`);
+
+                document.querySelectorAll('[data-bnr-zone]').forEach(el => {
+                    const zKey = el.getAttribute('data-bnr-zone');
+                    const mode = cfg.zones[zKey] || 'off';
+                    el.setAttribute('data-bnr-ring', mode);
+                    if (mode === 'orbit' || mode === 'static') {
+                        ensureLayer(el);
+                    }
+                });
+            }
+
+            function updatePreviewControls(cfg) {
+                const bar = document.getElementById('admin-bnr-grad-preview');
+                if (bar) {
+                    bar.style.background = `linear-gradient(90deg, ${cfg.colors[0]}, ${cfg.colors[1]}, ${cfg.colors[2]}, ${cfg.colors[3]})`;
+                }
+                cfg.colors.forEach((hex, idx) => {
+                    const pick = document.getElementById(`bnr-c${idx + 1}-pick`);
+                    const txt = document.getElementById(`bnr-c${idx + 1}-hex`);
+                    if (pick) pick.value = hex;
+                    if (txt) txt.value = hex;
+                });
+                const tVal = document.getElementById('bnr-thick-val');
+                const tRng = document.getElementById('bnr-thick-range');
+                if (tVal) tVal.textContent = `${cfg.thickness}px`;
+                if (tRng) tRng.value = String(cfg.thickness);
+                const sVal = document.getElementById('bnr-speed-val');
+                const sRng = document.getElementById('bnr-speed-range');
+                if (sVal) sVal.textContent = `${cfg.speed}s`;
+                if (sRng) sRng.value = String(cfg.speed);
+
+                const thumb = document.getElementById('admin-bnr-ref-thumb');
+                const acts = document.getElementById('admin-bnr-ref-actions');
+                if (thumb) {
+                    if (cfg.refPhotoDataUrl) {
+                        thumb.innerHTML = `<img src="${cfg.refPhotoDataUrl}" alt="Referensi" class="w-full h-full object-cover">`;
+                        if (acts) acts.classList.remove('hidden');
+                    } else {
+                        thumb.innerHTML = '<i class="fa-regular fa-image text-lg"></i>';
+                        if (acts) acts.classList.add('hidden');
+                    }
+                }
+            }
+
+            function renderAdminUi() {
+                const cfg = getConfig();
+                const grid = document.getElementById('admin-bnr-ring-zones-grid');
+                if (grid) {
+                    grid.innerHTML = ZONES.map(z => {
+                        const m = cfg.zones[z.key] || 'off';
+                        const btnCls = (target, activeBg) =>
+                            `flex-1 py-1 px-1 rounded-md text-[10px] font-bold transition cursor-pointer ${m === target ? activeBg : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}`;
+                        return `
+                            <div class="bg-white border border-slate-200 rounded-xl p-2 space-y-1.5 shadow-sm">
+                                <div class="flex items-center gap-1.5 font-bold text-slate-800 text-[11px] truncate">
+                                    <i class="${z.icon} text-emerald-700 w-3.5 text-center shrink-0"></i>
+                                    <span class="truncate">${z.label}</span>
+                                </div>
+                                <div class="flex gap-1">
+                                    <button type="button" onclick="window.BannerRingManager.setZoneMode('${z.key}','orbit')" class="${btnCls('orbit', 'bg-emerald-600 text-white shadow-sm')}">Berputar</button>
+                                    <button type="button" onclick="window.BannerRingManager.setZoneMode('${z.key}','static')" class="${btnCls('static', 'bg-indigo-600 text-white shadow-sm')}">Statis</button>
+                                    <button type="button" onclick="window.BannerRingManager.setZoneMode('${z.key}','off')" class="${btnCls('off', 'bg-slate-700 text-white shadow-sm')}">Mati</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                updatePreviewControls(cfg);
+            }
+
+            function setZoneMode(zoneKey, mode) {
+                const cfg = getConfig();
+                cfg.zones[zoneKey] = (mode === 'orbit' || mode === 'static' || mode === 'off') ? mode : 'off';
+                setConfig(cfg);
+                apply();
+                renderAdminUi();
+            }
+
+            function setAllZones(mode) {
+                const cfg = getConfig();
+                const clean = (mode === 'orbit' || mode === 'static' || mode === 'off') ? mode : 'off';
+                ZONES.forEach(z => { cfg.zones[z.key] = clean; });
+                setConfig(cfg);
+                apply();
+                renderAdminUi();
+            }
+
+            function setColor(index, val) {
+                const cfg = getConfig();
+                if (index < 0 || index > 3) return;
+                const clean = normalizeHex(val, '');
+                if (!clean) return;
+                cfg.colors[index] = clean;
+                setConfig(cfg);
+                apply();
+                updatePreviewControls(cfg);
+            }
+
+            function applyPreset(presetKey) {
+                const pal = PRESETS[presetKey];
+                if (!pal) return;
+                const cfg = getConfig();
+                cfg.colors = [...pal];
+                setConfig(cfg);
+                apply();
+                updatePreviewControls(cfg);
+            }
+
+            function setThickness(val) {
+                const cfg = getConfig();
+                cfg.thickness = Math.max(2, Math.min(5, Number(val || 3)));
+                setConfig(cfg);
+                apply();
+                updatePreviewControls(cfg);
+            }
+
+            function setSpeed(val) {
+                const cfg = getConfig();
+                cfg.speed = Math.max(2, Math.min(12, Number(val || 4)));
+                setConfig(cfg);
+                apply();
+                updatePreviewControls(cfg);
+            }
+
+            function rgbToHex(r, g, b) {
+                return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
+            }
+
+            function colorDist(a, b) {
+                return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+            }
+
+            function extractPaletteFromDataUrl(dataUrl) {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        try {
+                            const maxDim = 96;
+                            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                            const w = Math.max(8, Math.round(img.width * scale));
+                            const h = Math.max(8, Math.round(img.height * scale));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const data = ctx.getImageData(0, 0, w, h).data;
+                            const buckets = new Map();
+                            for (let i = 0; i < data.length; i += 4) {
+                                const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+                                if (a < 180) continue;
+                                const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                                const sat = mx === 0 ? 0 : (mx - mn) / mx;
+                                const qKey = `${Math.round(r / 32) * 32},${Math.round(g / 32) * 32},${Math.round(b / 32) * 32}`;
+                                const prev = buckets.get(qKey) || { rSum: 0, gSum: 0, bSum: 0, count: 0, weight: 0 };
+                                prev.rSum += r; prev.gSum += g; prev.bSum += b; prev.count++;
+                                prev.weight += (0.5 + sat * 2.2) * ((mx > 245 && mn > 235) || mx < 18 ? 0.15 : 1);
+                                buckets.set(qKey, prev);
+                            }
+                            const ranked = Array.from(buckets.values())
+                                .map(b => ({ rgb: [b.rSum / b.count, b.gSum / b.count, b.bSum / b.count], weight: b.weight }))
+                                .sort((a, b) => b.weight - a.weight);
+                            const picked = [];
+                            for (const cand of ranked) {
+                                if (picked.length >= 4) break;
+                                if (picked.every(p => colorDist(p, cand.rgb) >= 48)) {
+                                    picked.push(cand.rgb);
+                                }
+                            }
+                            for (const cand of ranked) {
+                                if (picked.length >= 4) break;
+                                if (!picked.includes(cand.rgb)) picked.push(cand.rgb);
+                            }
+                            const out = picked.map(c => rgbToHex(c[0], c[1], c[2]));
+                            const fallbacks = ['#10B981', '#F59E0B', '#0EA5E9', '#EC4899'];
+                            while (out.length < 4) out.push(fallbacks[out.length]);
+                            resolve(out.slice(0, 4));
+                        } catch (e) {
+                            resolve(['#10B981', '#F59E0B', '#0EA5E9', '#EC4899']);
+                        }
+                    };
+                    img.onerror = () => resolve(['#10B981', '#F59E0B', '#0EA5E9', '#EC4899']);
+                    img.src = dataUrl;
+                });
+            }
+
+            function compressRefPhoto(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const img = new Image();
+                        img.onload = () => {
+                            try {
+                                const maxW = 240;
+                                const scale = Math.min(1, maxW / Math.max(img.width, img.height));
+                                const canvas = document.createElement('canvas');
+                                canvas.width = Math.max(16, Math.round(img.width * scale));
+                                canvas.height = Math.max(16, Math.round(img.height * scale));
+                                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                                resolve(canvas.toDataURL('image/jpeg', 0.8));
+                            } catch (e) {
+                                reject(e);
+                            }
+                        };
+                        img.onerror = () => reject(new Error('Gagal membaca gambar'));
+                        img.src = String(reader.result || '');
+                    };
+                    reader.onerror = () => reject(new Error('Gagal memuat file'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            async function handleRefPhotoUpload(ev) {
+                const file = ev && ev.target && ev.target.files ? ev.target.files[0] : null;
+                if (!file) return;
+                try {
+                    const thumbUrl = await compressRefPhoto(file);
+                    const palette = await extractPaletteFromDataUrl(thumbUrl);
+                    const cfg = getConfig();
+                    cfg.refPhotoDataUrl = thumbUrl;
+                    cfg.colors = palette;
+                    setConfig(cfg);
+                    apply();
+                    updatePreviewControls(cfg);
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: 'Warna Gradien Diekstrak!', text: `Palet dari foto: ${palette.join(', ')}`, toast: true, position: 'bottom-end', timer: 2600, showConfirmButton: false });
+                    }
+                } catch (err) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'error', title: 'Upload Gagal', text: err.message || 'File gambar tidak valid.' });
+                    }
+                } finally {
+                    if (ev && ev.target) ev.target.value = '';
+                }
+            }
+
+            async function reExtractFromSavedPhoto() {
+                const cfg = getConfig();
+                if (!cfg.refPhotoDataUrl) return;
+                const palette = await extractPaletteFromDataUrl(cfg.refPhotoDataUrl);
+                cfg.colors = palette;
+                setConfig(cfg);
+                apply();
+                updatePreviewControls(cfg);
+            }
+
+            function clearRefPhoto() {
+                const cfg = getConfig();
+                cfg.refPhotoDataUrl = '';
+                setConfig(cfg);
+                updatePreviewControls(cfg);
+            }
+
+            async function save() {
+                const cfg = getConfig();
+                setConfig(cfg);
+                apply();
+                if (typeof persistShopSettingsToDb === 'function') {
+                    const res = await persistShopSettingsToDb('Efek Garis Banner');
+                    if (res && res.ok && typeof Swal !== 'undefined') {
+                        Swal.fire({ icon: 'success', title: 'Efek Garis Banner Tersimpan!', text: 'Konfigurasi garis berputar/statis, warna gradien, dan foto referensi tersimpan.', toast: true, position: 'bottom-end', timer: 2500, showConfirmButton: false });
+                    }
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                setTimeout(() => { apply(); renderAdminUi(); }, 150);
+            });
+
+            return {
+                ZONES,
+                PRESETS,
+                getConfig,
+                apply,
+                renderAdminUi,
+                setZoneMode,
+                setAllZones,
+                setColor,
+                applyPreset,
+                setThickness,
+                setSpeed,
+                extractPaletteFromDataUrl,
+                handleRefPhotoUpload,
+                reExtractFromSavedPhoto,
+                clearRefPhoto,
+                save
             };
         })();
     </script>
