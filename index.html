@@ -11445,6 +11445,14 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             const brandTitleUpper = shopSettings.brandName ? shopSettings.brandName.toUpperCase() : 'SERPRIMA ONLINE SHOP';
 
             if (mode === 'thermal') {
+                const thCfg = (window.ThermalPrinter && typeof window.ThermalPrinter.getConfig === 'function')
+                    ? window.ThermalPrinter.getConfig()
+                    : { paperWidth: 80, topMarginMm: 8, printLogo: true };
+                const paperMm = Number(thCfg.paperWidth) === 58 ? 58 : 80;
+                const topMm = Math.max(0, Math.min(25, Number(thCfg.topMarginMm ?? 8)));
+                const maxLogoW = paperMm === 58 ? 120 : 160;
+                const maxLogoH = paperMm === 58 ? 40 : 45;
+                const showLogo = thCfg.printLogo !== false && !!shopSettings.brandLogoUrl;
                 return `
                 <!DOCTYPE html>
                 <html>
@@ -11452,7 +11460,7 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                     <meta charset="utf-8">
                     <title></title>
                     <style>
-                        @page { margin: 0; size: auto; }
+                        @page { margin: 0; size: ${paperMm}mm auto; }
                         * { box-sizing: border-box; }
                         body {
                             font-family: 'Courier New', Courier, monospace;
@@ -11463,27 +11471,27 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                         }
                         .view-thermal {
                             width: 100%;
-                            max-width: 80mm;
+                            max-width: ${paperMm}mm;
                             margin: 0 auto;
                             background: #ffffff;
                             padding: 18px 5px 10px 5px;
-                            font-size: 12px;
+                            font-size: ${paperMm === 58 ? '11px' : '12px'};
                             line-height: 1.35;
                         }
                         .thermal-center { text-align: center; }
                         .thermal-divider { border-top: 1px dashed #000; margin: 8px 0; }
-                        .thermal-flex { display: flex; justify-content: space-between; font-size: 11px; }
+                        .thermal-flex { display: flex; justify-content: space-between; font-size: ${paperMm === 58 ? '10px' : '11px'}; }
 
                         @media print {
                             body { padding: 0; margin: 0; }
-                            .view-thermal { width: 100%; max-width: 80mm; padding: 8mm 2mm 4mm 2mm; }
+                            .view-thermal { width: 100%; max-width: ${paperMm}mm; padding: ${topMm}mm 2mm 4mm 2mm; }
                         }
                     </style>
                 </head>
                 <body>
                     <div class="view-thermal">
                         <div class="thermal-center" style="padding-top: 2mm;">
-                            ${shopSettings.brandLogoUrl ? `<img src="${shopSettings.brandLogoUrl}" style="display: block; max-height: 45px; max-width: 160px; margin: 2px auto 6px auto; filter: grayscale(100%); object-fit: contain;">` : ''}
+                            ${showLogo ? `<img src="${shopSettings.brandLogoUrl}" style="display: block; max-height: ${maxLogoH}px; max-width: ${maxLogoW}px; margin: 2px auto 6px auto; filter: grayscale(100%); object-fit: contain;">` : ''}
                             <div style="font-weight: bold; font-size: 14px; text-transform: uppercase;">${brandTitleUpper}</div>
                             <div>Dili, Timor-Leste</div>
                             <div>WA: +670 74026697</div>
@@ -11865,6 +11873,11 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
                 }
             }
 
+            if (mode === 'thermal' && window.ThermalPrinter && typeof window.ThermalPrinter.handleOrderClick === 'function') {
+                try { if (preOpenedWin && !preOpenedWin.closed) preOpenedWin.close(); } catch (e) {}
+                window.ThermalPrinter.handleOrderClick(activeTrackedOrder);
+                return;
+            }
             const htmlContent = generatePrintableReceiptHtml(activeTrackedOrder, mode);
             executePrint(htmlContent, preOpenedWin);
         }
@@ -11874,6 +11887,10 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
             
             if (!foundOrder || isOrderMarkedDeleted(foundOrder.order_code, foundOrder.id)) {
                 Swal.fire({ icon: 'error', title: 'Error', text: 'Data order tidak ditemukan atau sudah dihapus.' });
+                return;
+            }
+            if (mode === 'thermal' && window.ThermalPrinter && typeof window.ThermalPrinter.handleOrderClick === 'function') {
+                window.ThermalPrinter.handleOrderClick(foundOrder);
                 return;
             }
             const htmlContent = generatePrintableReceiptHtml(foundOrder, mode);
@@ -17344,6 +17361,681 @@ CREATE POLICY "Allow public orders access" ON public.orders FOR ALL TO anon, aut
 
         document.addEventListener('DOMContentLoaded', bootApplication);
         window.onload = bootApplication;
+    </script>
+
+    <!-- Universal Thermal Printer Modal (Bluetooth BLE, USB, Serial/COM, RawBT Android, Browser/OS Print) -->
+    <div id="thermal-printer-modal" class="hidden fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-gray-200 overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-4 py-3 bg-gray-900 text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-receipt text-emerald-400"></i>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-sm leading-tight truncate">Koneksi &amp; Cetak Thermal Kasir</h3>
+                        <p class="text-[11px] text-gray-300 truncate">Order: <span id="tp-order-code" class="font-mono font-bold text-emerald-300">-</span></p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.ThermalPrinter.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 overflow-y-auto space-y-3.5 text-xs">
+                <!-- Status Koneksi Aktif -->
+                <div id="tp-status-banner" class="p-2.5 rounded-xl bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span id="tp-status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-400 shrink-0"></span>
+                        <span id="tp-status-text" class="font-semibold text-gray-700 truncate">Belum terkoneksi ke printer langsung</span>
+                    </div>
+                    <button type="button" id="tp-btn-disconnect" onclick="window.ThermalPrinter.disconnect()" class="hidden px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold text-[10px] border border-red-200 shrink-0 cursor-pointer">Putuskan</button>
+                </div>
+
+                <!-- Pilihan Koneksi Langsung -->
+                <div class="space-y-2">
+                    <p class="font-bold text-gray-700 uppercase tracking-wider text-[10px]">Pilih Jenis Koneksi Printer Thermal (1 Klik):</p>
+
+                    <button type="button" id="tp-btn-bluetooth" onclick="window.ThermalPrinter.connectAndPrint('bluetooth')" class="w-full p-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center justify-between gap-2 transition shadow-sm cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fa-brands fa-bluetooth-b text-base w-4 text-center"></i> Bluetooth Thermal (BLE)</span>
+                        <span id="tp-sup-bluetooth" class="text-[10px] px-2 py-0.5 rounded-full bg-white/20">Cek...</span>
+                    </button>
+
+                    <button type="button" id="tp-btn-usb" onclick="window.ThermalPrinter.connectAndPrint('usb')" class="w-full p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-between gap-2 transition shadow-sm cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fa-brands fa-usb text-base w-4 text-center"></i> USB Direct (WebUSB)</span>
+                        <span id="tp-sup-usb" class="text-[10px] px-2 py-0.5 rounded-full bg-white/20">Cek...</span>
+                    </button>
+
+                    <button type="button" id="tp-btn-serial" onclick="window.ThermalPrinter.connectAndPrint('serial')" class="w-full p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold flex items-center justify-between gap-2 transition shadow-sm cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-plug text-sm w-4 text-center"></i> Serial / COM / BT Classic</span>
+                        <span id="tp-sup-serial" class="text-[10px] px-2 py-0.5 rounded-full bg-white/20">Cek...</span>
+                    </button>
+
+                    <button type="button" id="tp-btn-rawbt" onclick="window.ThermalPrinter.connectAndPrint('rawbt')" class="w-full p-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold flex items-center justify-between gap-2 transition shadow-sm cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-mobile-screen-button text-sm w-4 text-center"></i> RawBT Android (BT Classic / OTG)</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/20">Android</span>
+                    </button>
+
+                    <button type="button" id="tp-btn-browser" onclick="window.ThermalPrinter.connectAndPrint('browser')" class="w-full p-2.5 rounded-xl bg-gray-800 hover:bg-black text-white font-bold flex items-center justify-between gap-2 transition shadow-sm cursor-pointer">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-print text-sm w-4 text-center"></i> Print Sistem / Driver OS (WiFi / LAN / iOS)</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/80">Universal</span>
+                    </button>
+                </div>
+
+                <!-- Pengaturan Ukuran Kertas & Printer -->
+                <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 space-y-2.5">
+                    <p class="font-bold text-gray-700 uppercase tracking-wider text-[10px]">Pengaturan Kertas &amp; Logo:</p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Lebar Kertas</label>
+                            <select id="tp-paper-width" onchange="window.ThermalPrinter.saveConfigFromUi()" class="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold">
+                                <option value="58">58 mm</option>
+                                <option value="80">80 mm</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Jarak Atas (mm)</label>
+                            <input id="tp-top-margin" type="number" min="0" max="25" value="8" onchange="window.ThermalPrinter.saveConfigFromUi()" class="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-gray-600 mb-0.5">Baud Serial</label>
+                            <select id="tp-baud-rate" onchange="window.ThermalPrinter.saveConfigFromUi()" class="w-full px-2 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold">
+                                <option value="9600">9600</option>
+                                <option value="19200">19200</option>
+                                <option value="38400">38400</option>
+                                <option value="115200">115200</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1.5 pt-0.5">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-gray-700">
+                            <input type="checkbox" id="tp-print-logo" checked onchange="window.ThermalPrinter.saveConfigFromUi()" class="accent-emerald-600"> Cetak Logo
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-gray-700">
+                            <input type="checkbox" id="tp-auto-cut" checked onchange="window.ThermalPrinter.saveConfigFromUi()" class="accent-emerald-600"> Auto-Cut Kertas
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-semibold text-gray-700">
+                            <input type="checkbox" id="tp-auto-print" checked onchange="window.ThermalPrinter.saveConfigFromUi()" class="accent-emerald-600"> Langsung Cetak Saat Terkoneksi
+                        </label>
+                    </div>
+                </div>
+
+                <div id="tp-feedback" class="hidden p-2.5 rounded-xl text-[11px] font-medium border"></div>
+            </div>
+
+            <div class="px-4 py-2.5 bg-gray-50 border-t border-gray-200 flex items-center justify-between gap-2">
+                <button type="button" onclick="window.ThermalPrinter.testPrint()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs cursor-pointer">
+                    <i class="fa-solid fa-vial mr-1"></i>Tes Print
+                </button>
+                <button type="button" onclick="window.ThermalPrinter.closeModal()" class="px-4 py-2 rounded-xl bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 font-bold text-xs cursor-pointer">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.ThermalPrinter = (function() {
+            const CFG_KEY = 'serprima_thermal_cfg_v1';
+            const BLE_SERVICES = [
+                '000018f0-0000-1000-8000-00805f9b34fb',
+                '0000ff00-0000-1000-8000-00805f9b34fb',
+                '0000ffe0-0000-1000-8000-00805f9b34fb',
+                '0000fee7-0000-1000-8000-00805f9b34fb',
+                '0000ae30-0000-1000-8000-00805f9b34fb',
+                '0000af30-0000-1000-8000-00805f9b34fb',
+                'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+                '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+                '6e400001-b5a3-f393-e0a9-e50e24dcca9e'
+            ];
+
+            let activeOrder = null;
+            let conn = { mode: '', name: '', device: null, characteristic: null, usbEndpoint: null, usbInterface: null, serialPort: null };
+
+            function defaultCfg() {
+                return { paperWidth: 80, topMarginMm: 8, baudRate: 9600, printLogo: true, autoCut: true, autoPrintConnected: true, lastMode: 'browser' };
+            }
+
+            function getConfig() {
+                try {
+                    const raw = localStorage.getItem(CFG_KEY);
+                    if (raw) return { ...defaultCfg(), ...JSON.parse(raw) };
+                } catch (e) {}
+                return defaultCfg();
+            }
+
+            function saveConfig(partial) {
+                const next = { ...getConfig(), ...(partial || {}) };
+                try { localStorage.setItem(CFG_KEY, JSON.stringify(next)); } catch (e) {}
+                return next;
+            }
+
+            function syncUiFromConfig() {
+                const c = getConfig();
+                const pw = document.getElementById('tp-paper-width');
+                const tm = document.getElementById('tp-top-margin');
+                const br = document.getElementById('tp-baud-rate');
+                const pl = document.getElementById('tp-print-logo');
+                const ac = document.getElementById('tp-auto-cut');
+                const ap = document.getElementById('tp-auto-print');
+                if (pw) pw.value = String(Number(c.paperWidth) === 58 ? 58 : 80);
+                if (tm) tm.value = String(Number(c.topMarginMm ?? 8));
+                if (br) br.value = String(Number(c.baudRate || 9600));
+                if (pl) pl.checked = c.printLogo !== false;
+                if (ac) ac.checked = c.autoCut !== false;
+                if (ap) ap.checked = c.autoPrintConnected !== false;
+            }
+
+            function saveConfigFromUi() {
+                return saveConfig({
+                    paperWidth: Number(document.getElementById('tp-paper-width')?.value || 80),
+                    topMarginMm: Math.max(0, Math.min(25, Number(document.getElementById('tp-top-margin')?.value ?? 8))),
+                    baudRate: Number(document.getElementById('tp-baud-rate')?.value || 9600),
+                    printLogo: !!document.getElementById('tp-print-logo')?.checked,
+                    autoCut: !!document.getElementById('tp-auto-cut')?.checked,
+                    autoPrintConnected: !!document.getElementById('tp-auto-print')?.checked
+                });
+            }
+
+            function showFeedback(msg, type = 'info') {
+                const box = document.getElementById('tp-feedback');
+                if (!box) return;
+                const cls = type === 'error'
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : (type === 'success' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-blue-50 border-blue-200 text-blue-700');
+                box.className = `p-2.5 rounded-xl text-[11px] font-medium border ${cls}`;
+                box.textContent = msg;
+                box.classList.remove('hidden');
+            }
+
+            function isConnected() {
+                if (conn.mode === 'bluetooth') return !!(conn.device?.gatt?.connected && conn.characteristic);
+                if (conn.mode === 'usb') return !!(conn.device?.opened && conn.usbEndpoint !== null);
+                if (conn.mode === 'serial') return !!(conn.serialPort?.writable);
+                return false;
+            }
+
+            function updateStatusUi() {
+                const dot = document.getElementById('tp-status-dot');
+                const txt = document.getElementById('tp-status-text');
+                const disc = document.getElementById('tp-btn-disconnect');
+                const supBt = document.getElementById('tp-sup-bluetooth');
+                const supUsb = document.getElementById('tp-sup-usb');
+                const supSer = document.getElementById('tp-sup-serial');
+
+                if (supBt) supBt.textContent = navigator.bluetooth ? 'Siap' : 'Tidak Didukung';
+                if (supUsb) supUsb.textContent = navigator.usb ? 'Siap' : 'Tidak Didukung';
+                if (supSer) supSer.textContent = navigator.serial ? 'Siap' : 'Tidak Didukung';
+
+                if (isConnected()) {
+                    if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
+                    if (txt) txt.textContent = `Terhubung (${conn.mode.toUpperCase()}): ${conn.name || 'Printer Thermal'}`;
+                    if (disc) disc.classList.remove('hidden');
+                } else {
+                    if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-gray-400 shrink-0';
+                    if (txt) txt.textContent = 'Belum terkoneksi ke printer langsung';
+                    if (disc) disc.classList.add('hidden');
+                }
+            }
+
+            function cleanAscii(str) {
+                return String(str ?? '')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^\x20-\x7E]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+
+            function wrapText(text, width) {
+                const words = cleanAscii(text).split(' ').filter(Boolean);
+                const lines = [];
+                let cur = '';
+                words.forEach(w => {
+                    if (!cur) {
+                        if (w.length <= width) cur = w;
+                        else {
+                            for (let i = 0; i < w.length; i += width) lines.push(w.slice(i, i + width));
+                        }
+                    } else if ((cur + ' ' + w).length <= width) {
+                        cur += ' ' + w;
+                    } else {
+                        lines.push(cur);
+                        cur = w.length <= width ? w : '';
+                        if (w.length > width) {
+                            for (let i = 0; i < w.length; i += width) lines.push(w.slice(i, i + width));
+                        }
+                    }
+                });
+                if (cur) lines.push(cur);
+                return lines.length ? lines : [''];
+            }
+
+            function lrLine(left, right, width) {
+                const l = cleanAscii(left);
+                const r = cleanAscii(right);
+                const space = width - l.length - r.length;
+                if (space >= 1) return l + ' '.repeat(space) + r;
+                return (l.slice(0, Math.max(1, width - r.length - 1)) + ' ' + r).slice(0, width);
+            }
+
+            async function logoToEscPosRaster(url, paperWidth) {
+                if (!url) return null;
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    const timer = setTimeout(() => resolve(null), 2500);
+                    img.onload = () => {
+                        clearTimeout(timer);
+                        try {
+                            const maxW = Number(paperWidth) === 58 ? 160 : 224;
+                            const scale = Math.min(1, maxW / img.width);
+                            const w = Math.max(8, Math.floor((img.width * scale) / 8) * 8);
+                            const h = Math.max(8, Math.min(140, Math.round(img.height * (w / img.width))));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            const pixels = ctx.getImageData(0, 0, w, h).data;
+                            const widthBytes = w / 8;
+                            const out = new Uint8Array(8 + widthBytes * h);
+                            // GS v 0 0 xL xH yL yH
+                            out[0] = 0x1D; out[1] = 0x76; out[2] = 0x30; out[3] = 0x00;
+                            out[4] = widthBytes & 0xFF; out[5] = (widthBytes >> 8) & 0xFF;
+                            out[6] = h & 0xFF; out[7] = (h >> 8) & 0xFF;
+                            for (let y = 0; y < h; y++) {
+                                for (let xByte = 0; xByte < widthBytes; xByte++) {
+                                    let b = 0;
+                                    for (let bit = 0; bit < 8; bit++) {
+                                        const x = xByte * 8 + bit;
+                                        const idx = (y * w + x) * 4;
+                                        const lum = 0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2];
+                                        if (pixels[idx + 3] > 60 && lum < 175) {
+                                            b |= (0x80 >> bit);
+                                        }
+                                    }
+                                    out[8 + y * widthBytes + xByte] = b;
+                                }
+                            }
+                            resolve(out);
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    };
+                    img.onerror = () => { clearTimeout(timer); resolve(null); };
+                    img.src = url;
+                });
+            }
+
+            async function buildEscPosBytes(order, cfgOverride = null, isTest = false) {
+                const cfg = { ...getConfig(), ...(cfgOverride || {}) };
+                const cols = Number(cfg.paperWidth) === 58 ? 32 : 48;
+                const divider = '-'.repeat(cols);
+                const chunks = [];
+                const pushBytes = (...arr) => chunks.push(new Uint8Array(arr));
+                const pushText = (s) => chunks.push(new Uint8Array([...cleanAscii(s)].map(c => c.charCodeAt(0))).subarray(0));
+                const pushLine = (s = '') => { pushText(s + '\n'); };
+                const align = (n) => pushBytes(0x1B, 0x61, n); // 0=left,1=center,2=right
+                const bold = (on) => pushBytes(0x1B, 0x45, on ? 1 : 0);
+
+                // Reset printer
+                pushBytes(0x1B, 0x40);
+                // Safe top margin so logo is never clipped by tear-bar
+                const feedLines = Math.max(0, Math.round(Number(cfg.topMarginMm ?? 8) / 4));
+                for (let i = 0; i < feedLines; i++) pushBytes(0x0A);
+
+                const brandName = (typeof shopSettings !== 'undefined' && shopSettings.brandName) ? shopSettings.brandName : 'SERPRIMA UNIPESSOAL, LDA';
+                const logoUrl = (typeof shopSettings !== 'undefined' && shopSettings.brandLogoUrl) ? shopSettings.brandLogoUrl : '';
+
+                // Center logo bitmap if enabled
+                align(1);
+                if (cfg.printLogo !== false && logoUrl) {
+                    const raster = await logoToEscPosRaster(logoUrl, cfg.paperWidth);
+                    if (raster) {
+                        chunks.push(raster);
+                        pushBytes(0x0A);
+                    }
+                }
+
+                bold(true);
+                wrapText(brandName.toUpperCase(), cols).forEach(pushLine);
+                bold(false);
+                pushLine('Dili, Timor-Leste');
+                pushLine('WA: +670 74026697');
+                align(0);
+                pushLine(divider);
+
+                if (isTest) {
+                    align(1);
+                    bold(true);
+                    pushLine('*** TES PRINT BERHASIL ***');
+                    bold(false);
+                    pushLine(`Ukuran Kertas: ${cfg.paperWidth}mm (${cols} kolom)`);
+                    pushLine(`Jarak Atas Logo: ${cfg.topMarginMm}mm`);
+                    pushLine(`Waktu: ${new Date().toLocaleString('id-ID')}`);
+                    align(0);
+                    pushLine(divider);
+                } else {
+                    const lang = typeof currentLang !== 'undefined' ? currentLang : 'tl';
+                    const r = (typeof receiptI18n !== 'undefined' && (receiptI18n[lang] || receiptI18n['tl'])) || {
+                        receiptTitle: 'NOTA PEDIDU', dateShortLbl: 'Data:', statusShortLbl: 'Sts:',
+                        customerShortLbl: 'Kliante:', addressShortLbl: 'Enderesu:', paymentShortLbl: 'Selu:',
+                        courierShortLbl: 'Kurir:', itemsHeader: 'DETALLU SASAN:', totalShortLbl: 'TOTAL:', thanksMsg: 'Obrigadu barak ba sosa!'
+                    };
+                    const dateStr = order.created_at ? new Date(order.created_at).toLocaleString('id-ID') : new Date().toLocaleString('id-ID');
+                    let pay = order.payment_method || 'COD';
+                    if (pay.includes(' || PROOF:')) pay = pay.split(' || PROOF:')[0];
+                    const sts = (typeof getLocalizedOrderStatus === 'function') ? getLocalizedOrderStatus(order.status || 'Diproses', lang) : (order.status || '-');
+
+                    bold(true);
+                    pushLine(`${r.receiptTitle}: ${order.order_code || '#SERP'}`);
+                    bold(false);
+                    pushLine(`${r.dateShortLbl} ${dateStr}`);
+                    pushLine(`${r.statusShortLbl} ${sts}`);
+                    wrapText(`${r.customerShortLbl} ${order.buyer_name || '-'}`, cols).forEach(pushLine);
+                    wrapText(`${r.addressShortLbl} ${order.buyer_address || '-'}`, cols).forEach(pushLine);
+                    wrapText(`${r.paymentShortLbl} ${pay}`, cols).forEach(pushLine);
+                    wrapText(`${r.courierShortLbl} ${order.expedition || 'Kurir Toko'}`, cols).forEach(pushLine);
+                    pushLine(divider);
+
+                    bold(true);
+                    pushLine(r.itemsHeader);
+                    bold(false);
+                    let total = 0;
+                    const items = Array.isArray(order.items) ? order.items : [];
+                    items.forEach(item => {
+                        const qty = parseInt(item.qty) || 1;
+                        const pr = parseFloat(item.price) || 0;
+                        const sub = qty * pr;
+                        total += sub;
+                        bold(true);
+                        wrapText(item.title || 'Produk', cols).forEach(pushLine);
+                        bold(false);
+                        if (item.variant && item.variant !== 'Default') pushLine(`[${cleanAscii(item.variant)}]`);
+                        const pFmt = typeof formatPrice === 'function' ? formatPrice(pr) : `$ ${pr.toFixed(2)}`;
+                        const sFmt = typeof formatPrice === 'function' ? formatPrice(sub) : `$ ${sub.toFixed(2)}`;
+                        pushLine(lrLine(`${qty} x ${pFmt}`, sFmt, cols));
+                    });
+                    pushLine(divider);
+                    bold(true);
+                    const totalFmt = typeof formatPrice === 'function' ? formatPrice(order.total_price || total) : `$ ${total.toFixed(2)}`;
+                    pushLine(lrLine(r.totalShortLbl, totalFmt, cols));
+                    bold(false);
+                    pushLine(divider);
+
+                    align(1);
+                    pushLine(r.thanksMsg);
+                    pushLine(`*** ${brandName.toUpperCase()} ***`);
+                    if (typeof shopSettings !== 'undefined' && shopSettings.copyrightText) pushLine(shopSettings.copyrightText);
+                    if (typeof shopSettings !== 'undefined' && shopSettings.systemCraftedText) pushLine(shopSettings.systemCraftedText);
+                }
+
+                // Feed past tear bar & optional auto-cut
+                pushBytes(0x0A, 0x0A, 0x0A, 0x0A);
+                if (cfg.autoCut !== false) {
+                    pushBytes(0x1D, 0x56, 0x42, 0x00); // GS V 66 0 (partial cut)
+                }
+
+                const totalLen = chunks.reduce((s, a) => s + a.length, 0);
+                const merged = new Uint8Array(totalLen);
+                let offset = 0;
+                chunks.forEach(a => { merged.set(a, offset); offset += a.length; });
+                return merged;
+            }
+
+            async function writeToCurrentConnection(bytes) {
+                if (conn.mode === 'bluetooth') {
+                    const ch = conn.characteristic;
+                    const writeFn = ch.writeValueWithoutResponse ? 'writeValueWithoutResponse' : 'writeValue';
+                    let chunkSize = 120;
+                    for (let i = 0; i < bytes.length; i += chunkSize) {
+                        const slice = bytes.slice(i, i + chunkSize);
+                        try {
+                            await ch[writeFn](slice);
+                        } catch (e) {
+                            // Retry with smaller 20-byte BLE MTU chunk
+                            chunkSize = 20;
+                            for (let j = i; j < Math.min(i + 120, bytes.length); j += 20) {
+                                await ch.writeValue(bytes.slice(j, j + 20));
+                                await new Promise(r => setTimeout(r, 15));
+                            }
+                            continue;
+                        }
+                        await new Promise(r => setTimeout(r, 16));
+                    }
+                    return;
+                }
+                if (conn.mode === 'usb') {
+                    await conn.device.transferOut(conn.usbEndpoint, bytes);
+                    return;
+                }
+                if (conn.mode === 'serial') {
+                    const writer = conn.serialPort.writable.getWriter();
+                    try {
+                        await writer.write(bytes);
+                    } finally {
+                        writer.releaseLock();
+                    }
+                    return;
+                }
+                throw new Error('Printer belum terhubung.');
+            }
+
+            async function connectBluetooth() {
+                if (!navigator.bluetooth) {
+                    throw new Error('Browser ini belum mendukung Web Bluetooth. Gunakan Chrome/Edge (Android/Windows) atau pilih RawBT / Print Sistem.');
+                }
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true,
+                    optionalServices: BLE_SERVICES
+                });
+                const server = await device.gatt.connect();
+                const services = await server.getPrimaryServices();
+                let foundChar = null;
+                for (const svc of services) {
+                    try {
+                        const chars = await svc.getCharacteristics();
+                        for (const ch of chars) {
+                            if (ch.properties.writeWithoutResponse || ch.properties.write) {
+                                foundChar = ch;
+                                break;
+                            }
+                        }
+                        if (foundChar) break;
+                    } catch (e) {}
+                }
+                if (!foundChar) {
+                    throw new Error('Printer terhubung, tetapi karakteristik cetak ESC/POS tidak ditemukan. Jika Bluetooth Classic, gunakan Serial/COM atau RawBT.');
+                }
+                device.addEventListener('gattserverdisconnected', () => {
+                    if (conn.device === device) { conn.mode = ''; conn.characteristic = null; updateStatusUi(); }
+                });
+                conn = { mode: 'bluetooth', name: device.name || 'BT Thermal', device, characteristic: foundChar, usbEndpoint: null, usbInterface: null, serialPort: null };
+                updateStatusUi();
+            }
+
+            async function connectUsb() {
+                if (!navigator.usb) {
+                    throw new Error('Browser ini belum mendukung WebUSB. Gunakan Chrome/Edge Desktop/Android atau pilih Print Sistem.');
+                }
+                const device = await navigator.usb.requestDevice({ filters: [] });
+                await device.open();
+                if (!device.configuration) await device.selectConfiguration(1);
+                let outEp = null;
+                let ifaceNum = null;
+                for (const iface of device.configuration.interfaces) {
+                    for (const alt of iface.alternates) {
+                        const ep = (alt.endpoints || []).find(e => e.direction === 'out' && e.type === 'bulk');
+                        if (ep) {
+                            ifaceNum = iface.interfaceNumber;
+                            outEp = ep.endpointNumber;
+                            break;
+                        }
+                    }
+                    if (outEp !== null) break;
+                }
+                if (outEp === null) {
+                    throw new Error('Endpoint USB printer tidak ditemukan. Coba gunakan mode Print Sistem / Driver OS.');
+                }
+                await device.claimInterface(ifaceNum);
+                conn = { mode: 'usb', name: device.productName || 'USB Thermal', device, characteristic: null, usbEndpoint: outEp, usbInterface: ifaceNum, serialPort: null };
+                updateStatusUi();
+            }
+
+            async function connectSerial() {
+                if (!navigator.serial) {
+                    throw new Error('Browser ini belum mendukung Web Serial. Gunakan Chrome/Edge Desktop atau pilih Print Sistem.');
+                }
+                const cfg = saveConfigFromUi();
+                const port = await navigator.serial.requestPort();
+                await port.open({ baudRate: Number(cfg.baudRate || 9600) });
+                conn = { mode: 'serial', name: `Serial COM (${cfg.baudRate})`, device: null, characteristic: null, usbEndpoint: null, usbInterface: null, serialPort: port };
+                updateStatusUi();
+            }
+
+            async function disconnect() {
+                try {
+                    if (conn.mode === 'bluetooth' && conn.device?.gatt?.connected) conn.device.gatt.disconnect();
+                    if (conn.mode === 'usb' && conn.device?.opened) await conn.device.close();
+                    if (conn.mode === 'serial' && conn.serialPort) await conn.serialPort.close();
+                } catch (e) {}
+                conn = { mode: '', name: '', device: null, characteristic: null, usbEndpoint: null, usbInterface: null, serialPort: null };
+                updateStatusUi();
+                showFeedback('Koneksi printer thermal diputuskan.', 'info');
+            }
+
+            function sendViaRawBt(bytes) {
+                let bin = '';
+                for (let i = 0; i < bytes.length; i += 4096) {
+                    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 4096));
+                }
+                const b64 = btoa(bin);
+                window.location.href = `rawbt:base64,${b64}`;
+            }
+
+            function printViaBrowser(order) {
+                if (!order) return;
+                saveConfigFromUi();
+                const htmlContent = generatePrintableReceiptHtml(order, 'thermal');
+                executePrint(htmlContent);
+            }
+
+            async function connectAndPrint(mode) {
+                saveConfigFromUi();
+                saveConfig({ lastMode: mode });
+                if (mode === 'browser') {
+                    if (!activeOrder) return showFeedback('Tidak ada order aktif untuk dicetak.', 'error');
+                    printViaBrowser(activeOrder);
+                    showFeedback('Jendela cetak sistem dibuka. Pilih printer thermal Anda.', 'success');
+                    return;
+                }
+                try {
+                    if (mode === 'rawbt') {
+                        const bytes = await buildEscPosBytes(activeOrder, null, !activeOrder);
+                        sendViaRawBt(bytes);
+                        showFeedback('Struk dikirim ke aplikasi RawBT Android!', 'success');
+                        return;
+                    }
+                    if (!isConnected() || conn.mode !== mode) {
+                        showFeedback(`Menghubungkan printer ${mode.toUpperCase()}...`, 'info');
+                        if (mode === 'bluetooth') await connectBluetooth();
+                        else if (mode === 'usb') await connectUsb();
+                        else if (mode === 'serial') await connectSerial();
+                    }
+                    if (activeOrder) {
+                        const bytes = await buildEscPosBytes(activeOrder, null, false);
+                        await writeToCurrentConnection(bytes);
+                        showFeedback(`Struk ${activeOrder.order_code || ''} berhasil dicetak ke ${conn.name}!`, 'success');
+                    } else {
+                        showFeedback(`Terhubung ke ${conn.name}!`, 'success');
+                    }
+                } catch (err) {
+                    if (err && /cancel|abort|no port|no device/i.test(String(err.message || err.name))) {
+                        showFeedback('Pemilihan printer dibatalkan.', 'info');
+                    } else {
+                        showFeedback(err.message || 'Gagal menghubungkan/mencetak ke printer.', 'error');
+                    }
+                }
+            }
+
+            async function testPrint() {
+                saveConfigFromUi();
+                try {
+                    const bytes = await buildEscPosBytes(null, null, true);
+                    if (isConnected()) {
+                        await writeToCurrentConnection(bytes);
+                        showFeedback(`Tes print berhasil dikirim ke ${conn.name}!`, 'success');
+                    } else {
+                        const dummyOrder = {
+                            order_code: '#TES-PRINT',
+                            created_at: new Date().toISOString(),
+                            status: 'Selesai',
+                            buyer_name: 'Tes Printer Thermal',
+                            buyer_address: 'Dili, Timor-Leste',
+                            payment_method: 'COD',
+                            expedition: 'Serprima POS',
+                            items: [{ title: 'Item Tes Cetak Thermal', qty: 1, price: 1 }],
+                            total_price: 1
+                        };
+                        printViaBrowser(dummyOrder);
+                        showFeedback('Printer langsung belum tersambung — membuka pratinjau tes via Print Sistem.', 'info');
+                    }
+                } catch (err) {
+                    showFeedback(err.message || 'Gagal tes print.', 'error');
+                }
+            }
+
+            function openModal(order) {
+                activeOrder = order || null;
+                const modal = document.getElementById('thermal-printer-modal');
+                if (!modal) return;
+                const codeEl = document.getElementById('tp-order-code');
+                if (codeEl) codeEl.textContent = (order && order.order_code) ? order.order_code : '#SERP';
+                const fb = document.getElementById('tp-feedback');
+                if (fb) fb.classList.add('hidden');
+                syncUiFromConfig();
+                updateStatusUi();
+                modal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                const modal = document.getElementById('thermal-printer-modal');
+                if (modal) modal.classList.add('hidden');
+            }
+
+            async function handleOrderClick(order) {
+                const cfg = getConfig();
+                if (cfg.autoPrintConnected !== false && isConnected()) {
+                    try {
+                        const bytes = await buildEscPosBytes(order, cfg, false);
+                        await writeToCurrentConnection(bytes);
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Dicetak ke ${conn.name}`, showConfirmButton: false, timer: 2000 });
+                        }
+                        return;
+                    } catch (err) {
+                        openModal(order);
+                        showFeedback('Gagal cetak langsung: ' + (err.message || 'Error') + '. Silakan hubungkan ulang printer.', 'error');
+                        return;
+                    }
+                }
+                openModal(order);
+            }
+
+            return {
+                getConfig,
+                saveConfig,
+                saveConfigFromUi,
+                buildEscPosBytes,
+                isConnected,
+                connectAndPrint,
+                disconnect,
+                testPrint,
+                openModal,
+                closeModal,
+                handleOrderClick
+            };
+        })();
     </script>
 </body>
 </html>
